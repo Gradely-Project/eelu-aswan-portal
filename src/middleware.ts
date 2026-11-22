@@ -17,6 +17,7 @@ export function middleware(request: NextRequest) {
     "/certificates",
     "/analytics",
     "/leaderboard",
+    "/announcements",
   ];
 
   const isProtected = protectedRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
@@ -52,6 +53,8 @@ export const config = {
     "/analytics",
     "/leaderboard/:path*",
     "/leaderboard",
+    "/announcements/:path*",
+    "/announcements",
     "/login",
     "/register",
   ],

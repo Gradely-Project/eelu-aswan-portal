@@ -5,10 +5,37 @@ import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
 
+// Anti-abuse rate limiter for profile & password updates
+const changePasswordRateLimitMap = new Map<string, { count: number; firstAttempt: number }>();
+
+function cleanExpiredChangePasswordRecords() {
+  const now = Date.now();
+  changePasswordRateLimitMap.forEach((record, key) => {
+    if (now - record.firstAttempt > 5 * 60 * 1000) {
+      changePasswordRateLimitMap.delete(key);
+    }
+  });
+}
+
 export async function POST(req: Request) {
   try {
     const { error, user } = await requireAuth();
     if (error || !user) return error;
+
+    cleanExpiredChangePasswordRecords();
+    const now = Date.now();
+    const rateRecord = changePasswordRateLimitMap.get(user.id);
+    if (rateRecord) {
+      if (rateRecord.count >= 5 && now - rateRecord.firstAttempt < 5 * 60 * 1000) {
+        const remainingSeconds = Math.ceil((5 * 60 * 1000 - (now - rateRecord.firstAttempt)) / 1000);
+        return NextResponse.json(
+          {
+            error: `تم تجاوز الحد المسموح به لتعديل البيانات. يرجى الانتظار ${remainingSeconds} ثانية والمحاولة مجدداً.`,
+          },
+          { status: 429 }
+        );
+      }
+    }
 
     const body = await req.json();
     const { newPassword, confirmPassword, phone } = body;
@@ -57,6 +84,13 @@ export async function POST(req: Request) {
         role: true,
       },
     });
+
+    const existingRec = changePasswordRateLimitMap.get(user.id);
+    if (existingRec) {
+      existingRec.count += 1;
+    } else {
+      changePasswordRateLimitMap.set(user.id, { count: 1, firstAttempt: now });
+    }
 
     return NextResponse.json({
       success: true,

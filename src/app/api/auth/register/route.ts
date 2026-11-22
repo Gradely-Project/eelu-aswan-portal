@@ -2,8 +2,48 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 
+// Sliding window anti-spam rate limiter for registration
+interface RegRateRecord {
+  count: number;
+  firstAttempt: number;
+}
+const regRateLimitMap = new Map<string, RegRateRecord>();
+
+function getClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return req.headers.get("x-real-ip") || "unknown";
+}
+
+function cleanExpiredRegRecords() {
+  const now = Date.now();
+  regRateLimitMap.forEach((record, key) => {
+    if (now - record.firstAttempt > 10 * 60 * 1000) {
+      regRateLimitMap.delete(key);
+    }
+  });
+}
+
 export async function POST(req: Request) {
   try {
+    cleanExpiredRegRecords();
+
+    const clientIp = getClientIp(req);
+    const now = Date.now();
+    const rateRecord = regRateLimitMap.get(clientIp);
+
+    if (rateRecord) {
+      if (rateRecord.count >= 5 && now - rateRecord.firstAttempt < 10 * 60 * 1000) {
+        const remainingMinutes = Math.ceil((10 * 60 * 1000 - (now - rateRecord.firstAttempt)) / 60000);
+        return NextResponse.json(
+          {
+            error: `تم تجاوز الحد المسموح به لطلبات التسجيل من نفس الجهاز. يرجى الانتظار ${remainingMinutes} دقيقة قبل المحاولة مجدداً.`,
+          },
+          { status: 429 }
+        );
+      }
+    }
+
     const body = await req.json();
     const {
       name,
@@ -38,30 +78,30 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!phone) {
+    if (!phone || String(phone).trim().length > 30) {
       return NextResponse.json(
-        { error: "Please provide your phone / WhatsApp number." },
+        { error: "Please provide a valid phone / WhatsApp number (max 30 characters)." },
         { status: 400 }
       );
     }
 
-    if (!college) {
+    if (!college || String(college).trim().length > 100) {
       return NextResponse.json(
-        { error: "Please select your faculty (IT or BA)." },
+        { error: "Please select a valid faculty (IT or BA)." },
         { status: 400 }
       );
     }
 
-    if (!academicYear) {
+    if (!academicYear || String(academicYear).trim().length > 50) {
       return NextResponse.json(
-        { error: "Please select your academic year." },
+        { error: "Please select a valid academic year." },
         { status: 400 }
       );
     }
 
-    if (!universityId) {
+    if (!universityId || String(universityId).trim().length > 50) {
       return NextResponse.json(
-        { error: "Please enter your University Student ID." },
+        { error: "Please enter a valid University Student ID (max 50 characters)." },
         { status: 400 }
       );
     }
@@ -130,6 +170,14 @@ export async function POST(req: Request) {
         status: true,
       },
     });
+
+    // Record registration attempt count for rate limiting
+    const existingRec = regRateLimitMap.get(clientIp);
+    if (existingRec) {
+      existingRec.count += 1;
+    } else {
+      regRateLimitMap.set(clientIp, { count: 1, firstAttempt: now });
+    }
 
     return NextResponse.json({
       success: true,
