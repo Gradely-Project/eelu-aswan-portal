@@ -16,6 +16,9 @@ const DEFAULT_SUPERVISOR_INFO = {
 
 export async function GET() {
   try {
+    const { error, user } = await requireAuth();
+    if (error || !user) return error;
+
     const setting = await prisma.systemSetting.findUnique({
       where: { key: "supervisor_card" },
     });

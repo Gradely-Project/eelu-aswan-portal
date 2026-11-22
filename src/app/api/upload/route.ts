@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/permissions";
+import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -49,9 +50,9 @@ export async function POST(req: Request) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://yhmzilfqdubjygmokghz.supabase.co";
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_skmzLJHAGopLTz7IY20C0Q_0xlWvPhA";
 
-    // Sanitize file name
-    const timestamp = Date.now();
-    const uniqueFileName = `${timestamp}_${cleanOriginalName}`;
+    // Generate cryptographically unguessable object key with 128-bit random entropy to prevent enumeration
+    const randomEntropy = crypto.randomBytes(16).toString("hex");
+    const uniqueFileName = `${randomEntropy}_${cleanOriginalName}`;
 
     // Upload directly to Supabase Storage "materials" bucket (Binary storage - ultra low egress, no base64 in DB)
     const uploadRes = await fetch(`${supabaseUrl}/storage/v1/object/materials/${encodeURIComponent(uniqueFileName)}`, {

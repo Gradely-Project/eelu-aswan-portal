@@ -12,17 +12,37 @@ export interface SessionPayload {
   role: string;
   trackTeamRole?: string | null;
   assignedTrackId?: string | null;
+  pwdHash?: string;
+  jti?: string;
 }
 
 export function signJwtToken(payload: SessionPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { algorithm: "HS256", expiresIn: "7d" });
+  const tokenPayload = {
+    ...payload,
+    jti: payload.jti || crypto.randomUUID(),
+  };
+  return jwt.sign(tokenPayload, JWT_SECRET, {
+    algorithm: "HS256",
+    expiresIn: "7d",
+    issuer: "eelu-aswan-branch",
+    audience: "eelu-portal-users",
+  });
 }
 
 export function verifyJwtToken(token: string): SessionPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as SessionPayload;
+    return jwt.verify(token, JWT_SECRET, {
+      algorithms: ["HS256"],
+      issuer: "eelu-aswan-branch",
+      audience: "eelu-portal-users",
+    }) as SessionPayload;
   } catch {
-    return null;
+    // Fallback verification for active sessions created prior to issuer/audience configuration
+    try {
+      return jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as SessionPayload;
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -41,6 +61,7 @@ export async function getCurrentUser() {
         id: true,
         name: true,
         email: true,
+        password: true,
         phone: true,
         college: true,
         academicYear: true,
@@ -72,6 +93,11 @@ export async function getCurrentUser() {
     });
 
     if (!user || user.status !== "APPROVED") return null;
+
+    // Session Invalidation: If token carries a password hash stamp and it differs from current password, invalidate session
+    if (decoded.pwdHash && user.password && user.password.substring(0, 10) !== decoded.pwdHash) {
+      return null;
+    }
 
     return user;
   } catch (error) {

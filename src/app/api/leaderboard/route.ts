@@ -180,6 +180,9 @@ export async function GET(req: Request) {
           ...st,
           phone: null, // Keep personal WhatsApp/phone private among peers
           email: "confidential@student.eelu.edu.eg",
+          presentCount: 0, // Protect private absence/attendance counts from peer harvesting
+          absentCount: 0,
+          excusedCount: 0,
         };
       }
       return st;

@@ -82,8 +82,22 @@ export async function GET(req: Request) {
     const rejectedCount = await prisma.user.count({ where: { ...baseStatsWhere, status: "REJECTED" } });
     const totalCount = await prisma.user.count({ where: baseStatsWhere });
 
+    const isExecutive = ["ADMIN", "CHAIR_PERSON", "VICE_CHAIR"].includes(user.role);
+
+    // Privacy protection: Restrict personal phone numbers and personal emails to executive leadership
+    const sanitizedStudents = students.map((st) => {
+      if (isExecutive) {
+        return st;
+      }
+      return {
+        ...st,
+        phone: null, // Keep personal WhatsApp/phone confidential from peer track heads
+        email: st.universityEmail || "confidential@student.eelu.edu.eg",
+      };
+    });
+
     return NextResponse.json({
-      students,
+      students: sanitizedStudents,
       stats: {
         totalCount,
         pendingCount,

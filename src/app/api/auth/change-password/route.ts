@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
+import { signJwtToken, COOKIE_NAME } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
@@ -38,9 +39,10 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { newPassword, confirmPassword, phone } = body;
+    const { currentPassword, newPassword, confirmPassword, phone } = body;
 
     const updateData: any = {};
+    let isPasswordChanging = false;
 
     // Update phone if supplied
     if (phone !== undefined) {
@@ -49,6 +51,30 @@ export async function POST(req: Request) {
 
     // Update password if supplied
     if (newPassword && typeof newPassword === "string" && newPassword.trim() !== "") {
+      const dbUser = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { password: true },
+      });
+
+      if (!dbUser) {
+        return NextResponse.json({ error: "User account not found." }, { status: 404 });
+      }
+
+      if (!currentPassword) {
+        return NextResponse.json(
+          { error: "يرجى إدخال كلمة المرور الحالية لتأكيد التغيير وحماية حسابك." },
+          { status: 400 }
+        );
+      }
+
+      const isCurrentValid = await bcrypt.compare(String(currentPassword), dbUser.password);
+      if (!isCurrentValid) {
+        return NextResponse.json(
+          { error: "كلمة المرور الحالية غير صحيحة. يرجى التحقق وإعادة المحاولة." },
+          { status: 400 }
+        );
+      }
+
       if (newPassword.length < 6 || newPassword.length > 128) {
         return NextResponse.json(
           { error: "New password must be between 6 and 128 characters." },
@@ -64,6 +90,7 @@ export async function POST(req: Request) {
       }
 
       updateData.password = await bcrypt.hash(newPassword, 10);
+      isPasswordChanging = true;
     }
 
     if (Object.keys(updateData).length === 0) {
@@ -82,6 +109,8 @@ export async function POST(req: Request) {
         email: true,
         phone: true,
         role: true,
+        trackTeamRole: true,
+        assignedTrackId: true,
       },
     });
 
@@ -92,11 +121,37 @@ export async function POST(req: Request) {
       changePasswordRateLimitMap.set(user.id, { count: 1, firstAttempt: now });
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       user: updatedUser,
       message: "Account profile and credentials updated successfully.",
     });
+
+    // Session Invalidation: If password changed, issue a fresh token with updated hash fingerprint
+    // All other sessions across devices with previous password hash are instantly invalidated
+    if (isPasswordChanging && updateData.password) {
+      const newToken = signJwtToken({
+        userId: updatedUser.id,
+        email: updatedUser.email,
+        name: updatedUser.name,
+        role: updatedUser.role,
+        trackTeamRole: updatedUser.trackTeamRole,
+        assignedTrackId: updatedUser.assignedTrackId,
+        pwdHash: updateData.password.substring(0, 10),
+      });
+
+      response.cookies.set({
+        name: COOKIE_NAME,
+        value: newToken,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 7, // 7 days
+      });
+    }
+
+    return response;
   } catch (err) {
     console.error("Profile/password update error:", err);
     return NextResponse.json(

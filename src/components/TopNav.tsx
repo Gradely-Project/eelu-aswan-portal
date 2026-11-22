@@ -86,6 +86,7 @@ export default function TopNav({
   // Account Settings Modal (Phone & Password)
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [phone, setPhone] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
@@ -197,14 +198,19 @@ export default function TopNav({
     setSettingsError(null);
     setSettingsSuccess(null);
 
-    if (newPassword && newPassword !== confirmPassword) {
-      setSettingsError("New passwords do not match.");
-      return;
-    }
-
-    if (newPassword && newPassword.length < 6) {
-      setSettingsError("New password must be at least 6 characters.");
-      return;
+    if (newPassword) {
+      if (!currentPassword) {
+        setSettingsError("Please enter your current password to confirm change.");
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setSettingsError("New passwords do not match.");
+        return;
+      }
+      if (newPassword.length < 6) {
+        setSettingsError("New password must be at least 6 characters.");
+        return;
+      }
     }
 
     setSavingSettings(true);
@@ -213,7 +219,7 @@ export default function TopNav({
       const res = await fetch("/api/auth/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, newPassword, confirmPassword }),
+        body: JSON.stringify({ phone, currentPassword, newPassword, confirmPassword }),
       });
 
       const data = await res.json();
@@ -225,6 +231,7 @@ export default function TopNav({
         if (user) {
           setUser({ ...user, phone: data.user?.phone || phone });
         }
+        setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
         setTimeout(() => {
@@ -586,26 +593,50 @@ export default function TopNav({
                 />
               </div>
 
-              {/* Confirm New Password */}
+              {/* Current Password & Confirm New Password (Shown only when entering a new password) */}
               {newPassword && (
-                <div>
-                  <label className="block text-[#8FA4BD] font-bold mb-1">Confirm New Password *</label>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
-                  />
-                </div>
+                <>
+                  <div>
+                    <label className="block text-[#8FA4BD] font-bold mb-1 flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-[#269CF0]" />
+                      Current Password (كلمة المرور الحالية) *
+                    </label>
+                    <input
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Enter current password to confirm change"
+                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[#8FA4BD] font-bold mb-1">Confirm New Password *</label>
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                    />
+                  </div>
+                </>
               )}
 
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#1E3A5F]">
                 <button
                   type="button"
-                  onClick={() => setSettingsModalOpen(false)}
+                  onClick={() => {
+                    setSettingsModalOpen(false);
+                    setCurrentPassword("");
+                    setNewPassword("");
+                    setConfirmPassword("");
+                    setSettingsError(null);
+                  }}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-[#8FA4BD] hover:text-white"
                 >
                   Cancel

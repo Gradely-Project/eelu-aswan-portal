@@ -103,7 +103,16 @@ export async function POST(req: Request) {
     // Verify session exists and student is enrolled in its track
     const session = await prisma.session.findUnique({
       where: { id: sessionId },
-      select: { id: true, trackId: true },
+      include: {
+        track: {
+          include: {
+            instructors: {
+              where: { status: "APPROVED" },
+              select: { id: true, name: true, trackTeamRole: true },
+            },
+          },
+        },
+      },
     });
 
     if (!session) {
@@ -118,6 +127,37 @@ export async function POST(req: Request) {
       );
     }
 
+    // Strictly validate instructor identity against genuine track instructors
+    const trackInstructors = session.track.instructors || [];
+    let safeInstructorName = "Track Instruction Team";
+    let safeInstructorRole = "Instruction Team";
+
+    if (trackInstructors.length > 0) {
+      const normalizedInput = String(instructorName || "").trim().toLowerCase();
+      const matched = trackInstructors.find(
+        (inst) => inst.name.trim().toLowerCase() === normalizedInput
+      );
+
+      if (!matched) {
+        return NextResponse.json(
+          {
+            error: "Invalid instructor selected. Please select an official instructor assigned to this track.",
+          },
+          { status: 400 }
+        );
+      }
+
+      safeInstructorName = matched.name;
+      safeInstructorRole =
+        matched.trackTeamRole === "HEAD"
+          ? "Lead Instructor (Head)"
+          : matched.trackTeamRole === "VICE_HEAD"
+          ? "Vice Head"
+          : matched.trackTeamRole === "CORE_TEAM"
+          ? "Core Instructor"
+          : "Instructor";
+    }
+
     // Strictly sanitize and clamp ratings between 1 and 5
     const clampRating = (val: any) => {
       const num = Number(val);
@@ -128,11 +168,12 @@ export async function POST(req: Request) {
     const safeClarity = clampRating(clarityRating);
     const safeMaterial = clampRating(materialRating);
     const safeOverall = clampRating(overallRating);
-    const safeFeedback = feedbackText ? String(feedbackText).trim().substring(0, 1000) : null;
-    const safeInstructorName = instructorName ? String(instructorName).trim().substring(0, 100) : null;
-    const safeInstructorRole = instructorRole ? String(instructorRole).trim().substring(0, 50) : null;
+    // Sanitize feedback text by stripping any potential HTML tags and limiting length
+    const cleanFeedback = feedbackText
+      ? String(feedbackText).replace(/<[^>]*>/g, "").trim().substring(0, 1000)
+      : null;
 
-    // Find existing evaluation for this student + session + instructor
+    // Find existing evaluation for this student + session + instructor to enforce uniqueness (no duplicate voting)
     const existing = await prisma.sessionEvaluation.findFirst({
       where: {
         sessionId,
@@ -150,7 +191,7 @@ export async function POST(req: Request) {
           clarityRating: safeClarity,
           materialRating: safeMaterial,
           overallRating: safeOverall,
-          feedbackText: safeFeedback,
+          feedbackText: cleanFeedback,
           studentName: user.name,
           studentEmail: user.email,
         },
@@ -167,7 +208,7 @@ export async function POST(req: Request) {
           clarityRating: safeClarity,
           materialRating: safeMaterial,
           overallRating: safeOverall,
-          feedbackText: safeFeedback,
+          feedbackText: cleanFeedback,
         },
       });
     }
@@ -175,7 +216,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       evaluation,
-      message: `Thank you! Your feedback for ${instructorName || "instructor"} has been saved.`,
+      message: `Thank you! Your feedback for (${safeInstructorName}) has been saved.`,
     });
   } catch (error) {
     console.error("POST /api/sessions/evaluate error:", error);

@@ -139,7 +139,7 @@ export async function POST(req: Request) {
       console.warn("Failed to update lastLoginAt (non-blocking):", updateErr);
     }
 
-    // Create session token
+    // Create session token with cryptographic session fingerprint
     const token = signJwtToken({
       userId: user.id,
       email: user.email,
@@ -147,6 +147,7 @@ export async function POST(req: Request) {
       role: user.role,
       trackTeamRole: user.trackTeamRole,
       assignedTrackId: user.assignedTrackId,
+      pwdHash: user.password.substring(0, 10),
     });
 
     const response = NextResponse.json({

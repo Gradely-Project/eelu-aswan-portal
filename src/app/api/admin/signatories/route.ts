@@ -22,6 +22,9 @@ const DEFAULT_CONFIG = {
 
 export async function GET() {
   try {
+    const { error, user } = await requireAuth();
+    if (error || !user) return error;
+
     const setting = await prisma.systemSetting.findUnique({
       where: { key: "signatories_config" },
     });
