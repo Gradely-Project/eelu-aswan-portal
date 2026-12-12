@@ -33,6 +33,10 @@ import {
   Sun,
   Moon,
   MessageCircle,
+  GraduationCap,
+  Users,
+  Menu,
+  X,
 } from "lucide-react";
 
 interface Leader {
@@ -51,6 +55,7 @@ export default function LandingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
@@ -370,194 +375,298 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen landing-root bg-[#F8F6F0] dark:bg-[#061220] text-[#0F172A] dark:text-[#F5F7FB] flex flex-col font-sans selection:bg-[#269CF0] selection:text-white relative transition-colors duration-300">
-      {/* Subtle Background Mesh & Glow Grid */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000008_1px,transparent_1px),linear-gradient(to_bottom,#00000008_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1e3a5f15_1px,transparent_1px),linear-gradient(to_bottom,#1e3a5f15_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
-        <div className="absolute top-[-8rem] left-1/2 -translate-x-1/2 w-[48rem] h-[24rem] bg-gradient-to-tr from-[#269CF0]/15 via-[#48D5F5]/10 to-[#E5A93C]/10 blur-[130px] rounded-full" />
-        <div className="absolute top-1/4 -right-24 w-80 h-80 bg-[#269CF0]/10 blur-[100px] rounded-full" />
-        <div className="absolute top-1/3 -left-24 w-80 h-80 bg-[#E5A93C]/10 blur-[100px] rounded-full" />
-      </div>
+    <div className="min-h-screen landing-root bg-[#081625] text-[#F5F7FA] flex flex-col font-sans selection:bg-[#0875C9] selection:text-white relative">
+      {/* Institutional Header */}
+      <header className="sticky top-0 z-50 h-20 sm:h-[88px] w-full bg-[#081625]/95 backdrop-blur-md border-b border-[#29445E]/70">
+        <div className="mx-auto flex h-full max-w-[1500px] items-center justify-between px-5 md:px-8 lg:px-14 xl:px-20">
+          {/* Left: Official Logo + Subtle Divider + Branch Title */}
+          <Link href="/" className="flex items-center gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded-lg">
+            <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-xs">
+              <Image
+                src="/logo_icon.png"
+                alt="EELU Aswan Student Branch Official Logo"
+                width={44}
+                height={44}
+                className="h-full w-full object-contain"
+                priority
+              />
+            </div>
+            <span className="hidden sm:block h-8 w-px bg-[#29445E]" aria-hidden="true" />
+            <div className="flex flex-col">
+              <span className="text-[17px] sm:text-[20px] font-semibold tracking-tight text-[#F5F7FA] leading-tight">
+                EELU Aswan Student Branch
+              </span>
+              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.14em] text-[#91A4B7] uppercase mt-0.5">
+                Official Branch Portal
+              </span>
+            </div>
+          </Link>
 
-      {/* Top Header Navbar */}
-      <header className="h-20 landing-header bg-white/90 dark:bg-[#061220]/90 backdrop-blur-xl border-b border-[#E2D7C3] dark:border-[#1E3A5F]/60 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-50 transition-colors">
-        <div className="flex items-center gap-3.5">
-          {/* Crisp, Professional Logo Container */}
-          <div
-            className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl overflow-hidden bg-white p-1.5 shadow-sm border border-[#E2D7C3] dark:border-white/10 flex items-center justify-center flex-shrink-0 group hover:scale-105 transition-transform"
-            style={{ width: "46px", height: "46px", minWidth: "46px", minHeight: "46px" }}
+          {/* Right: Clean Text-Based Desktop Navigation */}
+          <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-8">
+            <button
+              type="button"
+              onClick={() => scrollToSection("tracks-section")}
+              className="text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
+            >
+              Tracks
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection("governance-section")}
+              className="text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
+            >
+              Governance
+            </button>
+            <span className="h-5 w-px bg-[#29445E]" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className="text-[15px] font-semibold text-[#EAB044] hover:text-[#F5C76B] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB044] rounded px-1.5 py-0.5"
+            >
+              Aswan
+            </button>
+          </nav>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label="Toggle navigation menu"
+            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#29445E] bg-[#091A2B] text-[#F5F7FA] hover:bg-[#132D46] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
           >
-            <Image
-              src="/logo_icon.png"
-              alt="EELU Branch Logo"
-              width={46}
-              height={46}
-              className="w-full h-full object-contain"
-              priority
-            />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-black text-base sm:text-lg text-[#0F172A] dark:text-[#F5F7FB] tracking-tight leading-tight">
-              EELU Aswan Student Branch
-            </span>
-            <span className="text-[10px] font-bold text-[#1D6FB8] dark:text-[#48D5F5] tracking-wider uppercase">
-              Official Branch Portal
-            </span>
-          </div>
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
 
-        {/* Clean Nav Links & Actions (Theme Toggle, Navigation) */}
-        <div className="flex items-center gap-3 sm:gap-5">
-          <button
-            onClick={() => scrollToSection("tracks-section")}
-            className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black text-[#0F172A] dark:text-[#F5F7FB] hover:text-[#1D6FB8] dark:hover:text-[#48D5F5] bg-slate-100/80 hover:bg-slate-200/80 dark:bg-[#0B1A2D] dark:hover:bg-[#10243C] border border-[#E2D7C3] hover:border-[#1D6FB8]/50 dark:border-[#1E3A5F] dark:hover:border-[#269CF0]/50 shadow-sm transition-all duration-200 cursor-pointer group hover:scale-[1.03] active:scale-[0.97]"
-          >
-            <Layers className="w-3.5 h-3.5 text-[#1D6FB8] dark:text-[#48D5F5] group-hover:scale-110 transition-transform" />
-            <span>Tracks</span>
-          </button>
-          <button
-            onClick={() => scrollToSection("governance-section")}
-            className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black text-[#0F172A] dark:text-[#F5F7FB] hover:text-[#C88A1A] dark:hover:text-[#E5A93C] bg-slate-100/80 hover:bg-slate-200/80 dark:bg-[#0B1A2D] dark:hover:bg-[#10243C] border border-[#E2D7C3] hover:border-[#C88A1A]/50 dark:border-[#1E3A5F] dark:hover:border-[#E5A93C]/50 shadow-sm transition-all duration-200 cursor-pointer group hover:scale-[1.03] active:scale-[0.97]"
-          >
-            <Crown className="w-3.5 h-3.5 text-[#C88A1A] dark:text-[#E5A93C] group-hover:scale-110 transition-transform" />
-            <span>Governance</span>
-          </button>
-
-          {/* AswaN Signature Brand & Working Theme Toggle Pill */}
-          <AswanBrand isDark={isDark} onToggleTheme={toggleTheme} />
-        </div>
+        {/* Accessible Compact Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-b border-[#29445E] bg-[#081625] px-5 py-4 space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                scrollToSection("tracks-section");
+              }}
+              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA]"
+            >
+              Tracks
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                scrollToSection("governance-section");
+              }}
+              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA]"
+            >
+              Governance
+            </button>
+            <div className="pt-2 border-t border-[#29445E]/60">
+              <button
+                type="button"
+                onClick={() => {
+                  toggleTheme();
+                  setMobileMenuOpen(false);
+                }}
+                className="block w-full text-left py-2 text-[15px] font-semibold text-[#EAB044]"
+              >
+                Aswan ({isDark ? "Dark Theme" : "Light Theme"})
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
-      {/* Main Hero Section: 2 Columns (Left: 7 cols, Right: 5 cols) */}
-      <section className="relative px-4 sm:px-6 lg:px-8 py-10 lg:py-16 max-w-7xl mx-auto w-full flex-1">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          
-          {/* Left Column: Slogans & Mission (lg:col-span-7) */}
-          <div className="lg:col-span-7 flex flex-col justify-center text-left">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 dark:bg-[#0D1D32]/90 border border-[#E2D7C3] dark:border-[#269CF0]/30 text-[#1D6FB8] dark:text-[#48D5F5] text-xs font-bold mb-6 w-fit shadow-sm backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-[#C88A1A] dark:text-[#E5A93C]" />
-              <span>Official Academic Season 2026 – 2027</span>
-            </div>
+      {/* Hero & Authentication Section with Aswan Nile Photography */}
+      <section className="dark-preserve relative w-full overflow-hidden bg-[#081625]">
+        {/* Responsive Aswan Background Image */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat hidden sm:block"
+          style={{ backgroundImage: "url('/images/aswan-hero.webp')" }}
+        />
+        {/* Independent CSS Dark Navy Overlay (stronger on left behind text, controlled behind login) */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#081625]/95 via-[#081625]/72 to-[#081625]/78"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#081625]/75 via-transparent to-[#081625]/90"
+        />
 
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.05] mb-5">
-              <span className="text-[#0F172A] dark:text-white">Learn.</span><br />
-              <span className="text-[#C88A1A] dark:text-[#E5A93C]">Build.</span><br />
-              <span className="bg-gradient-to-r from-[#1D6FB8] via-[#0284C7] to-[#1D6FB8] dark:from-[#269CF0] dark:via-[#48D5F5] dark:to-[#269CF0] bg-clip-text text-transparent">Compete.</span>
-            </h1>
-
-            <p className="text-sm sm:text-base text-[#475569] dark:text-[#8FA4BD] leading-relaxed font-medium mb-8 max-w-xl">
-              Build high-impact engineering skills through intensive bootcamps, hands-on projects, and practical training designed for industry readiness.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 mb-10">
-              <button
-                onClick={() => scrollToSection("tracks-section")}
-                className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#1D6FB8] to-[#155b96] dark:from-[#269CF0] dark:to-[#1E82CB] hover:brightness-110 text-xs font-black text-white shadow-xl shadow-[#1D6FB8]/25 transition-all flex items-center gap-2.5 cursor-pointer hover:scale-105"
-              >
-                <Layers className="w-4 h-4" />
-                Explore Tracks
-              </button>
-              <button
-                onClick={() => scrollToSection("governance-section")}
-                className="px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 dark:bg-[#0D1D32]/80 dark:hover:bg-[#10243C] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#C88A1A] text-xs font-black text-[#C88A1A] dark:text-[#E5A93C] transition-all flex items-center gap-2 cursor-pointer shadow-sm backdrop-blur-md"
-              >
-                <Crown className="w-4 h-4" />
-                Branch Governance
-              </button>
-            </div>
-          </div>
-
-          {/* Right Column: Welcome Back Sign In Card (lg:col-span-5) */}
-          <div id="signin" className="lg:col-span-5 relative">
-            {/* Ambient card aura */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-[#269CF0]/20 via-[#48D5F5]/10 to-[#E5A93C]/20 rounded-3xl blur-xl opacity-75 pointer-events-none -z-10" />
-
-            <div className="w-full bg-white dark:bg-[#0B1728]/95 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 border border-[#E2D7C3] dark:border-[#1E3A5F]/80 shadow-2xl relative overflow-hidden">
-              {/* Card top edge highlight line */}
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#269CF0] to-transparent opacity-80" />
-
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-2xl font-black text-[#0F172A] dark:text-[#F5F7FB]">Welcome Back</h2>
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#269CF0]/15 text-[#1D6FB8] dark:text-[#48D5F5] border border-[#269CF0]/30 shadow-sm flex items-center gap-1">
-                  <Lock className="w-3 h-3" />
-                  Secure Access
+        <div className="relative z-10 mx-auto flex min-h-[calc(100vh-88px)] max-w-[1500px] items-center px-5 py-12 md:px-8 lg:px-14 xl:px-20 lg:py-16">
+          <div className="grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
+            {/* Left Column (~60%): Institutional Hero Content */}
+            <div className="lg:col-span-7 flex flex-col justify-center text-left">
+              {/* Academic Season Label */}
+              <div className="mb-6 flex items-center gap-3">
+                <span className="h-[2px] w-7 bg-[#EAB044]" aria-hidden="true" />
+                <span className="text-sm sm:text-[15px] font-medium text-[#B2C3D4]">
+                  Academic Season 2026 – 2027
                 </span>
               </div>
-              <p className="text-xs text-[#64748B] dark:text-[#8FA4BD] mb-5 font-medium">
-                Sign in to access your track dashboard, sessions, and tasks.
+
+              {/* Main Heading */}
+              <h1 className="mb-6 text-[clamp(2.5rem,4.6vw,4.25rem)] font-bold tracking-tight leading-[1.08] text-[#F5F7FA]">
+                <span>Learn. </span>
+                <span className="text-[#EAB044]">Build. </span>
+                <span>Compete.</span>
+              </h1>
+
+              {/* Hero Description */}
+              <p className="mb-8 max-w-xl text-[16px] sm:text-[18px] leading-relaxed text-[#B2C3D4]">
+                Develop practical engineering and technology skills through intensive bootcamps, hands-on projects, and industry-focused training.
               </p>
 
-              {error && (
-                <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                  <span>{error}</span>
-                </div>
-              )}
+              {/* Hero Action Buttons */}
+              <div className="mb-12 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("tracks-section")}
+                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] bg-[#0875C9] px-7 text-[15px] font-medium text-[#F5F7FA] hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081625]"
+                >
+                  Explore Tracks
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("governance-section")}
+                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-[#29445E] bg-[#081625]/70 px-7 text-[15px] font-medium text-[#F5F7FA] hover:bg-[#132D46]/80 hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081625]"
+                >
+                  Branch Governance
+                </button>
+              </div>
 
-              <form onSubmit={handleSignIn} className="space-y-4 text-left">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#475569] dark:text-[#8FA4BD] uppercase tracking-wider mb-1.5">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-[#64748B] dark:text-[#8FA4BD] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              {/* Three-Column Feature Highlights */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x sm:divide-[#29445E]/80 pt-2">
+                <div className="sm:pr-6">
+                  <GraduationCap className="mb-2.5 h-5 w-5 text-[#3898EC]" strokeWidth={1.75} aria-hidden="true" />
+                  <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
+                    Practical Training
+                  </h2>
+                  <p className="mt-1 text-[13px] sm:text-sm text-[#91A4B7]">
+                    Hands-on learning.
+                  </p>
+                </div>
+
+                <div className="sm:px-6">
+                  <Layers className="mb-2.5 h-5 w-5 text-[#3898EC]" strokeWidth={1.75} aria-hidden="true" />
+                  <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
+                    Real Projects
+                  </h2>
+                  <p className="mt-1 text-[13px] sm:text-sm text-[#91A4B7]">
+                    Build a strong portfolio.
+                  </p>
+                </div>
+
+                <div className="sm:pl-6">
+                  <Users className="mb-2.5 h-5 w-5 text-[#3898EC]" strokeWidth={1.75} aria-hidden="true" />
+                  <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
+                    Competitions
+                  </h2>
+                  <p className="mt-1 text-[13px] sm:text-sm text-[#91A4B7]">
+                    Apply and showcase your skills.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column (~40%): Institutional Login Panel */}
+            <div id="signin" className="lg:col-span-5 flex justify-center lg:justify-end">
+              <div className="w-full max-w-[460px] rounded-[16px] border border-[#29445E] bg-[#0B1B2E]/95 p-8 sm:p-10 shadow-xl">
+                <h2 className="text-[28px] sm:text-[30px] font-bold tracking-tight text-[#F5F7FA]">
+                  Welcome Back
+                </h2>
+                <p className="mt-1.5 mb-7 text-sm text-[#91A4B7]">
+                  Sign in to access your dashboard, sessions, and tasks.
+                </p>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="mb-5 flex items-start gap-2.5 rounded-[10px] border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs font-medium text-rose-300"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSignIn} className="space-y-5 text-left">
+                  <div>
+                    <label
+                      htmlFor="login-email"
+                      className="mb-2 block text-sm font-medium text-[#B2C3D4]"
+                    >
+                      Email Address
+                    </label>
                     <input
+                      id="login-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="student@eelu.edu.eg"
-                      className="w-full bg-[#F8F6F0] dark:bg-[#050d18] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl pl-10 pr-4 py-3 text-xs text-[#0F172A] dark:text-[#F5F7FB] placeholder-[#94A3B8] dark:placeholder-[#8FA4BD]/50 focus:outline-none focus:border-[#269CF0] focus:ring-1 focus:ring-[#269CF0]/40 transition-all shadow-inner"
+                      className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] px-4 text-sm text-[#F5F7FA] placeholder-[#91A4B7]/60 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-[#475569] dark:text-[#8FA4BD] uppercase tracking-wider mb-1.5">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-[#64748B] dark:text-[#8FA4BD] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full bg-[#F8F6F0] dark:bg-[#050d18] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl pl-10 pr-10 py-3 text-xs text-[#0F172A] dark:text-[#F5F7FB] placeholder-[#94A3B8] dark:placeholder-[#8FA4BD]/50 focus:outline-none focus:border-[#269CF0] focus:ring-1 focus:ring-[#269CF0]/40 transition-all shadow-inner"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#64748B] dark:text-[#8FA4BD] hover:text-[#269CF0] transition-colors cursor-pointer"
+                  <div>
+                    <label
+                      htmlFor="login-password"
+                      className="mb-2 block text-sm font-medium text-[#B2C3D4]"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="login-password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] pl-4 pr-11 text-sm text-[#F5F7FA] placeholder-[#91A4B7]/60 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#91A4B7] hover:text-[#F5F7FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="mt-2 inline-flex h-[52px] w-full items-center justify-center rounded-[10px] bg-[#0875C9] text-[15px] font-semibold text-[#F5F7FA] hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1B2E]"
+                  >
+                    {loading ? "Signing in..." : "Sign In to Portal"}
+                  </button>
+                </form>
+
+                <div className="mt-7 border-t border-[#29445E]/70 pt-5 text-center text-sm text-[#91A4B7]">
+                  New student without an account?{" "}
+                  <Link
+                    href="/register"
+                    className="font-medium text-[#3898EC] hover:text-[#5EB1F5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded"
+                  >
+                    Apply for admission
+                  </Link>
                 </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#269CF0] via-[#1E82CB] to-[#269CF0] hover:brightness-110 text-white text-xs font-black shadow-lg shadow-[#269CF0]/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-3 hover:scale-[1.01] active:scale-[0.99]"
-                >
-                  <LogIn className="w-4 h-4" />
-                  {loading ? "Signing in..." : "Sign In to Portal →"}
-                </button>
-              </form>
-
-              <div className="mt-4 pt-3 text-center text-xs text-[#64748B] dark:text-[#8FA4BD] border-t border-[#E2D7C3] dark:border-[#1E3A5F]/50">
-                New student without an account?{" "}
-                <Link
-                  href="/register"
-                  className="text-[#1D6FB8] dark:text-[#269CF0] hover:underline font-black ml-1"
-                >
-                  Apply for admission
-                </Link>
               </div>
             </div>
           </div>
-
         </div>
       </section>
 
