@@ -489,14 +489,14 @@ export default function LandingPage() {
           className="absolute inset-0 bg-cover bg-center bg-no-repeat hidden sm:block"
           style={{ backgroundImage: "url('/images/aswan-hero.webp')" }}
         />
-        {/* Independent CSS Dark Navy Overlay (stronger on left behind text, controlled behind login) */}
+        {/* Independent CSS Dark Navy Overlay (balanced so Aswan scenery shines while text stays high-contrast) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#081625]/95 via-[#081625]/72 to-[#081625]/78"
+          className="absolute inset-0 bg-gradient-to-r from-[#081625]/84 via-[#081625]/56 to-[#081625]/72"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#081625]/75 via-transparent to-[#081625]/90"
+          className="absolute inset-0 bg-gradient-to-b from-[#081625]/60 via-transparent to-[#081625]/72"
         />
 
         <div className="relative z-10 mx-auto flex min-h-[calc(100vh-88px)] max-w-[1500px] items-center px-5 py-12 md:px-8 lg:px-14 xl:px-20 lg:py-16">
@@ -506,7 +506,7 @@ export default function LandingPage() {
               {/* Academic Season Label */}
               <div className="mb-6 flex items-center gap-3">
                 <span className="h-[2px] w-7 bg-[#EAB044]" aria-hidden="true" />
-                <span className="text-sm sm:text-[15px] font-medium text-[#B2C3D4]">
+                <span className="text-sm sm:text-[15px] font-medium text-[#C5D4E3]">
                   Academic Season 2026 – 2027
                 </span>
               </div>
@@ -519,12 +519,12 @@ export default function LandingPage() {
               </h1>
 
               {/* Hero Description */}
-              <p className="mb-8 max-w-xl text-[16px] sm:text-[18px] leading-relaxed text-[#B2C3D4]">
+              <p className="mb-8 max-w-xl text-[16px] sm:text-[18px] leading-relaxed text-[#C5D4E3]">
                 Develop practical engineering and technology skills through intensive bootcamps, hands-on projects, and industry-focused training.
               </p>
 
               {/* Hero Action Buttons */}
-              <div className="mb-12 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+              <div className="mb-11 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => scrollToSection("tracks-section")}
@@ -535,40 +535,46 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => scrollToSection("governance-section")}
-                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-[#29445E] bg-[#081625]/70 px-7 text-[15px] font-medium text-[#F5F7FA] hover:bg-[#132D46]/80 hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081625]"
+                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-[#29445E] bg-[#081625]/70 px-7 text-[15px] font-medium text-[#F5F7FA] hover:bg-[#132D46]/85 hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081625]"
                 >
                   Branch Governance
                 </button>
               </div>
 
-              {/* Three-Column Feature Highlights */}
+              {/* Three-Column Feature Highlights with Minimal Gold Numbering */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x sm:divide-[#29445E]/80 pt-2">
                 <div className="sm:pr-6">
-                  <GraduationCap className="mb-2.5 h-5 w-5 text-[#3898EC]" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="mb-1.5 block text-xs font-semibold tracking-[0.14em] text-[#EAB044]" aria-hidden="true">
+                    01
+                  </span>
                   <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
                     Practical Training
                   </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm text-[#91A4B7]">
+                  <p className="mt-1 text-[13px] sm:text-sm text-[#B2C3D4]">
                     Hands-on learning.
                   </p>
                 </div>
 
                 <div className="sm:px-6">
-                  <Layers className="mb-2.5 h-5 w-5 text-[#3898EC]" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="mb-1.5 block text-xs font-semibold tracking-[0.14em] text-[#EAB044]" aria-hidden="true">
+                    02
+                  </span>
                   <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
                     Real Projects
                   </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm text-[#91A4B7]">
+                  <p className="mt-1 text-[13px] sm:text-sm text-[#B2C3D4]">
                     Build a strong portfolio.
                   </p>
                 </div>
 
                 <div className="sm:pl-6">
-                  <Users className="mb-2.5 h-5 w-5 text-[#3898EC]" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="mb-1.5 block text-xs font-semibold tracking-[0.14em] text-[#EAB044]" aria-hidden="true">
+                    03
+                  </span>
                   <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
                     Competitions
                   </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm text-[#91A4B7]">
+                  <p className="mt-1 text-[13px] sm:text-sm text-[#B2C3D4]">
                     Apply and showcase your skills.
                   </p>
                 </div>
@@ -577,29 +583,29 @@ export default function LandingPage() {
 
             {/* Right Column (~40%): Institutional Login Panel */}
             <div id="signin" className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="w-full max-w-[460px] rounded-[16px] border border-[#29445E] bg-[#0B1B2E]/95 p-8 sm:p-10 shadow-xl">
+              <div className="w-full max-w-[460px] rounded-[16px] border border-[#29445E] bg-[#0B1B2E]/95 p-7 sm:p-8 shadow-xl">
                 <h2 className="text-[28px] sm:text-[30px] font-bold tracking-tight text-[#F5F7FA]">
                   Welcome Back
                 </h2>
-                <p className="mt-1.5 mb-7 text-sm text-[#91A4B7]">
+                <p className="mt-1 mb-5 text-sm text-[#B2C3D4]">
                   Sign in to access your dashboard, sessions, and tasks.
                 </p>
 
                 {error && (
                   <div
                     role="alert"
-                    className="mb-5 flex items-start gap-2.5 rounded-[10px] border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs font-medium text-rose-300"
+                    className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-medium text-rose-300"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{error}</span>
                   </div>
                 )}
 
-                <form onSubmit={handleSignIn} className="space-y-5 text-left">
+                <form onSubmit={handleSignIn} className="space-y-4 text-left">
                   <div>
                     <label
                       htmlFor="login-email"
-                      className="mb-2 block text-sm font-medium text-[#B2C3D4]"
+                      className="mb-1.5 block text-sm font-medium text-[#C5D4E3]"
                     >
                       Email Address
                     </label>
@@ -612,14 +618,14 @@ export default function LandingPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="student@eelu.edu.eg"
-                      className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] px-4 text-sm text-[#F5F7FA] placeholder-[#91A4B7]/60 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
+                      className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] px-4 text-sm text-[#F5F7FA] placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="login-password"
-                      className="mb-2 block text-sm font-medium text-[#B2C3D4]"
+                      className="mb-1.5 block text-sm font-medium text-[#C5D4E3]"
                     >
                       Password
                     </label>
@@ -633,13 +639,13 @@ export default function LandingPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] pl-4 pr-11 text-sm text-[#F5F7FA] placeholder-[#91A4B7]/60 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
+                        className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] pl-4 pr-11 text-sm text-[#F5F7FA] placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#91A4B7] hover:text-[#F5F7FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#B2C3D4] hover:text-[#F5F7FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -649,13 +655,13 @@ export default function LandingPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="mt-2 inline-flex h-[52px] w-full items-center justify-center rounded-[10px] bg-[#0875C9] text-[15px] font-semibold text-[#F5F7FA] hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1B2E]"
+                    className="mt-1 inline-flex h-[52px] w-full items-center justify-center rounded-[10px] bg-[#0875C9] text-[15px] font-semibold text-[#F5F7FA] hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1B2E]"
                   >
                     {loading ? "Signing in..." : "Sign In to Portal"}
                   </button>
                 </form>
 
-                <div className="mt-7 border-t border-[#29445E]/70 pt-5 text-center text-sm text-[#91A4B7]">
+                <div className="mt-5 border-t border-[#29445E]/70 pt-4 text-center text-sm text-[#B2C3D4]">
                   New student without an account?{" "}
                   <Link
                     href="/register"
