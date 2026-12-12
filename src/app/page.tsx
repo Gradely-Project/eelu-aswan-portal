@@ -564,45 +564,38 @@ export default function LandingPage() {
       {/* Bootcamps & Track Overview Section */}
       <section id="tracks-section" className="px-4 sm:px-6 lg:px-8 py-16 max-w-7xl mx-auto w-full border-t border-[#E2D7C3] dark:border-[#1E3A5F]/40 scroll-mt-20">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-[11px] font-bold text-[#C88A1A] dark:text-[#E5A93C] uppercase tracking-[0.18em]">
-                OUR TRACKS
-              </span>
-              <span className="h-[1px] w-14 bg-gradient-to-r from-[#C88A1A] dark:from-[#E5A93C] to-transparent" />
+          <div className="flex items-start gap-3.5">
+            <span className="mt-1 h-11 w-1.5 shrink-0 rounded-full bg-amber-400" />
+            <div>
+              <h2 className="text-3xl sm:text-4xl font-black text-[#0F172A] dark:text-[#F5F7FB] tracking-tight leading-none">
+                Choose Your <span className="text-[#C88A1A] dark:text-[#FBBF24]">Track</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#8FA4BD] mt-2 max-w-xl leading-relaxed">
+                Dive into specialized bootcamps and build real skills with EELU Aswan.
+              </p>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-[#F5F7FB] tracking-tight">
-              Choose Your <span className="text-[#C88A1A] dark:text-[#E5A93C]">Track</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#8FA4BD] mt-1.5 max-w-xl leading-relaxed">
-              Dive into specialized bootcamps and build real skills with EELU Aswan.
-            </p>
           </div>
 
           <div className="hidden md:flex flex-col items-end">
-            <span className="text-sm font-semibold text-[#1D6FB8] dark:text-[#7DD3FC] tracking-wide">
+            <span className="text-base sm:text-lg font-bold italic text-[#1D6FB8] dark:text-[#93C5FD] tracking-wide">
               Learn &bull; Practice &bull; Grow
             </span>
-            <span className="mt-1 h-[2px] w-28 rounded-full bg-gradient-to-r from-[#1D6FB8] to-[#C88A1A] dark:from-[#38BDF8] dark:to-[#E5A93C] opacity-80" />
+            <svg className="w-44 h-3 text-[#C88A1A] dark:text-[#FBBF24] -mt-0.5" viewBox="0 0 180 12" fill="none">
+              <path d="M2 9C45 2 135 2 178 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 items-stretch">
           {!tracksLoaded ? (
-            [0, 1, 2, 3, 4].map((i) => {
-              const skeletonSpan =
-                i === 3
-                  ? "lg:col-start-2 lg:col-span-2"
-                  : i === 4
-                  ? "lg:col-start-4 lg:col-span-2"
-                  : "lg:col-span-2";
-              return (
-                <div
-                  key={i}
-                  className={`h-52 bg-white dark:bg-[#0C1B2E] rounded-2xl animate-pulse border border-[#E2D7C3] dark:border-[#1E3A5F]/60 ${skeletonSpan}`}
-                />
-              );
-            })
+            [0, 1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className={`h-56 bg-white dark:bg-[#0C1B2E] rounded-3xl animate-pulse border border-[#E2D7C3] dark:border-[#1E3A5F]/60 ${
+                  i < 3 ? "lg:col-span-2" : "lg:col-span-3"
+                }`}
+              />
+            ))
           ) : dynamicTracks.length === 0 ? (
             <div className="col-span-full py-12 text-center text-[#64748B] dark:text-[#8FA4BD] bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-2xl">
               No active training tracks currently available.
@@ -614,20 +607,11 @@ export default function LandingPage() {
               const description =
                 trk.description || "Comprehensive hands-on training bootcamp with live practical projects.";
 
-              // Exact 3-column desktop grid with horizontally centered second row (all cards identical width)
-              const total = dynamicTracks.length;
-              const remainder = total % 3;
-              const isLastRow = remainder > 0 && index >= total - remainder;
-
-              let colSpanClass = "lg:col-span-2";
-              if (isLastRow && remainder === 2) {
-                colSpanClass =
-                  index === total - 2
-                    ? "lg:col-start-2 lg:col-span-2"
-                    : "lg:col-start-4 lg:col-span-2";
-              } else if (isLastRow && remainder === 1) {
-                colSpanClass = "lg:col-start-3 lg:col-span-2";
-              }
+              // Exact 3 + 2 bento grid matching the reference design
+              const colSpanClass =
+                dynamicTracks.length === 5 && index >= 3
+                  ? "lg:col-span-3"
+                  : "lg:col-span-2";
 
               return (
                 <TrackCard
@@ -636,6 +620,7 @@ export default function LandingPage() {
                   name={trk.name}
                   description={description}
                   duration={duration}
+                  tag={trk.tag}
                   colSpanClass={colSpanClass}
                 />
               );
