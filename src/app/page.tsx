@@ -575,7 +575,7 @@ export default function LandingPage() {
               Choose Your <span className="text-[#C88A1A] dark:text-[#E5A93C]">Track</span>
             </h2>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#8FA4BD] mt-1.5 max-w-xl leading-relaxed">
-              Dive into specialized bootcamps and build real engineering skills with EELU Aswan Student Branch.
+              Dive into specialized bootcamps and build real skills with EELU Aswan.
             </p>
           </div>
 
