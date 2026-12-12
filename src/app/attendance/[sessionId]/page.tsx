@@ -43,6 +43,7 @@ interface StudentAttendance {
   notes: string;
   verificationMethod?: string | null;
   verifiedBy?: string | null;
+  markedAt?: string | null;
 }
 
 interface SessionData {
@@ -647,10 +648,10 @@ export default function ClassroomAttendanceSessionPage() {
           )}
 
           {/* Students Table */}
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl overflow-hidden shadow-md">
+          <div className="bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-3xl overflow-hidden shadow-md">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#10243C] text-[#8FA4BD] font-black border-b border-[#1E3A5F]">
+                <thead className="bg-[#F8F6F0] dark:bg-[#10243C] text-[#475569] dark:text-[#8FA4BD] font-black border-b border-[#E2D7C3] dark:border-[#1E3A5F]">
                   <tr>
                     <th className="py-3 px-4">#</th>
                     <th className="py-3 px-4">Student</th>
@@ -659,20 +660,28 @@ export default function ClassroomAttendanceSessionPage() {
                     <th className="py-3 px-4 min-w-[220px]">Verification Method & Verifier (طريقة التسجيل والمسؤول)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E3A5F]/60">
+                <tbody className="divide-y divide-[#E2D7C3]/60 dark:divide-[#1E3A5F]/60">
                   {filteredStudents.map((item, idx) => (
-                    <tr key={item.student.id} className="hover:bg-[#10243C]/50 transition-colors">
-                      <td className="py-3.5 px-4 font-mono text-[#8FA4BD]">{idx + 1}</td>
+                    <tr key={item.student.id} className="hover:bg-[#1D6FB8]/5 dark:hover:bg-[#10243C]/50 transition-colors border-b border-[#E2D7C3]/60 dark:border-[#1E3A5F]/60">
+                      <td className="py-3.5 px-4 font-mono text-[#64748B] dark:text-[#8FA4BD]">{idx + 1}</td>
 
                       <td className="py-3.5 px-4">
-                        <span className="font-bold text-[#F5F7FB] block">{item.student.name}</span>
-                        <span className="text-[11px] text-[#8FA4BD] font-mono">{item.student.email}</span>
+                        <span className="font-bold text-[#0F172A] dark:text-[#F5F7FB] block">{item.student.name}</span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[11px] text-[#64748B] dark:text-[#8FA4BD] font-mono">{item.student.email}</span>
+                          {item.markedAt && (
+                            <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded font-mono inline-flex items-center gap-1">
+                              <Clock className="w-2.5 h-2.5" />
+                              {new Date(item.markedAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-[#8FA4BD]">
-                        <span>{item.student.college || "-"}</span>
+                      <td className="py-3.5 px-4 text-[#64748B] dark:text-[#8FA4BD]">
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F5F7FB] block">{item.student.college || "-"}</span>
                         {item.student.academicYear && (
-                          <span className="block text-[10px] text-[#8FA4BD] mt-0.5">{item.student.academicYear}</span>
+                          <span className="block text-[10px] text-[#64748B] dark:text-[#8FA4BD] mt-0.5">{item.student.academicYear}</span>
                         )}
                       </td>
 
@@ -685,7 +694,7 @@ export default function ClassroomAttendanceSessionPage() {
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
                                 item.status === "PRESENT"
                                   ? "bg-emerald-600 text-white shadow-sm"
-                                  : "bg-[#07172A] text-[#8FA4BD] hover:text-emerald-400 border border-[#1E3A5F]"
+                                  : "bg-slate-100 dark:bg-[#07172A] text-[#64748B] dark:text-[#8FA4BD] hover:text-emerald-600 dark:hover:text-emerald-400 border border-[#E2D7C3] dark:border-[#1E3A5F]"
                               }`}
                             >
                               Present
@@ -696,7 +705,7 @@ export default function ClassroomAttendanceSessionPage() {
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
                                 item.status === "LATE"
                                   ? "bg-[#E5A93C] text-[#07172A] shadow-sm"
-                                  : "bg-[#07172A] text-[#8FA4BD] hover:text-[#E5A93C] border border-[#1E3A5F]"
+                                  : "bg-slate-100 dark:bg-[#07172A] text-[#64748B] dark:text-[#8FA4BD] hover:text-[#E5A93C] border border-[#E2D7C3] dark:border-[#1E3A5F]"
                               }`}
                             >
                               Late
@@ -707,7 +716,7 @@ export default function ClassroomAttendanceSessionPage() {
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
                                 item.status === "EXCUSED"
                                   ? "bg-blue-600 text-white shadow-sm"
-                                  : "bg-[#07172A] text-[#8FA4BD] hover:text-blue-400 border border-[#1E3A5F]"
+                                  : "bg-slate-100 dark:bg-[#07172A] text-[#64748B] dark:text-[#8FA4BD] hover:text-blue-600 dark:hover:text-blue-400 border border-[#E2D7C3] dark:border-[#1E3A5F]"
                               }`}
                             >
                               Excused
@@ -718,7 +727,7 @@ export default function ClassroomAttendanceSessionPage() {
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-all ${
                                 item.status === "ABSENT"
                                   ? "bg-rose-600 text-white shadow-sm"
-                                  : "bg-[#07172A] text-[#8FA4BD] hover:text-rose-400 border border-[#1E3A5F]"
+                                  : "bg-slate-100 dark:bg-[#07172A] text-[#64748B] dark:text-[#8FA4BD] hover:text-rose-600 dark:hover:text-rose-400 border border-[#E2D7C3] dark:border-[#1E3A5F]"
                               }`}
                             >
                               Absent
@@ -797,11 +806,11 @@ export default function ClassroomAttendanceSessionPage() {
                               value={item.notes}
                               onChange={(e) => setNotesForStudent(item.student.id, e.target.value)}
                               placeholder="ملاحظات / عذر إضافي..."
-                              className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-lg px-2.5 py-1 text-[11px] text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
+                              className="w-full bg-white dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-lg px-2.5 py-1 text-[11px] text-[#0F172A] dark:text-[#F5F7FB] placeholder-[#94A3B8] dark:placeholder-[#8FA4BD] focus:outline-none focus:border-[#1D6FB8] dark:focus:border-[#269CF0]"
                             />
                           )}
                           {!isStaff && item.notes && (
-                            <p className="text-[10px] text-amber-300/80 italic">
+                            <p className="text-[10px] text-amber-600 dark:text-amber-300/80 italic">
                               {item.notes}
                             </p>
                           )}
@@ -814,14 +823,14 @@ export default function ClassroomAttendanceSessionPage() {
             </div>
 
             {isStaff && (
-              <div className="p-4 bg-[#10243C] border-t border-[#1E3A5F] flex items-center justify-between">
-                <span className="text-xs text-[#8FA4BD]">
+              <div className="p-4 bg-slate-50 dark:bg-[#10243C] border-t border-[#E2D7C3] dark:border-[#1E3A5F] flex items-center justify-between">
+                <span className="text-xs text-[#64748B] dark:text-[#8FA4BD]">
                   Points will automatically re-calculate for the weighted leaderboard upon clicking Save.
                 </span>
                 <button
                   onClick={() => handleSave()}
                   disabled={saving}
-                  className="px-6 py-2 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all flex items-center gap-1.5"
+                  className="px-6 py-2 rounded-xl bg-[#1D6FB8] hover:bg-[#155A96] dark:bg-[#269CF0] dark:hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   {saving ? "Saving..." : "Save Attendance"}
@@ -835,32 +844,32 @@ export default function ClassroomAttendanceSessionPage() {
       {/* Dynamic QR Code & Check-in Code 2-Column Live Pulse Command Center */}
       {showQrModal && activeCode && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-5 sm:p-7 max-w-4xl w-full shadow-2xl relative my-auto">
+          <div className="bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-3xl p-5 sm:p-7 max-w-4xl w-full shadow-2xl relative my-auto">
             {/* Modal Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-[#1E3A5F]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-[#E2D7C3] dark:border-[#1E3A5F]">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-[#E5A93C]/15 border border-[#E5A93C]/30 flex items-center justify-center text-[#E5A93C] shadow-sm">
                   <QrCode className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-[#F5F7FB] flex items-center gap-2">
+                  <h3 className="text-base sm:text-lg font-black text-[#0F172A] dark:text-[#F5F7FB] flex items-center gap-2">
                     <span>Classroom Live Pulse Check-In</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   </h3>
-                  <span className="text-[11px] text-[#8FA4BD] font-medium">
+                  <span className="text-[11px] text-[#64748B] dark:text-[#8FA4BD] font-medium">
                     {session?.title} • {session?.track.name}
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase text-[#48D5F5] bg-[#269CF0]/10 border border-[#269CF0]/25 px-2.5 py-1 rounded-full">
+                <span className="text-[10px] font-black uppercase text-[#1D6FB8] dark:text-[#48D5F5] bg-[#1D6FB8]/10 dark:bg-[#269CF0]/10 border border-[#1D6FB8]/25 dark:border-[#269CF0]/25 px-2.5 py-1 rounded-full">
                   Live Anti-Proxy Rotation
                 </span>
                 <button
                   type="button"
                   onClick={handleCloseBroadcast}
-                  className="p-1.5 rounded-xl bg-[#07172A] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white transition-colors"
+                  className="p-1.5 rounded-xl bg-slate-100 dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white transition-colors cursor-pointer"
                   title="Close modal"
                 >
                   <X className="w-4 h-4" />
@@ -871,26 +880,26 @@ export default function ClassroomAttendanceSessionPage() {
             {/* 2-Column Command Center Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               {/* Left Column (Projection Code & QR Code) - 7 cols */}
-              <div className="lg:col-span-7 flex flex-col justify-between space-y-3.5 bg-[#07172A] p-4 sm:p-5 rounded-2xl border border-[#1E3A5F]">
+              <div className="lg:col-span-7 flex flex-col justify-between space-y-3.5 bg-slate-50 dark:bg-[#07172A] p-4 sm:p-5 rounded-2xl border border-[#E2D7C3] dark:border-[#1E3A5F]">
                 {/* 15-second rotation countdown bar */}
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1.5 px-0.5">
-                    <span className="flex items-center gap-1.5 font-bold text-[#48D5F5] text-[11px]">
+                    <span className="flex items-center gap-1.5 font-bold text-[#1D6FB8] dark:text-[#48D5F5] text-[11px]">
                       <RefreshCw className={`w-3.5 h-3.5 ${generatingCode ? "animate-spin text-[#E5A93C]" : ""}`} />
-                      Auto-rotates in: <span className="font-mono text-xs font-black text-white bg-[#10243C] px-1.5 py-0.5 rounded border border-[#1E3A5F]">{timeLeft}s</span>
+                      Auto-rotates in: <span className="font-mono text-xs font-black text-[#0F172A] dark:text-white bg-white dark:bg-[#10243C] px-1.5 py-0.5 rounded border border-[#E2D7C3] dark:border-[#1E3A5F]">{timeLeft}s</span>
                     </span>
                     <button
                       onClick={() => handleGenerateCode(false)}
                       disabled={generatingCode}
-                      className="text-[10px] font-bold text-[#8FA4BD] hover:text-[#48D5F5] transition-colors cursor-pointer"
+                      className="text-[10px] font-bold text-[#64748B] dark:text-[#8FA4BD] hover:text-[#1D6FB8] dark:hover:text-[#48D5F5] transition-colors cursor-pointer"
                     >
                       Rotate Now
                     </button>
                   </div>
-                  <div className="w-full bg-[#0D1D32] rounded-full h-2 overflow-hidden border border-[#1E3A5F]">
+                  <div className="w-full bg-slate-200 dark:bg-[#0D1D32] rounded-full h-2 overflow-hidden border border-[#E2D7C3] dark:border-[#1E3A5F]">
                     <div
                       className={`h-full transition-all duration-1000 ease-linear ${
-                        timeLeft <= 4 ? "bg-rose-500" : timeLeft <= 8 ? "bg-[#E5A93C]" : "bg-[#48D5F5]"
+                        timeLeft <= 4 ? "bg-rose-500" : timeLeft <= 8 ? "bg-[#E5A93C]" : "bg-[#1D6FB8] dark:bg-[#48D5F5]"
                       }`}
                       style={{ width: `${(timeLeft / 15) * 100}%` }}
                     />
@@ -899,7 +908,7 @@ export default function ClassroomAttendanceSessionPage() {
 
                 {/* Big Projection 6-Digit Code */}
                 <div className="bg-[#0B1A2D] border-2 border-[#E5A93C] rounded-2xl p-4 text-center shadow-xl relative overflow-hidden">
-                  <span className="text-[10px] text-[#8FA4BD] uppercase font-mono font-bold tracking-wider block mb-1">
+                  <span className="text-[10px] text-slate-300 uppercase font-mono font-bold tracking-wider block mb-1">
                     PROJECTOR ATTENDANCE CODE (رمز القاعة)
                   </span>
                   <span className="font-mono text-4xl sm:text-5xl font-black text-[#E5A93C] tracking-[0.3em] block drop-shadow-md">
@@ -927,46 +936,46 @@ export default function ClassroomAttendanceSessionPage() {
                 </div>
 
                 {/* Security Note */}
-                <div className="bg-[#10243C] border border-emerald-500/30 rounded-xl p-2.5 flex items-start gap-2 text-left">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <p className="text-[10px] text-[#8FA4BD] leading-snug">
-                    <strong className="text-emerald-400 font-bold block">Anti-Proxy Active Guard:</strong>
+                <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 flex items-start gap-2 text-left">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <p className="text-[10px] text-[#475569] dark:text-[#8FA4BD] leading-snug">
+                    <strong className="text-emerald-600 dark:text-emerald-400 font-bold block">Anti-Proxy Active Guard:</strong>
                     الرمز وكود الـ QR يتغيران تلقائياً كل 15 ثانية لمنع مشاركة الرمز خارج القاعة الدراسية.
                   </p>
                 </div>
               </div>
 
               {/* Right Column (Live Presence Pulse & Roster) - 5 cols */}
-              <div className="lg:col-span-5 bg-[#07172A] p-4 sm:p-5 rounded-2xl border border-[#1E3A5F] flex flex-col justify-between space-y-4">
+              <div className="lg:col-span-5 bg-slate-50 dark:bg-[#07172A] p-4 sm:p-5 rounded-2xl border border-[#E2D7C3] dark:border-[#1E3A5F] flex flex-col justify-between space-y-4">
                 <div>
                   {/* Pulse Stats Card */}
-                  <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-xl p-3 mb-3">
+                  <div className="bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl p-3 mb-3 shadow-sm">
                     <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-bold text-[#8FA4BD] flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-[#269CF0]" />
+                      <span className="font-bold text-[#475569] dark:text-[#8FA4BD] flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-[#1D6FB8] dark:text-[#269CF0]" />
                         حضور القاعة المباشر
                       </span>
-                      <span className="font-mono font-black text-white text-xs">
+                      <span className="font-mono font-black text-[#0F172A] dark:text-white text-xs">
                         {checkedInStudents.length} / {students.length} ({Math.round((checkedInStudents.length / Math.max(1, students.length)) * 100)}%)
                       </span>
                     </div>
-                    <div className="w-full bg-[#07172A] rounded-full h-2 overflow-hidden border border-[#1E3A5F]/70">
+                    <div className="w-full bg-slate-200 dark:bg-[#07172A] rounded-full h-2 overflow-hidden border border-[#E2D7C3] dark:border-[#1E3A5F]/70">
                       <div
-                        className="bg-emerald-400 h-full transition-all duration-500 ease-out rounded-full"
+                        className="bg-emerald-500 h-full transition-all duration-500 ease-out rounded-full"
                         style={{ width: `${(checkedInStudents.length / Math.max(1, students.length)) * 100}%` }}
                       />
                     </div>
                   </div>
 
                   {/* Tabs: Checked In vs Remaining */}
-                  <div className="flex items-center gap-1 p-1 bg-[#0D1D32] rounded-xl border border-[#1E3A5F] text-xs mb-3">
+                  <div className="flex items-center gap-1 p-1 bg-slate-200/80 dark:bg-[#0D1D32] rounded-xl border border-[#E2D7C3] dark:border-[#1E3A5F] text-xs mb-3">
                     <button
                       type="button"
                       onClick={() => setBroadcastActiveTab("checked")}
                       className={`flex-1 py-1 rounded-lg font-bold transition-all ${
                         broadcastActiveTab === "checked"
                           ? "bg-emerald-600 text-white shadow-sm font-black"
-                          : "text-[#8FA4BD] hover:text-white"
+                          : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
                       }`}
                     >
                       حضروا ({checkedInStudents.length})
@@ -977,7 +986,7 @@ export default function ClassroomAttendanceSessionPage() {
                       className={`flex-1 py-1 rounded-lg font-bold transition-all ${
                         broadcastActiveTab === "pending"
                           ? "bg-rose-600 text-white shadow-sm font-black"
-                          : "text-[#8FA4BD] hover:text-white"
+                          : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
                       }`}
                     >
                       لم يسجلوا ({pendingStudents.length})
@@ -988,21 +997,29 @@ export default function ClassroomAttendanceSessionPage() {
                   <div className="space-y-1.5 max-h-64 sm:max-h-72 overflow-y-auto pr-1">
                     {broadcastActiveTab === "checked" ? (
                       checkedInStudents.length === 0 ? (
-                        <div className="py-12 text-center text-xs text-[#8FA4BD]">
+                        <div className="py-12 text-center text-xs text-[#64748B] dark:text-[#8FA4BD]">
                           في انتظار تسجيل أول طالب بالقاعة...
                         </div>
                       ) : (
                         checkedInStudents.map((st) => (
                           <div
                             key={st.student.id}
-                            className="p-2.5 rounded-xl bg-[#0D1D32] border border-[#1E3A5F] flex items-center justify-between text-xs transition-all animate-fadeIn"
+                            className="p-2.5 rounded-xl bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] flex items-center justify-between text-xs transition-all shadow-sm"
                           >
                             <div className="min-w-0 pr-2">
-                              <span className="font-bold text-white block truncate">{st.student.name}</span>
-                              <span className="text-[10px] text-[#8FA4BD] font-mono block truncate">{st.student.email}</span>
+                              <span className="font-black text-[#0F172A] dark:text-white block truncate text-xs">{st.student.name}</span>
+                              <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD] font-mono truncate">{st.student.email}</span>
+                                {st.markedAt && (
+                                  <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded font-mono inline-flex items-center gap-1">
+                                    <Clock className="w-2.5 h-2.5" />
+                                    {new Date(st.markedAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true })}
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex-shrink-0">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                               حاضر
                             </span>
                           </div>
@@ -1010,20 +1027,20 @@ export default function ClassroomAttendanceSessionPage() {
                       )
                     ) : (
                       pendingStudents.length === 0 ? (
-                        <div className="py-12 text-center text-xs text-emerald-400 font-bold">
+                        <div className="py-12 text-center text-xs text-emerald-600 dark:text-emerald-400 font-bold">
                           🎉 تم تسجيل حضور جميع الطلاب بنجاح!
                         </div>
                       ) : (
                         pendingStudents.map((st) => (
                           <div
                             key={st.student.id}
-                            className="p-2.5 rounded-xl bg-[#0D1D32] border border-[#1E3A5F] flex items-center justify-between text-xs"
+                            className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] flex items-center justify-between text-xs"
                           >
                             <div className="min-w-0 pr-2">
-                              <span className="font-bold text-slate-300 block truncate">{st.student.name}</span>
-                              <span className="text-[10px] text-[#8FA4BD] font-mono block truncate">{st.student.email}</span>
+                              <span className="font-bold text-[#475569] dark:text-slate-300 block truncate">{st.student.name}</span>
+                              <span className="text-[10px] text-[#94A3B8] dark:text-[#8FA4BD] font-mono block truncate">{st.student.email}</span>
                             </div>
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-500/20 text-slate-400 border border-slate-500/30 flex-shrink-0">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 dark:bg-slate-500/20 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-500/30 flex-shrink-0">
                               لم يسجل
                             </span>
                           </div>
@@ -1034,7 +1051,7 @@ export default function ClassroomAttendanceSessionPage() {
                 </div>
 
                 {/* Bottom Control Actions */}
-                <div className="pt-3 border-t border-[#1E3A5F]">
+                <div className="pt-3 border-t border-[#E2D7C3] dark:border-[#1E3A5F]">
                   <button
                     type="button"
                     onClick={handleCloseBroadcast}

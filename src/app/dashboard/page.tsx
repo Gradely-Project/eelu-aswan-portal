@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import TopNav from "@/components/TopNav";
 import Sidebar from "@/components/Sidebar";
 import StudentPortalView from "@/components/StudentPortalView";
@@ -67,15 +67,7 @@ export default function DashboardPage() {
   });
   const [selectedTrackId, setSelectedTrackId] = useState<string>("ALL");
   const [students, setStudents] = useState<StudentItem[]>([]);
-  const [stats, setStats] = useState({
-    totalCount: 0,
-    pendingCount: 0,
-    approvedCount: 0,
-    suspendedCount: 0,
-    rejectedCount: 0,
-  });
   const [activeSessionsCount, setActiveSessionsCount] = useState(0);
-  const [totalSubmissionsCount, setTotalSubmissionsCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
@@ -161,7 +153,14 @@ export default function DashboardPage() {
 
   const fetchDashboardData = async () => {
     try {
-      const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+      // Fetch all required data concurrently in parallel
+      const [meRes, stRes, sessRes, trkRes] = await Promise.all([
+        fetch("/api/auth/me", { cache: "no-store" }),
+        fetch("/api/admin/pending-students?status=ALL", { cache: "no-store" }),
+        fetch("/api/sessions", { cache: "no-store" }).catch(() => null),
+        fetch("/api/tracks").catch(() => null),
+      ]);
+
       if (meRes.status === 403) {
         if (typeof window !== "undefined") {
           localStorage.removeItem("eelu_user");
@@ -185,47 +184,29 @@ export default function DashboardPage() {
         localStorage.setItem("eelu_user_role", meData.user.role);
       }
 
-      const targetTrackId = meData.user?.role === "INSTRUCTOR" ? meData.user?.assignedTrackId : selectedTrackId;
       if (meData.user?.role === "INSTRUCTOR" && meData.user?.assignedTrackId) {
         setSelectedTrackId(meData.user.assignedTrackId);
       }
 
-      // Fetch students directory
-      const stRes = await fetch(`/api/admin/pending-students?status=${statusFilter}`);
-      const stData = await stRes.json();
-      const allStudents: StudentItem[] = stData.students || [];
-      setStudents(allStudents);
+      // Populate students
+      if (stRes.ok) {
+        const stData = await stRes.json();
+        setStudents(stData.students || []);
+      }
 
-      // Filter stats for instructor's track
-      const relevantStudents = targetTrackId && targetTrackId !== "ALL"
-        ? allStudents.filter((s) => s.enrollments.some((en) => en.track.id === targetTrackId))
-        : allStudents;
+      // Populate sessions
+      if (sessRes && sessRes.ok) {
+        const sessData = await sessRes.json();
+        setActiveSessionsCount(sessData.sessions?.length || 0);
+      }
 
-      const enrolled = relevantStudents.filter((s) => s.status === "APPROVED").length;
-      const pending = relevantStudents.filter((s) => s.status === "PENDING").length;
-      const suspended = relevantStudents.filter((s) => s.status === "SUSPENDED").length;
-
-      setStats({
-        totalCount: relevantStudents.length,
-        approvedCount: enrolled,
-        pendingCount: pending,
-        suspendedCount: suspended,
-        rejectedCount: relevantStudents.filter((s) => s.status === "REJECTED").length,
-      });
-
-      // Fetch sessions counts
-      const sessUrl = targetTrackId && targetTrackId !== "ALL" ? `/api/sessions?trackId=${targetTrackId}` : "/api/sessions";
-      const sessRes = await fetch(sessUrl).then((r) => r.json()).catch(() => ({ sessions: [] }));
-      setActiveSessionsCount(sessRes.sessions?.length || 0);
-      setTotalSubmissionsCount(enrolled * 3);
-
-      // Fetch tracks list for broadcast dropdown
-      fetch("/api/tracks")
-        .then((r) => r.json())
-        .then((d) => {
-          if (d.tracks) setTracks(d.tracks);
-        })
-        .catch(() => {});
+      // Populate tracks
+      if (trkRes && trkRes.ok) {
+        const trkData = await trkRes.json();
+        if (trkData.tracks) {
+          setTracks(trkData.tracks);
+        }
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -235,7 +216,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, [statusFilter, selectedTrackId]);
+  }, []);
 
   const handleApprove = async (studentId: string, action: "APPROVE" | "REJECT") => {
     setActionLoading(studentId);
@@ -249,7 +230,12 @@ export default function DashboardPage() {
       const data = await res.json();
       if (res.ok) {
         setFeedback(data.message);
-        await fetchDashboardData();
+        // Instant local update (0ms lag)
+        setStudents((prev) =>
+          action === "APPROVE"
+            ? prev.map((s) => (s.id === studentId ? { ...s, status: "APPROVED" } : s))
+            : prev.filter((s) => s.id !== studentId)
+        );
       } else {
         alert(data.error);
       }
@@ -262,8 +248,14 @@ export default function DashboardPage() {
 
   const handleSuspendToggle = async (studentId: string, currentStatus: string) => {
     const action = currentStatus === "SUSPENDED" ? "REACTIVATE" : "SUSPEND";
+    const newStatus = action === "SUSPEND" ? "SUSPENDED" : "APPROVED";
     setActionLoading(studentId);
     setFeedback(null);
+
+    // Optimistic instantaneous UI update (0ms lag)
+    setStudents((prev) =>
+      prev.map((s) => (s.id === studentId ? { ...s, status: newStatus } : s))
+    );
 
     try {
       const res = await fetch("/api/admin/suspend-student", {
@@ -274,11 +266,18 @@ export default function DashboardPage() {
       const data = await res.json();
       if (res.ok) {
         setFeedback(data.message);
-        await fetchDashboardData();
       } else {
+        // Revert on failure
+        setStudents((prev) =>
+          prev.map((s) => (s.id === studentId ? { ...s, status: currentStatus } : s))
+        );
         alert(data.error);
       }
     } catch {
+      // Revert on failure
+      setStudents((prev) =>
+        prev.map((s) => (s.id === studentId ? { ...s, status: currentStatus } : s))
+      );
       alert("Network error.");
     } finally {
       setActionLoading(null);
@@ -301,19 +300,48 @@ export default function DashboardPage() {
 
   const effectiveTrackId = user?.role === "INSTRUCTOR" ? user?.assignedTrackId : selectedTrackId;
 
-  const filteredStudents = students.filter((s) => {
-    const matchesSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.college && s.college.toLowerCase().includes(searchTerm.toLowerCase()));
+  // Real-time track-scoped metrics computed instantaneously in memory (0ms lag)
+  const stats = useMemo(() => {
+    const relevant = effectiveTrackId && effectiveTrackId !== "ALL"
+      ? students.filter((s) => s.enrollments?.some((en) => en.track?.id === effectiveTrackId))
+      : students;
 
-    const matchesTrack =
-      !effectiveTrackId ||
-      effectiveTrackId === "ALL" ||
-      s.enrollments.some((en) => en.track.id === effectiveTrackId);
+    return {
+      totalCount: relevant.length,
+      approvedCount: relevant.filter((s) => s.status === "APPROVED").length,
+      pendingCount: relevant.filter((s) => s.status === "PENDING").length,
+      suspendedCount: relevant.filter((s) => s.status === "SUSPENDED").length,
+      rejectedCount: relevant.filter((s) => s.status === "REJECTED").length,
+    };
+  }, [students, effectiveTrackId]);
 
-    return matchesSearch && matchesTrack;
-  });
+  const totalSubmissionsCount = useMemo(() => stats.approvedCount * 3, [stats.approvedCount]);
+
+  // Real-time student directory filtering (0ms lag on track switch, status switch, or search)
+  const filteredStudents = useMemo(() => {
+    const q = searchTerm.toLowerCase().trim();
+    return students.filter((s) => {
+      // 1. Status Filter
+      if (statusFilter !== "ALL" && s.status !== statusFilter) return false;
+
+      // 2. Track Filter
+      if (effectiveTrackId && effectiveTrackId !== "ALL") {
+        const hasTrack = s.enrollments?.some((en) => en.track?.id === effectiveTrackId);
+        if (!hasTrack) return false;
+      }
+
+      // 3. Search query
+      if (q) {
+        const matchesName = s.name?.toLowerCase().includes(q);
+        const matchesEmail = s.email?.toLowerCase().includes(q);
+        const matchesCollege = s.college?.toLowerCase().includes(q);
+        const matchesPhone = s.phone?.toLowerCase().includes(q);
+        if (!matchesName && !matchesEmail && !matchesCollege && !matchesPhone) return false;
+      }
+
+      return true;
+    });
+  }, [students, effectiveTrackId, statusFilter, searchTerm]);
 
   if (loading) {
     return (
@@ -525,13 +553,13 @@ export default function DashboardPage() {
               </div>
 
               {!isInstructor && (
-                <div className="flex items-center gap-1.5 bg-[#07172A] p-1 rounded-xl border border-[#1E3A5F] overflow-x-auto text-[11px] font-black">
+                <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#07172A] p-1 rounded-xl border border-[#E2D7C3] dark:border-[#1E3A5F] overflow-x-auto text-[11px] font-black">
                   <button
                     onClick={() => setStatusFilter("ALL")}
                     className={`px-3 py-1 rounded-lg transition-all ${
                       statusFilter === "ALL"
-                        ? "bg-[#269CF0] text-white"
-                        : "text-[#8FA4BD] hover:text-white"
+                        ? "bg-[#1D6FB8] dark:bg-[#269CF0] text-white shadow-sm"
+                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
                     }`}
                   >
                     All ({stats.totalCount})
@@ -540,8 +568,8 @@ export default function DashboardPage() {
                     onClick={() => setStatusFilter("PENDING")}
                     className={`px-3 py-1 rounded-lg transition-all ${
                       statusFilter === "PENDING"
-                        ? "bg-[#E5A93C] text-[#07172A]"
-                        : "text-[#8FA4BD] hover:text-white"
+                        ? "bg-[#E5A93C] text-[#07172A] shadow-sm"
+                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
                     }`}
                   >
                     Pending ({stats.pendingCount})
@@ -550,8 +578,8 @@ export default function DashboardPage() {
                     onClick={() => setStatusFilter("APPROVED")}
                     className={`px-3 py-1 rounded-lg transition-all ${
                       statusFilter === "APPROVED"
-                        ? "bg-emerald-600 text-white"
-                        : "text-[#8FA4BD] hover:text-white"
+                        ? "bg-emerald-600 text-white shadow-sm"
+                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
                     }`}
                   >
                     Approved ({stats.approvedCount})
@@ -560,8 +588,8 @@ export default function DashboardPage() {
                     onClick={() => setStatusFilter("SUSPENDED")}
                     className={`px-3 py-1 rounded-lg transition-all ${
                       statusFilter === "SUSPENDED"
-                        ? "bg-rose-600 text-white"
-                        : "text-[#8FA4BD] hover:text-white"
+                        ? "bg-rose-600 text-white shadow-sm"
+                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
                     }`}
                   >
                     Suspended ({stats.suspendedCount})
@@ -572,20 +600,20 @@ export default function DashboardPage() {
 
             {/* Search Input */}
             <div className="mb-4 relative">
-              <Search className="w-4 h-4 text-[#8FA4BD] absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-[#94A3B8] dark:text-[#8FA4BD] absolute left-3 top-3" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search by student name, email, or faculty..."
-                className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl pl-9 pr-4 py-2.5 text-xs text-[#F5F7FB] placeholder-[#8FA4BD] focus:outline-none focus:border-[#269CF0]"
+                className="w-full bg-white dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl pl-9 pr-4 py-2.5 text-xs text-[#0F172A] dark:text-[#F5F7FB] placeholder-[#94A3B8] dark:placeholder-[#8FA4BD] focus:outline-none focus:border-[#1D6FB8] dark:focus:border-[#269CF0] shadow-sm"
               />
             </div>
 
             {/* Student Directory Table */}
-            <div className="overflow-x-auto rounded-2xl border border-[#1E3A5F]">
+            <div className="overflow-x-auto rounded-2xl border border-[#E2D7C3] dark:border-[#1E3A5F] bg-white dark:bg-[#0D1D32] shadow-sm">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#10243C] text-[#8FA4BD] font-black border-b border-[#1E3A5F]">
+                <thead className="bg-[#F8F6F0] dark:bg-[#10243C] text-[#475569] dark:text-[#8FA4BD] font-black border-b border-[#E2D7C3] dark:border-[#1E3A5F]">
                   <tr>
                     <th className="py-3 px-4">Student Name</th>
                     <th className="py-3 px-4">Faculty & Academic Year</th>
@@ -594,10 +622,10 @@ export default function DashboardPage() {
                     <th className="py-3 px-4 text-right">Administrative Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E3A5F]/60">
+                <tbody className="divide-y divide-[#E2D7C3]/60 dark:divide-[#1E3A5F]/60">
                   {filteredStudents.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-8 text-center text-[#8FA4BD]">
+                      <td colSpan={5} className="py-8 text-center text-[#64748B] dark:text-[#8FA4BD]">
                         No records match the current filter.
                       </td>
                     </tr>
@@ -609,21 +637,21 @@ export default function DashboardPage() {
                       const isLoadingThis = actionLoading === st.id;
 
                       return (
-                        <tr key={st.id} className="hover:bg-[#10243C]/50 transition-colors">
+                        <tr key={st.id} className="hover:bg-[#1D6FB8]/5 dark:hover:bg-[#10243C]/50 transition-colors">
                           <td className="py-3.5 px-4">
-                            <span className="font-bold text-[#F5F7FB] block">
+                            <span className="font-bold text-[#0F172A] dark:text-[#F5F7FB] block">
                               {st.name}
                             </span>
-                            <span className="text-[11px] text-[#8FA4BD] font-mono">
+                            <span className="text-[11px] text-[#64748B] dark:text-[#8FA4BD] font-mono">
                               {st.email} {st.phone && `• ${st.phone}`}
                             </span>
                           </td>
 
-                          <td className="py-3.5 px-4 text-[#8FA4BD]">
-                            <span className="font-semibold text-[#F5F7FB] block">
+                          <td className="py-3.5 px-4 text-[#64748B] dark:text-[#8FA4BD]">
+                            <span className="font-semibold text-[#0F172A] dark:text-[#F5F7FB] block">
                               {st.college || "General Studies"}
                             </span>
-                            <span className="text-[10px] text-[#8FA4BD]">
+                            <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD]">
                               {st.academicYear || "Year 1"}
                             </span>
                           </td>
@@ -633,7 +661,7 @@ export default function DashboardPage() {
                               {st.enrollments.map((en) => (
                                 <span
                                   key={en.track.id}
-                                  className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#269CF0]/10 text-[#48D5F5] border border-[#269CF0]/20"
+                                  className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#1D6FB8]/10 dark:bg-[#269CF0]/10 text-[#1D6FB8] dark:text-[#48D5F5] border border-[#1D6FB8]/20 dark:border-[#269CF0]/20"
                                 >
                                   {en.track.name}
                                 </span>
@@ -643,19 +671,19 @@ export default function DashboardPage() {
 
                           <td className="py-3.5 px-4 text-center">
                             {isApproved && (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
                                 Active (نشط)
                               </span>
                             )}
                             {isPending && (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse" />
                                 Pending Review
                               </span>
                             )}
                             {isSuspended && (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                                 Suspended (معلّق)
                               </span>
@@ -677,7 +705,7 @@ export default function DashboardPage() {
                                   <button
                                     onClick={() => handleApprove(st.id, "REJECT")}
                                     disabled={isLoadingThis}
-                                    className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs border border-rose-500/30"
+                                    className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-500/30"
                                   >
                                     رفض
                                   </button>
@@ -691,8 +719,8 @@ export default function DashboardPage() {
                                   disabled={isLoadingThis}
                                   className={`px-3 py-1.5 rounded-xl font-bold text-xs border transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${
                                     isSuspended
-                                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                                      : "bg-[#07172A] hover:bg-rose-500/10 text-rose-400 border-rose-500/30 hover:border-rose-500/60"
+                                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
+                                      : "bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:border-rose-500/60"
                                   }`}
                                   title={isSuspended ? "إلغاء التجميد وتفعيل الحساب فوراً" : "تجميد الحساب وحجب تسجيل الدخول"}
                                 >

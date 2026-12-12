@@ -143,15 +143,21 @@ export default function HallsPage() {
     const booked = slots.filter((s) => s.status === "BOOKED");
     const totalBookings = booked.length;
     let totalHours = 0;
-    const byTrack: Record<string, { count: number; hours: number }> = {};
+    const byTrack: Record<string, { count: number; hours: number; latestDate?: string; halls: string[] }> = {};
 
     booked.forEach((s) => {
       const hrs = parseHours(s.timeSlot);
       totalHours += hrs;
       const tName = s.bookedTrackName || "General Track";
-      if (!byTrack[tName]) byTrack[tName] = { count: 0, hours: 0 };
+      if (!byTrack[tName]) byTrack[tName] = { count: 0, hours: 0, halls: [] };
       byTrack[tName].count += 1;
       byTrack[tName].hours += hrs;
+      if (s.hallName && !byTrack[tName].halls.includes(s.hallName)) {
+        byTrack[tName].halls.push(s.hallName);
+      }
+      if (s.date && (!byTrack[tName].latestDate || s.date > byTrack[tName].latestDate)) {
+        byTrack[tName].latestDate = s.date;
+      }
     });
 
     return { totalBookings, totalHours: Math.round(totalHours * 10) / 10, byTrack };
@@ -441,43 +447,124 @@ export default function HallsPage() {
             </div>
           )}
 
-          {/* Track Utilization Metrics Bar */}
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-5 shadow-lg space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#1E3A5F] gap-2">
+          {/* Track Utilization Metrics & Visual Analytics Charts */}
+          <div className="bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-3xl p-5 sm:p-6 shadow-md space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-[#E2D7C3] dark:border-[#1E3A5F] gap-2">
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#E5A93C]" />
-                <h3 className="text-xs font-black uppercase text-[#F5F7FB] tracking-wider">
-                  Semester Track Booking Statistics & Lab Utilization (إحصائيات استهلاك القاعات لكل تراك)
+                <TrendingUp className="w-4 h-4 text-[#C88A1A] dark:text-[#E5A93C]" />
+                <h3 className="text-xs sm:text-sm font-black uppercase text-[#0F172A] dark:text-[#F5F7FB] tracking-wider">
+                  Semester Track Booking Analytics & Lab Utilization (إحصائيات ورسوم استهلاك القاعات لكل تراك)
                 </h3>
               </div>
-              <div className="flex items-center gap-4 text-xs font-mono">
-                <span className="text-[#8FA4BD]">
-                  Total Reservations: <strong className="text-[#48D5F5]">{stats.totalBookings} Slots</strong>
+              <div className="flex items-center gap-3 text-xs font-mono">
+                <span className="text-[#64748B] dark:text-[#8FA4BD]">
+                  Total Slots: <strong className="text-[#1D6FB8] dark:text-[#48D5F5] font-black">{stats.totalBookings}</strong>
                 </span>
-                <span className="text-[#8FA4BD]">
-                  Total Lab Hours: <strong className="text-[#E5A93C]">{stats.totalHours} Hours</strong>
+                <span className="text-[#64748B] dark:text-[#8FA4BD]">
+                  Total Lab Hours: <strong className="text-[#C88A1A] dark:text-[#E5A93C] font-black">{stats.totalHours} hrs</strong>
                 </span>
               </div>
             </div>
 
             {Object.keys(stats.byTrack).length === 0 ? (
-              <p className="text-xs text-[#8FA4BD] py-2">No bookings recorded yet this semester.</p>
+              <p className="text-xs text-[#64748B] dark:text-[#8FA4BD] py-2">No venue reservations recorded yet for this semester.</p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                {Object.entries(stats.byTrack).map(([tName, data]) => (
-                  <div
-                    key={tName}
-                    className="p-3 rounded-2xl bg-[#07172A] border border-[#1E3A5F] flex flex-col justify-between"
-                  >
-                    <span className="text-xs font-bold text-[#F5F7FB] truncate block mb-1" title={tName}>
-                      {tName}
-                    </span>
-                    <div className="flex items-center justify-between text-[11px] font-mono mt-1 pt-1 border-t border-[#1E3A5F]/60">
-                      <span className="text-[#48D5F5] font-black">{data.count} Bookings</span>
-                      <span className="text-[#E5A93C] font-black">{data.hours} hrs</span>
-                    </div>
+              <div className="space-y-4">
+                {/* Visual Distribution Chart Bar */}
+                <div>
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[#64748B] dark:text-[#8FA4BD] mb-1.5">
+                    <span>Venue Capacity Distribution per Specialization (% Share)</span>
+                    <span>100% Total Allocated Campus Time</span>
                   </div>
-                ))}
+                  <div className="w-full h-3 rounded-full overflow-hidden flex bg-slate-200 dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F]">
+                    {Object.entries(stats.byTrack).map(([tName, data], idx) => {
+                      const pct = stats.totalHours > 0 ? (data.hours / stats.totalHours) * 100 : 0;
+                      const colors = [
+                        "bg-[#269CF0]",
+                        "bg-[#10B981]",
+                        "bg-[#E5A93C]",
+                        "bg-[#8B5CF6]",
+                        "bg-[#F43F5E]",
+                        "bg-[#06B6D4]",
+                      ];
+                      const color = colors[idx % colors.length];
+                      return (
+                        <div
+                          key={tName}
+                          title={`${tName}: ${data.hours} hrs (${Math.round(pct)}%)`}
+                          className={`${color} h-full transition-all duration-500 hover:opacity-85 cursor-pointer`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Per-Track Cards Grid with Dates and Halls */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {Object.entries(stats.byTrack).map(([tName, data], idx) => {
+                    const pct = stats.totalHours > 0 ? Math.round((data.hours / stats.totalHours) * 100) : 0;
+                    const borderColors = [
+                      "border-[#269CF0]/40 text-[#1D6FB8] dark:text-[#269CF0]",
+                      "border-emerald-500/40 text-emerald-600 dark:text-emerald-400",
+                      "border-amber-500/40 text-amber-600 dark:text-amber-400",
+                      "border-purple-500/40 text-purple-600 dark:text-purple-400",
+                      "border-rose-500/40 text-rose-600 dark:text-rose-400",
+                    ];
+                    const activeColorClass = borderColors[idx % borderColors.length];
+
+                    return (
+                      <div
+                        key={tName}
+                        className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] flex flex-col justify-between space-y-3 shadow-sm hover:border-[#1D6FB8]/50 dark:hover:border-[#269CF0]/50 transition-all"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`text-xs font-black truncate block ${activeColorClass}`} title={tName}>
+                            ● {tName}
+                          </span>
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-200 dark:bg-[#0D1D32] text-[#0F172A] dark:text-white border border-[#E2D7C3] dark:border-[#1E3A5F]">
+                            {pct}% of Total
+                          </span>
+                        </div>
+
+                        {/* Visual Progress Bar */}
+                        <div className="w-full bg-slate-200 dark:bg-[#0D1D32] rounded-full h-1.5 overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-[#269CF0] to-[#10B981] rounded-full"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-[11px] font-mono pt-1 border-t border-[#E2D7C3]/60 dark:border-[#1E3A5F]/60">
+                          <div>
+                            <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD] block">Reservations</span>
+                            <strong className="text-[#0F172A] dark:text-[#F5F7FB] font-black text-xs">{data.count} Times</strong>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD] block">Allocated Time</span>
+                            <strong className="text-[#C88A1A] dark:text-[#E5A93C] font-black text-xs">{data.hours} Hours</strong>
+                          </div>
+                        </div>
+
+                        {/* Recent Date & Venues Pills */}
+                        <div className="pt-2 border-t border-[#E2D7C3]/40 dark:border-[#1E3A5F]/40 flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                          {data.latestDate && (
+                            <span className="text-[#64748B] dark:text-[#8FA4BD] font-mono">
+                              Latest: <strong className="text-[#0F172A] dark:text-slate-200">{data.latestDate}</strong>
+                            </span>
+                          )}
+                          <div className="flex flex-wrap gap-1">
+                            {data.halls.map((h) => (
+                              <span key={h} className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-[#10243C] text-[#0F172A] dark:text-[#48D5F5] font-bold text-[9px] border border-[#E2D7C3] dark:border-[#1E3A5F]">
+                                {h}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -753,13 +840,13 @@ export default function HallsPage() {
                         ) : isBooked && (isMyTrack || canManageSlots) ? (
                           <button
                             onClick={() => handleRelease(slot.id)}
-                            className="flex-1 py-2 rounded-xl bg-purple-900/30 hover:bg-purple-900/50 border border-purple-700/50 text-purple-300 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="flex-1 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 border border-purple-400 dark:border-purple-700/50 text-purple-900 dark:text-purple-300 text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                             Release Slot
                           </button>
                         ) : (
-                          <span className="text-[11px] text-[#8FA4BD] italic">
+                          <span className="text-[11px] text-[#64748B] dark:text-[#8FA4BD] italic">
                             {isBooked ? "Reserved for track session" : "Open for booking"}
                           </span>
                         )}
@@ -769,7 +856,7 @@ export default function HallsPage() {
                           <button
                             onClick={() => handleDuplicateSlot(slot)}
                             title="تكرار الميعاد للأسبوع القادم (+1 Week)"
-                            className="p-2 rounded-xl bg-[#07172A] hover:bg-[#10243C] text-[#48D5F5] border border-[#1E3A5F] hover:border-[#48D5F5]/40 transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-bold"
+                            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#07172A] dark:hover:bg-[#10243C] text-sky-700 dark:text-[#48D5F5] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#1D6FB8]/40 dark:hover:border-[#48D5F5]/40 transition-colors cursor-pointer flex items-center gap-1 text-[11px] font-bold"
                           >
                             <Copy className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">Duplicate</span>
@@ -781,7 +868,7 @@ export default function HallsPage() {
                         <button
                           onClick={() => handleDelete(slot.id)}
                           title="Delete slot"
-                          className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-colors cursor-pointer"
+                          className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-500/20 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

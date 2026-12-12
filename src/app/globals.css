@@ -200,6 +200,25 @@ html.light-mode main table thead th:not(.dark-preserve) {
   color: #0F172A !important;
 }
 
+/* Eye-friendly, comfortable table row hover in Light Mode (No dark bar) */
+html.light-mode main table tbody tr:hover,
+html.light-mode table tbody tr:hover,
+html.light-mode tr.hover\:bg-\[\#10243C\]\/50:hover,
+html.light-mode tr.hover\:bg-\[\#10243C\]\/40:hover,
+html.light-mode .hover\:bg-\[\#10243C\]\/50:hover,
+html.light-mode .hover\:bg-\[\#10243C\]\/40:hover {
+  background-color: rgba(29, 111, 184, 0.05) !important;
+}
+
+html.light-mode table tbody tr:hover * {
+  color: inherit;
+}
+
+html.light-mode button.hover\:bg-\[\#10243C\]:hover,
+html.light-mode a.hover\:bg-\[\#10243C\]:hover {
+  background-color: #EDE7DC !important;
+}
+
 html.light-mode main .text-\[\#F5F7FB\]:not(.dark-preserve):not(.dark-preserve *) {
   color: #0F172A !important;
 }

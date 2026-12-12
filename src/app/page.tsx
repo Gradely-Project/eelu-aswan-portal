@@ -562,31 +562,41 @@ export default function LandingPage() {
 
       {/* Bootcamps & Track Overview Section */}
       <section id="tracks-section" className="px-4 sm:px-6 lg:px-8 py-16 max-w-7xl mx-auto w-full border-t border-[#E2D7C3] dark:border-[#1E3A5F]/40 scroll-mt-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
-            <span className="text-xs font-bold text-[#1D6FB8] dark:text-[#269CF0] uppercase tracking-wider block mb-1">
-              OUR BOOTCAMPS
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-[#F5F7FB]">
-              Choose Your Technical Path
+            <div className="flex items-center gap-3 mb-2">
+              <span className="text-[11px] font-black text-[#C88A1A] dark:text-[#E5A93C] uppercase tracking-[0.2em]">
+                OUR TRACKS
+              </span>
+              <span className="h-[1px] w-16 bg-gradient-to-r from-[#C88A1A] dark:from-[#E5A93C] to-transparent" />
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-black text-[#0F172A] dark:text-[#F5F7FB] tracking-tight">
+              Choose Your <span className="text-[#C88A1A] dark:text-[#FBBF24]">Track</span>
             </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#8FA4BD] mt-1 max-w-xl">
-              Each track is led by an official four-student instruction team (Head, Vice Head, and two Core Instructors) with hands-on workshops and real evaluations.
+            <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#8FA4BD] mt-2 max-w-xl">
+              Dive into specialized bootcamps and build real skills with EELU Aswan.
             </p>
           </div>
-          <Link
-            href="/register"
-            className="px-6 py-3 rounded-xl bg-[#1D6FB8] hover:bg-[#155b96] dark:bg-[#269CF0] dark:hover:bg-[#1E82CB] text-white font-bold text-xs shadow-md transition-all self-start sm:self-auto flex items-center gap-2"
-          >
-            Register for a Track
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+
+          <div className="hidden md:flex flex-col items-end">
+            <span className="text-base sm:text-lg font-bold italic text-[#1D6FB8] dark:text-[#7DD3FC] tracking-wide">
+              Learn &bull; Practice &bull; Grow
+            </span>
+            <svg className="w-44 h-3 text-[#C88A1A] dark:text-[#FBBF24] -mt-0.5" viewBox="0 0 180 12" fill="none">
+              <path d="M2 9C45 2 135 2 178 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5">
           {!tracksLoaded ? (
-            [1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-56 bg-white dark:bg-[#0D1D32] rounded-3xl animate-pulse border border-[#E2D7C3] dark:border-[#1E3A5F]/60" />
+            [1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className={`h-56 bg-white dark:bg-[#0D1D32] rounded-3xl animate-pulse border border-[#E2D7C3] dark:border-[#1E3A5F]/60 ${
+                  i <= 3 ? "lg:col-span-2" : "lg:col-span-3"
+                }`}
+              />
             ))
           ) : dynamicTracks.length === 0 ? (
             <div className="col-span-full py-12 text-center text-[#64748B] dark:text-[#8FA4BD] bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-2xl">
@@ -594,63 +604,164 @@ export default function LandingPage() {
             </div>
           ) : (
             dynamicTracks.map((trk: any, index: number) => {
-            const theme = getTrackGradientTheme(index);
-            const meta = getTrackMeta(trk.name);
-            const Icon = trk.icon || meta.icon;
-            const tag = trk.tag || theme.tag || meta.tag;
-            const duration = trk.duration || meta.duration;
-            const level = trk.level || meta.level;
-            const description = trk.description || "Comprehensive hands-on training bootcamp with live practical projects.";
+              const nameLower = (trk.name || "").toLowerCase();
+              const meta = getTrackMeta(trk.name);
+              const duration = trk.duration || meta.duration;
+              const description = trk.description || "Comprehensive hands-on training bootcamp with live practical projects.";
 
-            return (
-              <div
-                key={trk.id || trk.name}
-                className="bg-white dark:bg-[#0D1D32] rounded-3xl p-6 sm:p-7 border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#1D6FB8]/60 dark:hover:border-[#269CF0]/60 transition-all duration-300 group flex flex-col justify-between hover:-translate-y-2 shadow-sm hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-[#269CF0]/10 relative overflow-hidden"
-              >
-                {/* Top Colored Accent Stripe */}
-                <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-r ${theme.topLine} opacity-90`} />
+              // Determine 5-card balanced layout: first 3 cards span 2 cols each, last 2 span 3 cols each
+              const colSpanClass =
+                dynamicTracks.length === 5 && index >= 3
+                  ? "lg:col-span-3"
+                  : "lg:col-span-2";
 
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className={`w-12 h-12 rounded-2xl ${theme.iconBg} border flex items-center justify-center group-hover:scale-110 group-hover:rotate-2 transition-transform duration-300 shadow-sm`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span
-                      className={`text-[10px] font-black tracking-wider uppercase px-3 py-1 rounded-full border ${theme.badge} shadow-xs`}
-                    >
-                      {tag}
-                    </span>
+              // Rich per-track visual theme matching reference
+              const isAI = nameLower.includes("artificial") || nameLower.includes("ai");
+              const isCyber = nameLower.includes("cyber") || nameLower.includes("security");
+              const isMarketing = nameLower.includes("marketing");
+              const isProg = nameLower.includes("programming") || nameLower.includes("code");
+
+              const cardStyle = isAI
+                ? {
+                    bg: "bg-gradient-to-br from-amber-50 via-white to-amber-100/70 dark:from-[#0D1829] dark:via-[#141A24] dark:to-[#2B200B]",
+                    border: "border-amber-300/80 dark:border-amber-400/60 hover:border-amber-500 dark:hover:border-amber-300",
+                    badgeBg: "bg-amber-400 text-[#0F172A]",
+                    badgeIcon: "★",
+                    badgeText: trk.tag || "Featured",
+                    btnBg: "bg-amber-400 hover:bg-amber-300 text-[#0F172A]",
+                    glow: "bg-amber-400/20",
+                  }
+                : isCyber
+                ? {
+                    bg: "bg-gradient-to-br from-sky-50 via-white to-blue-100/70 dark:from-[#091628] dark:via-[#0B1D36] dark:to-[#0A2B52]",
+                    border: "border-sky-300/80 dark:border-sky-500/40 hover:border-sky-500 dark:hover:border-sky-400",
+                    badgeBg: "bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-400/40",
+                    badgeIcon: "🔥",
+                    badgeText: trk.tag || "Popular",
+                    btnBg: "bg-[#38BDF8] hover:bg-sky-300 text-[#07172A]",
+                    glow: "bg-sky-500/20",
+                  }
+                : isMarketing
+                ? {
+                    bg: "bg-gradient-to-br from-emerald-50 via-white to-teal-100/70 dark:from-[#081924] dark:via-[#092228] dark:to-[#09352E]",
+                    border: "border-emerald-300/80 dark:border-emerald-500/40 hover:border-emerald-500 dark:hover:border-emerald-400",
+                    badgeBg: "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40",
+                    badgeIcon: "⚡",
+                    badgeText: trk.tag || "Open Now",
+                    btnBg: "bg-emerald-400 hover:bg-emerald-300 text-[#07172A]",
+                    glow: "bg-emerald-500/20",
+                  }
+                : isProg
+                ? {
+                    bg: "bg-gradient-to-br from-rose-50 via-white to-pink-100/70 dark:from-[#161224] dark:via-[#22122A] dark:to-[#3A1232]",
+                    border: "border-rose-300/80 dark:border-pink-500/40 hover:border-rose-500 dark:hover:border-pink-400",
+                    badgeBg: "bg-pink-500/20 text-rose-700 dark:text-pink-300 border border-pink-400/40",
+                    badgeIcon: "☆",
+                    badgeText: trk.tag || "Core Track",
+                    btnBg: "bg-rose-400 hover:bg-rose-300 text-[#07172A]",
+                    glow: "bg-pink-500/20",
+                  }
+                : {
+                    bg: "bg-gradient-to-br from-indigo-50 via-white to-violet-100/70 dark:from-[#0C142B] dark:via-[#121738] dark:to-[#1C1A4A]",
+                    border: "border-indigo-300/80 dark:border-indigo-500/40 hover:border-indigo-500 dark:hover:border-indigo-400",
+                    badgeBg: "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-400/40",
+                    badgeIcon: "👑",
+                    badgeText: trk.tag || "Executive",
+                    btnBg: "bg-indigo-400 hover:bg-indigo-300 text-[#07172A]",
+                    glow: "bg-indigo-500/20",
+                  };
+
+              return (
+                <div
+                  key={trk.id || trk.name}
+                  className={`${colSpanClass} ${cardStyle.bg} rounded-3xl p-6 border ${cardStyle.border} transition-all duration-300 group flex flex-col justify-between hover:-translate-y-1.5 shadow-md hover:shadow-xl relative overflow-hidden min-h-[220px]`}
+                >
+                  {/* Ambient Glow */}
+                  <div className={`absolute -right-8 -top-8 w-40 h-40 rounded-full blur-3xl ${cardStyle.glow} pointer-events-none`} />
+
+                  {/* Right-Side Custom Illustration */}
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 w-28 h-28 sm:w-32 sm:h-32 pointer-events-none opacity-90 group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
+                    {isAI ? (
+                      <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-lg" fill="none">
+                        <circle cx="60" cy="54" r="34" fill="#E2E8F0" stroke="#FBBF24" strokeWidth="2.5" />
+                        <rect x="38" y="42" width="44" height="22" rx="11" fill="#0F172A" />
+                        <circle cx="50" cy="53" r="5" fill="#38BDF8" />
+                        <circle cx="70" cy="53" r="5" fill="#38BDF8" />
+                        <path d="M46 86C46 76 74 76 74 86V98H46V86Z" fill="#CBD5E1" stroke="#94A3B8" strokeWidth="2" />
+                        <circle cx="60" cy="14" r="4" fill="#FBBF24" />
+                        <path d="M60 18V20" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
+                      </svg>
+                    ) : isCyber ? (
+                      <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-lg" fill="none">
+                        <path d="M60 16L94 30V58C94 80 78 96 60 104C42 96 26 80 26 58V30L60 16Z" fill="#0EA5E9" fillOpacity="0.2" stroke="#38BDF8" strokeWidth="3" />
+                        <rect x="46" y="54" width="28" height="22" rx="4" fill="#E0F2FE" />
+                        <path d="M52 54V46C52 41.5817 55.5817 38 60 38C64.4183 38 68 41.5817 68 46V54" stroke="#E0F2FE" strokeWidth="3.5" strokeLinecap="round" />
+                        <circle cx="60" cy="64" r="3" fill="#0284C7" />
+                      </svg>
+                    ) : isMarketing ? (
+                      <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-lg" fill="none">
+                        <rect x="24" y="72" width="12" height="24" rx="2" fill="#FBBF24" />
+                        <rect x="42" y="58" width="12" height="38" rx="2" fill="#F59E0B" />
+                        <rect x="60" y="44" width="12" height="52" rx="2" fill="#34D399" />
+                        <rect x="78" y="30" width="12" height="66" rx="2" fill="#10B981" />
+                        <path d="M26 56L54 36L72 40L94 18M94 18H82M94 18V30" stroke="#FBBF24" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    ) : isProg ? (
+                      <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-lg" fill="none">
+                        <rect x="22" y="26" width="76" height="50" rx="6" fill="#1E1B4B" stroke="#F472B6" strokeWidth="2.5" />
+                        <path d="M46 46L38 52L46 58M74 46L82 52L74 58M64 42L56 62" stroke="#F472B6" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M14 78H106L98 92H22L14 78Z" fill="#CBD5E1" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 120 120" className="w-full h-full drop-shadow-lg" fill="none">
+                        <rect x="18" y="24" width="76" height="56" rx="8" fill="#1E1B4B" stroke="#818CF8" strokeWidth="2.5" />
+                        <circle cx="28" cy="33" r="2.5" fill="#F43F5E" />
+                        <circle cx="36" cy="33" r="2.5" fill="#FBBF24" />
+                        <circle cx="44" cy="33" r="2.5" fill="#10B981" />
+                        <path d="M44 50L36 56L44 62M68 50L76 56L68 62M60 46L52 66" stroke="#A5B4FC" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                        <circle cx="88" cy="78" r="18" fill="#312E81" stroke="#38BDF8" strokeWidth="2" />
+                        <ellipse cx="88" cy="78" rx="8" ry="18" stroke="#38BDF8" strokeWidth="1.5" />
+                        <path d="M70 78H106" stroke="#38BDF8" strokeWidth="1.5" />
+                      </svg>
+                    )}
                   </div>
 
-                  <h3 className={`text-xl font-black bg-gradient-to-r ${theme.titleGradient} bg-clip-text text-transparent mb-1.5 transition-all`}>
-                    {trk.name}
-                  </h3>
-                  <span className="text-[10px] font-black text-[#1D6FB8] dark:text-[#48D5F5] tracking-wider uppercase block mb-3">
-                    BOOTCAMP TRACK
-                  </span>
-                  <p className="text-xs text-[#334155] dark:text-[#8FA4BD] font-medium leading-relaxed mb-6">
-                    {description}
-                  </p>
-                </div>
+                  {/* Left Content */}
+                  <div className="relative z-10 max-w-[68%]">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-black px-3 py-1 rounded-full mb-4 shadow-sm ${cardStyle.badgeBg}`}
+                    >
+                      <span>{cardStyle.badgeIcon}</span>
+                      <span>{cardStyle.badgeText}</span>
+                    </span>
 
-                <div className="pt-4 border-t border-[#E2D7C3] dark:border-[#1E3A5F]/70 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1D6FB8] dark:text-[#48D5F5] bg-[#1D6FB8]/10 dark:bg-[#269CF0]/10 px-3 py-1.5 rounded-xl border border-[#1D6FB8]/20 dark:border-[#269CF0]/20">
-                      <Clock className="w-3.5 h-3.5" />
+                    <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-white mb-2 leading-tight">
+                      {trk.name}
+                    </h3>
+
+                    <p className="text-xs text-[#475569] dark:text-slate-300 font-medium leading-relaxed mb-6 line-clamp-2">
+                      {description}
+                    </p>
+                  </div>
+
+                  {/* Bottom Bar */}
+                  <div className="relative z-10 pt-3 border-t border-black/10 dark:border-white/10 flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#334155] dark:text-slate-200">
+                      <Clock className="w-3.5 h-3.5 opacity-80" />
                       {duration}
                     </span>
+                    <Link
+                      href="/register"
+                      className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full ${cardStyle.btnBg} font-black text-xs shadow-md transition-all cursor-pointer group-hover:scale-105`}
+                    >
+                      <span>Register</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
                   </div>
-                  <Link
-                    href="/register"
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r ${theme.btnGradient} hover:brightness-110 text-white font-black text-xs shadow-md transition-all cursor-pointer group-hover:scale-105`}
-                  >
-                    <span>Register</span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
                 </div>
-              </div>
-            );
-          }))}
+              );
+            })
+          )}
         </div>
       </section>
 
@@ -743,7 +854,7 @@ export default function LandingPage() {
             </span>
             <div className="flex items-center gap-3">
               <a
-                href="https://www.facebook.com/profile.php?id=61573031024342"
+                href="https://www.facebook.com/profile.php?id=61582710984657"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#1877F2] text-[#0F172A] dark:text-[#F5F7FB] hover:text-[#1877F2] font-bold text-xs transition-all shadow-sm group"
@@ -756,7 +867,7 @@ export default function LandingPage() {
               </a>
 
               <a
-                href="https://www.linkedin.com/company/eelu-aswan-student-branch"
+                href="https://www.linkedin.com/in/eelu-aswan-student-branch-842546414/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#0A66C2] text-[#0F172A] dark:text-[#F5F7FB] hover:text-[#0A66C2] font-bold text-xs transition-all shadow-sm group"
