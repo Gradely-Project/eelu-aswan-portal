@@ -553,9 +553,9 @@ export default function LandingPage() {
               </div>
 
               {/* Three-Column Feature Highlights with Minimal Gold Numbering */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x sm:divide-[#CBD5E1] dark:sm:divide-[#29445E]/80 pt-2">
-                <div className="sm:pr-6">
-                  <span className="mb-1.5 block text-xs font-bold tracking-[0.14em] text-[#C88A1A] dark:text-[#EAB044]" aria-hidden="true">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-0 sm:divide-x sm:divide-[#CBD5E1] dark:sm:divide-[#29445E]/80 rounded-2xl bg-white/85 dark:bg-[#081625]/70 backdrop-blur-md border border-[#E2D7C3]/90 dark:border-[#29445E]/70 px-5 py-4 shadow-sm">
+                <div className="sm:pr-5">
+                  <span className="mb-1 block text-xs font-bold tracking-[0.14em] text-[#B47B14] dark:text-[#EAB044]" aria-hidden="true">
                     01
                   </span>
                   <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
@@ -566,8 +566,8 @@ export default function LandingPage() {
                   </p>
                 </div>
 
-                <div className="sm:px-6">
-                  <span className="mb-1.5 block text-xs font-bold tracking-[0.14em] text-[#C88A1A] dark:text-[#EAB044]" aria-hidden="true">
+                <div className="sm:px-5">
+                  <span className="mb-1 block text-xs font-bold tracking-[0.14em] text-[#B47B14] dark:text-[#EAB044]" aria-hidden="true">
                     02
                   </span>
                   <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
@@ -578,8 +578,8 @@ export default function LandingPage() {
                   </p>
                 </div>
 
-                <div className="sm:pl-6">
-                  <span className="mb-1.5 block text-xs font-bold tracking-[0.14em] text-[#C88A1A] dark:text-[#EAB044]" aria-hidden="true">
+                <div className="sm:pl-5">
+                  <span className="mb-1 block text-xs font-bold tracking-[0.14em] text-[#B47B14] dark:text-[#EAB044]" aria-hidden="true">
                     03
                   </span>
                   <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
