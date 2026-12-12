@@ -375,13 +375,13 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen landing-root bg-[#081625] text-[#F5F7FA] flex flex-col font-sans selection:bg-[#0875C9] selection:text-white relative">
+    <div className="min-h-screen landing-root bg-[#F8F6F0] dark:bg-[#081625] text-[#081625] dark:text-[#F5F7FA] flex flex-col font-sans selection:bg-[#0875C9] selection:text-white relative transition-colors duration-200">
       {/* Institutional Header */}
-      <header className="sticky top-0 z-50 h-20 sm:h-[88px] w-full bg-[#081625]/95 backdrop-blur-md border-b border-[#29445E]/70">
+      <header className="sticky top-0 z-50 h-20 sm:h-[88px] w-full bg-white/95 dark:bg-[#081625]/95 backdrop-blur-md border-b border-[#E2D7C3] dark:border-[#29445E]/70 transition-colors duration-200">
         <div className="mx-auto flex h-full max-w-[1500px] items-center justify-between px-5 md:px-8 lg:px-14 xl:px-20">
           {/* Left: Official Logo + Subtle Divider + Branch Title */}
           <Link href="/" className="flex items-center gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded-lg">
-            <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-xs">
+            <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 border border-[#E2D7C3] dark:border-transparent shadow-xs">
               <Image
                 src="/logo_icon.png"
                 alt="EELU Aswan Student Branch Official Logo"
@@ -391,12 +391,12 @@ export default function LandingPage() {
                 priority
               />
             </div>
-            <span className="hidden sm:block h-8 w-px bg-[#29445E]" aria-hidden="true" />
+            <span className="hidden sm:block h-8 w-px bg-[#E2D7C3] dark:bg-[#29445E]" aria-hidden="true" />
             <div className="flex flex-col">
-              <span className="text-[17px] sm:text-[20px] font-semibold tracking-tight text-[#F5F7FA] leading-tight">
+              <span className="text-[17px] sm:text-[20px] font-semibold tracking-tight text-[#081625] dark:text-[#F5F7FA] leading-tight">
                 EELU Aswan Student Branch
               </span>
-              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.14em] text-[#91A4B7] uppercase mt-0.5">
+              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.14em] text-[#475569] dark:text-[#91A4B7] uppercase mt-0.5">
                 Official Branch Portal
               </span>
             </div>
@@ -407,30 +407,31 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => scrollToSection("tracks-section")}
-              className="text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
+              className="text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
             >
               Tracks
             </button>
             <button
               type="button"
               onClick={() => scrollToSection("governance-section")}
-              className="text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
+              className="text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
             >
               Governance
             </button>
-            <span className="h-5 w-px bg-[#29445E]" aria-hidden="true" />
+            <span className="h-5 w-px bg-[#E2D7C3] dark:bg-[#29445E]" aria-hidden="true" />
             <button
               type="button"
               onClick={toggleTheme}
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label={isDark ? "Aswan — Switch to Light Mode" : "Aswan — Switch to Dark Mode"}
-              className="group inline-flex h-9 items-center gap-2 rounded-full border border-[#C88A1A]/35 bg-[#EAB044]/12 px-3.5 text-[14px] font-semibold text-[#7A520B] transition-all duration-200 hover:border-[#C88A1A]/60 hover:bg-[#EAB044]/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB044] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-[#EAB044]/30 dark:bg-[#EAB044]/10 dark:text-[#EAB044] dark:hover:border-[#EAB044]/55 dark:hover:bg-[#EAB044]/15 dark:hover:text-[#F5C76B] dark:focus-visible:ring-offset-[#081625] cursor-pointer motion-reduce:transition-none"
+              aria-label={isDark ? "AswaN — Switch to Light Mode" : "AswaN — Switch to Dark Mode"}
+              className="group inline-flex h-9 items-center gap-2 rounded-full border border-[#C88A1A]/40 bg-[#EAB044]/15 px-3.5 text-[14px] font-semibold text-[#7A520B] transition-all duration-200 hover:border-[#C88A1A]/70 hover:bg-[#EAB044]/25 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB044] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-[#EAB044]/35 dark:bg-[#EAB044]/10 dark:text-[#EAB044] dark:hover:border-[#EAB044]/60 dark:hover:bg-[#EAB044]/20 dark:hover:text-[#F5C76B] dark:focus-visible:ring-offset-[#081625] cursor-pointer motion-reduce:transition-none"
             >
-              <span
-                aria-hidden="true"
-                className="h-[2px] w-2.5 rounded-full bg-[#C88A1A] transition-all duration-200 group-hover:w-3.5 dark:bg-[#EAB044] motion-reduce:transition-none"
-              />
-              <span>Aswan</span>
+              {isDark ? (
+                <Moon className="h-3.5 w-3.5 text-[#EAB044]" aria-hidden="true" />
+              ) : (
+                <Sun className="h-3.5 w-3.5 text-[#C88A1A]" aria-hidden="true" />
+              )}
+              <span>AswaN</span>
             </button>
           </nav>
 
@@ -440,7 +441,7 @@ export default function LandingPage() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle navigation menu"
-            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#29445E] bg-[#091A2B] text-[#F5F7FA] hover:bg-[#132D46] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
+            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2D7C3] bg-[#F8F6F0] text-[#081625] hover:bg-[#EFE9DC] dark:border-[#29445E] dark:bg-[#091A2B] dark:text-[#F5F7FA] dark:hover:bg-[#132D46] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -448,14 +449,14 @@ export default function LandingPage() {
 
         {/* Accessible Compact Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-[#29445E] bg-[#081625] px-5 py-4 space-y-2">
+          <div className="md:hidden border-b border-[#E2D7C3] bg-white dark:border-[#29445E] dark:bg-[#081625] px-5 py-4 space-y-2 shadow-lg">
             <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 scrollToSection("tracks-section");
               }}
-              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA]"
+              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA]"
             >
               Tracks
             </button>
@@ -465,44 +466,48 @@ export default function LandingPage() {
                 setMobileMenuOpen(false);
                 scrollToSection("governance-section");
               }}
-              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#B2C3D4] hover:text-[#F5F7FA]"
+              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA]"
             >
               Governance
             </button>
-            <div className="pt-2 border-t border-[#29445E]/60">
+            <div className="pt-2 border-t border-[#E2D7C3] dark:border-[#29445E]/60">
               <button
                 type="button"
                 onClick={() => {
                   toggleTheme();
                   setMobileMenuOpen(false);
                 }}
-                aria-label={isDark ? "Aswan — Switch to Light Mode" : "Aswan — Switch to Dark Mode"}
-                className="inline-flex h-9 items-center gap-2 rounded-full border border-[#EAB044]/35 bg-[#EAB044]/10 px-3.5 text-[14px] font-semibold text-[#EAB044] hover:border-[#EAB044]/60 hover:bg-[#EAB044]/15 transition-colors cursor-pointer"
+                aria-label={isDark ? "AswaN — Switch to Light Mode" : "AswaN — Switch to Dark Mode"}
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-[#C88A1A]/40 bg-[#EAB044]/15 px-3.5 text-[14px] font-semibold text-[#7A520B] dark:border-[#EAB044]/35 dark:bg-[#EAB044]/10 dark:text-[#EAB044] transition-colors cursor-pointer"
               >
-                <span aria-hidden="true" className="h-[2px] w-2.5 rounded-full bg-[#EAB044]" />
-                <span>Aswan</span>
+                {isDark ? (
+                  <Moon className="h-3.5 w-3.5 text-[#EAB044]" aria-hidden="true" />
+                ) : (
+                  <Sun className="h-3.5 w-3.5 text-[#C88A1A]" aria-hidden="true" />
+                )}
+                <span>AswaN ({isDark ? "Dark" : "Light"})</span>
               </button>
             </div>
           </div>
         )}
       </header>
 
-      {/* Hero & Authentication Section with Aswan Nile Photography */}
-      <section className="dark-preserve relative w-full overflow-hidden bg-[#081625]">
+      {/* Hero & Authentication Section with Aswan Nile Photography (Visible on Mobile & Desktop) */}
+      <section className="relative w-full overflow-hidden bg-[#F8F6F0] dark:bg-[#081625] transition-colors duration-200">
         {/* Responsive Aswan Background Image */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat hidden sm:block"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: "url('/images/aswan-hero.webp')" }}
         />
-        {/* Independent CSS Dark Navy Overlay (balanced so Aswan scenery shines while text stays high-contrast) */}
+        {/* Independent CSS Overlays for Light Mode & Dark Mode (High-Contrast Text Readability) */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#081625]/84 via-[#081625]/56 to-[#081625]/72"
+          className="absolute inset-0 bg-gradient-to-r from-[#F8F6F0]/92 via-[#F8F6F0]/78 to-[#F8F6F0]/68 dark:from-[#081625]/92 dark:via-[#081625]/72 dark:to-[#081625]/78"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#081625]/60 via-transparent to-[#081625]/72"
+          className="absolute inset-0 bg-gradient-to-b from-[#F8F6F0]/70 via-transparent to-[#F8F6F0]/92 dark:from-[#081625]/70 dark:via-transparent dark:to-[#081625]/92"
         />
 
         <div className="relative z-10 mx-auto flex min-h-[calc(100vh-88px)] max-w-[1500px] items-center px-5 py-12 md:px-8 lg:px-14 xl:px-20 lg:py-16">
@@ -511,21 +516,21 @@ export default function LandingPage() {
             <div className="lg:col-span-7 flex flex-col justify-center text-left">
               {/* Academic Season Label */}
               <div className="mb-6 flex items-center gap-3">
-                <span className="h-[2px] w-7 bg-[#EAB044]" aria-hidden="true" />
-                <span className="text-sm sm:text-[15px] font-medium text-[#C5D4E3]">
+                <span className="h-[2px] w-7 bg-[#C88A1A] dark:bg-[#EAB044]" aria-hidden="true" />
+                <span className="text-sm sm:text-[15px] font-semibold text-[#334155] dark:text-[#C5D4E3]">
                   Academic Season 2026 – 2027
                 </span>
               </div>
 
               {/* Main Heading */}
-              <h1 className="mb-6 text-[clamp(2.5rem,4.6vw,4.25rem)] font-bold tracking-tight leading-[1.08] text-[#F5F7FA]">
+              <h1 className="mb-6 text-[clamp(2.5rem,4.6vw,4.25rem)] font-bold tracking-tight leading-[1.08] text-[#081625] dark:text-[#F5F7FA]">
                 <span>Learn. </span>
-                <span className="text-[#EAB044]">Build. </span>
+                <span className="text-[#C88A1A] dark:text-[#EAB044]">Build. </span>
                 <span>Compete.</span>
               </h1>
 
               {/* Hero Description */}
-              <p className="mb-8 max-w-xl text-[16px] sm:text-[18px] leading-relaxed text-[#C5D4E3]">
+              <p className="mb-8 max-w-xl text-[16px] sm:text-[18px] leading-relaxed font-medium text-[#1E293B] dark:text-[#D5E1EC]">
                 Develop practical engineering and technology skills through intensive bootcamps, hands-on projects, and industry-focused training.
               </p>
 
@@ -534,53 +539,53 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => scrollToSection("tracks-section")}
-                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] bg-[#0875C9] px-7 text-[15px] font-medium text-[#F5F7FA] hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081625]"
+                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] bg-[#0875C9] px-7 text-[15px] font-medium text-white hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
                 >
                   Explore Tracks
                 </button>
                 <button
                   type="button"
                   onClick={() => scrollToSection("governance-section")}
-                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-[#29445E] bg-[#081625]/70 px-7 text-[15px] font-medium text-[#F5F7FA] hover:bg-[#132D46]/85 hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#081625]"
+                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-[#CBD5E1] bg-white/90 px-7 text-[15px] font-medium text-[#081625] hover:bg-white hover:border-[#94A3B8] dark:border-[#29445E] dark:bg-[#081625]/75 dark:text-[#F5F7FA] dark:hover:bg-[#132D46]/90 dark:hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
                 >
                   Branch Governance
                 </button>
               </div>
 
               {/* Three-Column Feature Highlights with Minimal Gold Numbering */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x sm:divide-[#29445E]/80 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x sm:divide-[#CBD5E1] dark:sm:divide-[#29445E]/80 pt-2">
                 <div className="sm:pr-6">
-                  <span className="mb-1.5 block text-xs font-semibold tracking-[0.14em] text-[#EAB044]" aria-hidden="true">
+                  <span className="mb-1.5 block text-xs font-bold tracking-[0.14em] text-[#C88A1A] dark:text-[#EAB044]" aria-hidden="true">
                     01
                   </span>
-                  <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
+                  <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
                     Practical Training
                   </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm text-[#B2C3D4]">
+                  <p className="mt-1 text-[13px] sm:text-sm font-medium text-[#334155] dark:text-[#CBD8E6]">
                     Hands-on learning.
                   </p>
                 </div>
 
                 <div className="sm:px-6">
-                  <span className="mb-1.5 block text-xs font-semibold tracking-[0.14em] text-[#EAB044]" aria-hidden="true">
+                  <span className="mb-1.5 block text-xs font-bold tracking-[0.14em] text-[#C88A1A] dark:text-[#EAB044]" aria-hidden="true">
                     02
                   </span>
-                  <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
+                  <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
                     Real Projects
                   </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm text-[#B2C3D4]">
+                  <p className="mt-1 text-[13px] sm:text-sm font-medium text-[#334155] dark:text-[#CBD8E6]">
                     Build a strong portfolio.
                   </p>
                 </div>
 
                 <div className="sm:pl-6">
-                  <span className="mb-1.5 block text-xs font-semibold tracking-[0.14em] text-[#EAB044]" aria-hidden="true">
+                  <span className="mb-1.5 block text-xs font-bold tracking-[0.14em] text-[#C88A1A] dark:text-[#EAB044]" aria-hidden="true">
                     03
                   </span>
-                  <h2 className="text-[15px] sm:text-[16px] font-semibold text-[#F5F7FA]">
+                  <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
                     Competitions
                   </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm text-[#B2C3D4]">
+                  <p className="mt-1 text-[13px] sm:text-sm font-medium text-[#334155] dark:text-[#CBD8E6]">
                     Apply and showcase your skills.
                   </p>
                 </div>
@@ -589,18 +594,18 @@ export default function LandingPage() {
 
             {/* Right Column (~40%): Institutional Login Panel */}
             <div id="signin" className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="w-full max-w-[460px] rounded-[16px] border border-[#29445E] bg-[#0B1B2E]/95 p-7 sm:p-8 shadow-xl">
-                <h2 className="text-[28px] sm:text-[30px] font-bold tracking-tight text-[#F5F7FA]">
+              <div className="w-full max-w-[460px] rounded-[16px] border border-[#E2D7C3] bg-white/95 dark:border-[#29445E] dark:bg-[#0B1B2E]/95 p-7 sm:p-8 shadow-xl transition-colors duration-200">
+                <h2 className="text-[28px] sm:text-[30px] font-bold tracking-tight text-[#081625] dark:text-[#F5F7FA]">
                   Welcome Back
                 </h2>
-                <p className="mt-1 mb-5 text-sm text-[#B2C3D4]">
+                <p className="mt-1 mb-5 text-sm text-[#475569] dark:text-[#B2C3D4]">
                   Sign in to access your dashboard, sessions, and tasks.
                 </p>
 
                 {error && (
                   <div
                     role="alert"
-                    className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-medium text-rose-300"
+                    className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-medium text-rose-700 dark:text-rose-300"
                   >
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{error}</span>
@@ -611,7 +616,7 @@ export default function LandingPage() {
                   <div>
                     <label
                       htmlFor="login-email"
-                      className="mb-1.5 block text-sm font-medium text-[#C5D4E3]"
+                      className="mb-1.5 block text-sm font-medium text-[#334155] dark:text-[#C5D4E3]"
                     >
                       Email Address
                     </label>
@@ -624,14 +629,14 @@ export default function LandingPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="student@eelu.edu.eg"
-                      className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] px-4 text-sm text-[#F5F7FA] placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
+                      className="h-[50px] w-full rounded-[10px] border border-[#CBD5E1] bg-[#F8F6F0] px-4 text-sm text-[#081625] placeholder-[#64748B] dark:border-[#29445E] dark:bg-[#091A2B] dark:text-[#F5F7FA] dark:placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="login-password"
-                      className="mb-1.5 block text-sm font-medium text-[#C5D4E3]"
+                      className="mb-1.5 block text-sm font-medium text-[#334155] dark:text-[#C5D4E3]"
                     >
                       Password
                     </label>
@@ -645,13 +650,13 @@ export default function LandingPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="h-[50px] w-full rounded-[10px] border border-[#29445E] bg-[#091A2B] pl-4 pr-11 text-sm text-[#F5F7FA] placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
+                        className="h-[50px] w-full rounded-[10px] border border-[#CBD5E1] bg-[#F8F6F0] pl-4 pr-11 text-sm text-[#081625] placeholder-[#64748B] dark:border-[#29445E] dark:bg-[#091A2B] dark:text-[#F5F7FA] dark:placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#B2C3D4] hover:text-[#F5F7FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] hover:text-[#081625] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -661,17 +666,17 @@ export default function LandingPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="mt-1 inline-flex h-[52px] w-full items-center justify-center rounded-[10px] bg-[#0875C9] text-[15px] font-semibold text-[#F5F7FA] hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1B2E]"
+                    className="mt-1 inline-flex h-[52px] w-full items-center justify-center rounded-[10px] bg-[#0875C9] text-[15px] font-semibold text-white hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0B1B2E]"
                   >
                     {loading ? "Signing in..." : "Sign In to Portal"}
                   </button>
                 </form>
 
-                <div className="mt-5 border-t border-[#29445E]/70 pt-4 text-center text-sm text-[#B2C3D4]">
+                <div className="mt-5 border-t border-[#E2D7C3] dark:border-[#29445E]/70 pt-4 text-center text-sm text-[#475569] dark:text-[#B2C3D4]">
                   New student without an account?{" "}
                   <Link
                     href="/register"
-                    className="font-medium text-[#3898EC] hover:text-[#5EB1F5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded"
+                    className="font-medium text-[#0875C9] hover:text-[#0A83E0] dark:text-[#3898EC] dark:hover:text-[#5EB1F5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded"
                   >
                     Apply for admission
                   </Link>
