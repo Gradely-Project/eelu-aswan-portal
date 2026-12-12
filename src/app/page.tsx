@@ -423,10 +423,14 @@ export default function LandingPage() {
               type="button"
               onClick={toggleTheme}
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className="text-[15px] font-semibold text-[#EAB044] hover:text-[#F5C76B] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB044] rounded px-1.5 py-0.5"
+              aria-label={isDark ? "Aswan — Switch to Light Mode" : "Aswan — Switch to Dark Mode"}
+              className="group inline-flex h-9 items-center gap-2 rounded-full border border-[#C88A1A]/35 bg-[#EAB044]/12 px-3.5 text-[14px] font-semibold text-[#7A520B] transition-all duration-200 hover:border-[#C88A1A]/60 hover:bg-[#EAB044]/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB044] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-[#EAB044]/30 dark:bg-[#EAB044]/10 dark:text-[#EAB044] dark:hover:border-[#EAB044]/55 dark:hover:bg-[#EAB044]/15 dark:hover:text-[#F5C76B] dark:focus-visible:ring-offset-[#081625] cursor-pointer motion-reduce:transition-none"
             >
-              Aswan
+              <span
+                aria-hidden="true"
+                className="h-[2px] w-2.5 rounded-full bg-[#C88A1A] transition-all duration-200 group-hover:w-3.5 dark:bg-[#EAB044] motion-reduce:transition-none"
+              />
+              <span>Aswan</span>
             </button>
           </nav>
 
@@ -472,9 +476,11 @@ export default function LandingPage() {
                   toggleTheme();
                   setMobileMenuOpen(false);
                 }}
-                className="block w-full text-left py-2 text-[15px] font-semibold text-[#EAB044]"
+                aria-label={isDark ? "Aswan — Switch to Light Mode" : "Aswan — Switch to Dark Mode"}
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-[#EAB044]/35 bg-[#EAB044]/10 px-3.5 text-[14px] font-semibold text-[#EAB044] hover:border-[#EAB044]/60 hover:bg-[#EAB044]/15 transition-colors cursor-pointer"
               >
-                Aswan ({isDark ? "Dark Theme" : "Light Theme"})
+                <span aria-hidden="true" className="h-[2px] w-2.5 rounded-full bg-[#EAB044]" />
+                <span>Aswan</span>
               </button>
             </div>
           </div>
