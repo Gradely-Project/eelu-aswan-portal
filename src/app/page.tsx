@@ -534,61 +534,22 @@ export default function LandingPage() {
                 Develop practical engineering and technology skills through intensive bootcamps, hands-on projects, and industry-focused training.
               </p>
 
-              {/* Hero Action Buttons */}
-              <div className="mb-11 flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+              {/* Hero Action Buttons (Compact & proportional on mobile, crisp on desktop) */}
+              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => scrollToSection("tracks-section")}
-                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] bg-[#0875C9] px-7 text-[15px] font-medium text-white hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
+                  className="inline-flex h-11 sm:h-[50px] items-center justify-center rounded-[10px] bg-[#0875C9] px-5 sm:px-7 text-sm sm:text-[15px] font-medium text-white hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
                 >
                   Explore Tracks
                 </button>
                 <button
                   type="button"
                   onClick={() => scrollToSection("governance-section")}
-                  className="inline-flex h-[52px] items-center justify-center rounded-[10px] border border-[#CBD5E1] bg-white/90 px-7 text-[15px] font-medium text-[#081625] hover:bg-white hover:border-[#94A3B8] dark:border-[#29445E] dark:bg-[#081625]/75 dark:text-[#F5F7FA] dark:hover:bg-[#132D46]/90 dark:hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
+                  className="inline-flex h-11 sm:h-[50px] items-center justify-center rounded-[10px] border border-[#CBD5E1] bg-white/90 px-5 sm:px-7 text-sm sm:text-[15px] font-medium text-[#081625] hover:bg-white hover:border-[#94A3B8] dark:border-[#29445E] dark:bg-[#081625]/75 dark:text-[#F5F7FA] dark:hover:bg-[#132D46]/90 dark:hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
                 >
                   Branch Governance
                 </button>
-              </div>
-
-              {/* Three-Column Feature Highlights with Minimal Gold Numbering */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-0 sm:divide-x sm:divide-[#CBD5E1] dark:sm:divide-[#29445E]/80 rounded-2xl bg-white/85 dark:bg-[#081625]/70 backdrop-blur-md border border-[#E2D7C3]/90 dark:border-[#29445E]/70 px-5 py-4 shadow-sm">
-                <div className="sm:pr-5">
-                  <span className="mb-1 block text-xs font-bold tracking-[0.14em] text-[#B47B14] dark:text-[#EAB044]" aria-hidden="true">
-                    01
-                  </span>
-                  <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
-                    Practical Training
-                  </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm font-medium text-[#334155] dark:text-[#CBD8E6]">
-                    Hands-on learning.
-                  </p>
-                </div>
-
-                <div className="sm:px-5">
-                  <span className="mb-1 block text-xs font-bold tracking-[0.14em] text-[#B47B14] dark:text-[#EAB044]" aria-hidden="true">
-                    02
-                  </span>
-                  <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
-                    Real Projects
-                  </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm font-medium text-[#334155] dark:text-[#CBD8E6]">
-                    Build a strong portfolio.
-                  </p>
-                </div>
-
-                <div className="sm:pl-5">
-                  <span className="mb-1 block text-xs font-bold tracking-[0.14em] text-[#B47B14] dark:text-[#EAB044]" aria-hidden="true">
-                    03
-                  </span>
-                  <h2 className="text-[15px] sm:text-[16px] font-bold text-[#081625] dark:text-[#F5F7FA]">
-                    Competitions
-                  </h2>
-                  <p className="mt-1 text-[13px] sm:text-sm font-medium text-[#334155] dark:text-[#CBD8E6]">
-                    Apply and showcase your skills.
-                  </p>
-                </div>
               </div>
             </div>
 
