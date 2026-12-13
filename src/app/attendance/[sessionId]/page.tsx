@@ -82,6 +82,7 @@ export default function ClassroomAttendanceSessionPage() {
 
   // Dynamic Check-In Code & QR Modal
   const [showQrModal, setShowQrModal] = useState(false);
+  const [showExpandedQr, setShowExpandedQr] = useState(false);
   const [activeCode, setActiveCode] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [generatingCode, setGeneratingCode] = useState(false);
@@ -916,14 +917,19 @@ export default function ClassroomAttendanceSessionPage() {
                   </span>
                 </div>
 
-                {/* QR Code */}
-                <div className="flex flex-col items-center justify-center p-3 bg-white rounded-2xl border-2 border-[#269CF0] shadow-md">
+                {/* QR Code (Click to Enlarge for Projector) */}
+                <button
+                  type="button"
+                  onClick={() => qrDataUrl && setShowExpandedQr(true)}
+                  title="اضغط لتكبير الـ QR Code بملء الشاشة"
+                  className="group w-full flex flex-col items-center justify-center p-3 bg-white rounded-2xl border-2 border-[#269CF0] hover:border-[#E5A93C] shadow-md transition-all cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E5A93C]"
+                >
                   {qrDataUrl ? (
                     <img
                       key={activeCode}
                       src={qrDataUrl}
                       alt={`Attendance Check-in QR Code ${activeCode}`}
-                      className="w-40 h-40 object-contain transition-all duration-300 no-theme-invert"
+                      className="w-40 h-40 object-contain transition-transform duration-200 group-hover:scale-105 no-theme-invert"
                     />
                   ) : (
                     <div className="w-40 h-40 flex items-center justify-center text-xs text-slate-600 font-bold">
@@ -933,7 +939,10 @@ export default function ClassroomAttendanceSessionPage() {
                   <span className="text-[10px] font-bold text-slate-800 mt-1">
                     وجه كاميرا الهاتف نحو الكود للتسجيل المباشر
                   </span>
-                </div>
+                  <span className="mt-1 text-[10px] font-bold text-[#1D6FB8] group-hover:underline">
+                    اضغط على الكود لتكبيره (Click to Enlarge)
+                  </span>
+                </button>
 
                 {/* Security Note */}
                 <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 flex items-start gap-2 text-left">
@@ -1068,6 +1077,65 @@ export default function ClassroomAttendanceSessionPage() {
       )}
 
       {/* Lock Confirmation Warning Modal */}
+      {showExpandedQr && showQrModal && qrDataUrl && activeCode && (
+        <div
+          onClick={() => setShowExpandedQr(false)}
+          className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#0B1A2D] border-2 border-[#E5A93C] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl flex flex-col items-center gap-5 cursor-default relative"
+          >
+            <button
+              type="button"
+              onClick={() => setShowExpandedQr(false)}
+              aria-label="Close enlarged QR code"
+              className="absolute right-4 top-4 p-2 rounded-xl bg-[#07172A] border border-[#1E3A5F] text-slate-300 hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="text-center">
+              <span className="text-[11px] font-black uppercase tracking-widest text-[#48D5F5] block mb-1">
+                {session?.title} • {session?.track.name}
+              </span>
+              <span className="font-mono text-4xl sm:text-5xl font-black text-[#E5A93C] tracking-[0.28em] block">
+                {activeCode}
+              </span>
+            </div>
+
+            <div className="bg-white p-4 sm:p-5 rounded-3xl border-4 border-[#269CF0] shadow-xl">
+              <img
+                key={`expanded-${activeCode}`}
+                src={qrDataUrl}
+                alt={`Enlarged Attendance QR Code ${activeCode}`}
+                className="w-64 h-64 sm:w-[360px] sm:h-[360px] md:w-[420px] md:h-[420px] object-contain no-theme-invert"
+              />
+            </div>
+
+            <div className="w-full max-w-md space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-[#48D5F5]">
+                <span className="flex items-center gap-1.5">
+                  <RefreshCw className={`w-3.5 h-3.5 ${generatingCode ? "animate-spin text-[#E5A93C]" : ""}`} />
+                  Auto-rotates in: <span className="font-mono text-white">{timeLeft}s</span>
+                </span>
+                <span className="text-emerald-400">
+                  حضروا: {checkedInStudents.length} / {students.length}
+                </span>
+              </div>
+              <div className="w-full bg-[#07172A] rounded-full h-2.5 overflow-hidden border border-[#1E3A5F]">
+                <div
+                  className={`h-full transition-all duration-1000 ease-linear ${
+                    timeLeft <= 4 ? "bg-rose-500" : timeLeft <= 8 ? "bg-[#E5A93C]" : "bg-[#48D5F5]"
+                  }`}
+                  style={{ width: `${(timeLeft / 15) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showLockConfirmModal && (
         <div className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#0D1D32] border border-[#E5A93C]/50 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl text-center space-y-4">
