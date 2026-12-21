@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signJwtToken, COOKIE_NAME } from "@/lib/auth";
+import { logSecurityEvent } from "@/lib/securityLog";
 
 // In-memory sliding-window anti-brute-force tracker
 interface RateLimitRecord {
@@ -33,9 +34,16 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { email, password } = body;
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== "string" || typeof password !== "string") {
       return NextResponse.json(
         { error: "Please enter your email and password." },
+        { status: 400 }
+      );
+    }
+
+    if (email.length > 254 || password.length > 128) {
+      return NextResponse.json(
+        { error: "Invalid credentials format." },
         { status: 400 }
       );
     }
@@ -78,6 +86,11 @@ export async function POST(req: Request) {
       });
 
       if (attempts >= 5) {
+        logSecurityEvent("LOGIN_RATE_LIMITED", {
+          ip: clientIp,
+          email: normalizedEmail,
+          attempts,
+        });
         return NextResponse.json(
           {
             error: "تم حظر المحاولات مؤقتاً بسبب تكرار كلمة المرور الخاطئة 5 مرات. يرجى الانتظار دقيقة كاملة.",
@@ -86,6 +99,12 @@ export async function POST(req: Request) {
           { status: 429 }
         );
       }
+
+      logSecurityEvent("LOGIN_FAILED", {
+        ip: clientIp,
+        email: normalizedEmail,
+        attempts,
+      });
 
       return NextResponse.json(
         { error: "Invalid credentials. Please verify your email and password." },

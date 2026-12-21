@@ -1,8 +1,23 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
+
+// Per-user sliding window upload rate limiter (max 20 uploads per 10 minutes)
+const uploadRateMap = new Map<string, { count: number; windowStart: number }>();
+
+const BLOCKED_MIME_TYPES = new Set([
+  "text/html",
+  "application/xhtml+xml",
+  "image/svg+xml",
+  "application/javascript",
+  "text/javascript",
+  "application/x-sh",
+  "application/x-msdownload",
+  "application/x-httpd-php",
+]);
 
 export async function POST(req: Request) {
   try {
@@ -15,16 +30,37 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized. Staff only." }, { status: 403 });
     }
 
+    // Rate limit uploads per authenticated staff member
+    const now = Date.now();
+    const rec = uploadRateMap.get(user.id);
+    if (rec && now - rec.windowStart < 10 * 60 * 1000) {
+      if (rec.count >= 20) {
+        logSecurityEvent("UPLOAD_BLOCKED", { userId: user.id, reason: "RATE_LIMIT" });
+        return NextResponse.json({ error: "Upload rate limit exceeded. Please try again later." }, { status: 429 });
+      }
+      rec.count += 1;
+    } else {
+      uploadRateMap.set(user.id, { count: 1, windowStart: now });
+    }
+
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
 
-    if (!file) {
-      return NextResponse.json({ error: "No file uploaded." }, { status: 400 });
+    if (!file || file.size === 0) {
+      return NextResponse.json({ error: "No valid file uploaded." }, { status: 400 });
     }
 
     // Limit size to 25MB
     if (file.size > 25 * 1024 * 1024) {
+      logSecurityEvent("UPLOAD_BLOCKED", { userId: user.id, reason: "FILE_TOO_LARGE", size: file.size });
       return NextResponse.json({ error: "File size exceeds 25MB limit." }, { status: 400 });
+    }
+
+    // Block dangerous MIME types (XSS / executable payloads)
+    const mimeType = (file.type || "").toLowerCase().split(";")[0].trim();
+    if (mimeType && BLOCKED_MIME_TYPES.has(mimeType)) {
+      logSecurityEvent("UPLOAD_BLOCKED", { userId: user.id, reason: "BLOCKED_MIME", mimeType });
+      return NextResponse.json({ error: "This file content type is not permitted." }, { status: 400 });
     }
 
     // Strict extension whitelist
@@ -38,6 +74,7 @@ export async function POST(req: Request) {
     const ext = cleanOriginalName.split(".").pop()?.toLowerCase() || "";
 
     if (!ext || !ALLOWED_EXTENSIONS.includes(ext)) {
+      logSecurityEvent("UPLOAD_BLOCKED", { userId: user.id, reason: "DISALLOWED_EXT", ext });
       return NextResponse.json(
         { error: `File type (.${ext || "unknown"}) is not allowed. Supported formats: PDF, Office docs, images, and archives.` },
         { status: 400 }
@@ -47,8 +84,13 @@ export async function POST(req: Request) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://yhmzilfqdubjygmokghz.supabase.co";
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_skmzLJHAGopLTz7IY20C0Q_0xlWvPhA";
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!supabaseUrl || !supabaseKey) {
+      console.error("POST /api/upload error: Missing Supabase storage environment variables.");
+      return NextResponse.json({ error: "Storage service is not configured." }, { status: 500 });
+    }
 
     // Generate cryptographically unguessable object key with 128-bit random entropy to prevent enumeration
     const randomEntropy = crypto.randomBytes(16).toString("hex");
@@ -91,7 +133,7 @@ export async function POST(req: Request) {
   } catch (err: any) {
     console.error("POST /api/upload error:", err);
     return NextResponse.json(
-      { error: "Failed to upload file: " + (err.message || "Unknown error") },
+      { error: "Failed to upload file. Please try again." },
       { status: 500 }
     );
   }

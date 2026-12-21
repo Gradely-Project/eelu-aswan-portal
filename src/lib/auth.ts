@@ -2,7 +2,15 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
-const JWT_SECRET = process.env.JWT_SECRET || "branch-secret-key-super-safe-2026";
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (secret && secret.length >= 16) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("CRITICAL SECURITY ERROR: JWT_SECRET environment variable is missing or too short in production.");
+  }
+  return "dev-only-local-jwt-secret-change-in-prod";
+}
+
 export const COOKIE_NAME = "branch_session";
 
 export interface SessionPayload {
@@ -21,7 +29,7 @@ export function signJwtToken(payload: SessionPayload): string {
     ...payload,
     jti: payload.jti || crypto.randomUUID(),
   };
-  return jwt.sign(tokenPayload, JWT_SECRET, {
+  return jwt.sign(tokenPayload, getJwtSecret(), {
     algorithm: "HS256",
     expiresIn: "7d",
     issuer: "eelu-aswan-branch",
@@ -30,8 +38,9 @@ export function signJwtToken(payload: SessionPayload): string {
 }
 
 export function verifyJwtToken(token: string): SessionPayload | null {
+  const secret = getJwtSecret();
   try {
-    return jwt.verify(token, JWT_SECRET, {
+    return jwt.verify(token, secret, {
       algorithms: ["HS256"],
       issuer: "eelu-aswan-branch",
       audience: "eelu-portal-users",
@@ -39,7 +48,7 @@ export function verifyJwtToken(token: string): SessionPayload | null {
   } catch {
     // Fallback verification for active sessions created prior to issuer/audience configuration
     try {
-      return jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as SessionPayload;
+      return jwt.verify(token, secret, { algorithms: ["HS256"] }) as SessionPayload;
     } catch {
       return null;
     }

@@ -1,8 +1,7 @@
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 
-const pw = encodeURIComponent("%k6q6-V#pcn7G5eMOI%$#78qriyut");
-const dbUrl = `postgresql://postgres.yhmzilfqdubjygmokghz:${pw}@aws-0-eu-west-1.pooler.supabase.com:5432/postgres?connection_limit=5&connect_timeout=25`;
+const dbUrl = process.env.DATABASE_URL; if (!dbUrl) { throw new Error("DATABASE_URL env var is required"); }
 
 const prisma = new PrismaClient({
   datasources: { db: { url: dbUrl } },

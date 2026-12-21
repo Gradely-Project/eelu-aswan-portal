@@ -1,5 +1,6 @@
 import { getCurrentUser } from "./auth";
 import { NextResponse } from "next/server";
+import { logSecurityEvent } from "./securityLog";
 
 export async function requireAuth() {
   const user = await getCurrentUser();
@@ -14,6 +15,10 @@ export async function requireAdmin() {
   if (error || !user) return { error, user: null };
 
   if (user.role !== "ADMIN") {
+    logSecurityEvent("FORBIDDEN_ADMIN_ACCESS", {
+      userId: user.id,
+      role: user.role,
+    });
     return {
       error: NextResponse.json({ error: "Access restricted to Main Administrator." }, { status: 403 }),
       user: null,
