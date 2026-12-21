@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +18,8 @@ import {
   TrendingUp,
   Megaphone,
   ArrowRight,
+  ArrowUpRight,
+  ArrowDown,
   Sparkles,
   Layers,
   Crown,
@@ -56,6 +58,47 @@ export default function LandingPage() {
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [signInModalOpen, setSignInModalOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<"home" | "tracks" | "team">("home");
+  const signInTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  // Active section detection on scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const tracksEl = document.getElementById("tracks-section");
+      const teamEl = document.getElementById("governance-section");
+
+      if (teamEl && scrollY + 260 >= teamEl.offsetTop) {
+        setActiveSection("team");
+      } else if (tracksEl && scrollY + 260 >= tracksEl.offsetTop) {
+        setActiveSection("tracks");
+      } else {
+        setActiveSection("home");
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Accessible Sign In Modal: Escape key, scroll lock, and focus restoration
+  useEffect(() => {
+    if (!signInModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSignInModalOpen(false);
+        signInTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [signInModalOpen]);
   const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
@@ -363,25 +406,88 @@ export default function LandingPage() {
 
   const activeLeaders = leadersLoaded ? leaders : defaultLeaders;
 
-  const getLeaderIcon = (roleTitle: string, index: number) => {
-    const t = roleTitle.toLowerCase();
-    if (t.includes("supervisor")) return ShieldCheck;
-    if (t.includes("chairperson") && !t.includes("vice")) return Crown;
-    if (t.includes("vice")) return Award;
-    if (t.includes("software") || t.includes("tech") || t.includes("director")) return Code;
-    if (index === 0) return Crown;
-    if (index === 1) return Award;
-    return UserCheck;
+  // Presentation-layer grouping: combine multiple roles held by the same leader (e.g., Eng. Abdelrahman Mahmoud)
+  // without altering database records, permissions, or admin leadership management.
+  const groupedLeaders = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        name: string;
+        roles: string[];
+        contactLink?: string | null;
+        image: string;
+      }
+    >();
+
+    for (const leader of activeLeaders) {
+      const normalizedKey = leader.name
+        .replace(/^(eng\.|dr\.|prof\.|mr\.|ms\.)\s*/gi, "")
+        .trim()
+        .toLowerCase();
+
+      const lowerName = leader.name.toLowerCase();
+      const lowerRole = (leader.roleTitle || "").toLowerCase();
+      const isChair =
+        lowerName.includes("mayar") ||
+        (lowerRole.includes("chairperson") && !lowerRole.includes("vice"));
+
+      const assignedImage = isChair ? "/redesign/chairperson.png" : "/redesign/director.png";
+
+      const existing = map.get(normalizedKey);
+      if (existing) {
+        if (leader.roleTitle && !existing.roles.includes(leader.roleTitle)) {
+          existing.roles.push(leader.roleTitle);
+        }
+        if (!existing.contactLink && leader.contactLink) {
+          existing.contactLink = leader.contactLink;
+        }
+        // Prefer "Eng." prefix if present on either entry
+        if (!existing.name.startsWith("Eng.") && leader.name.startsWith("Eng.")) {
+          existing.name = leader.name;
+        }
+      } else {
+        map.set(normalizedKey, {
+          key: leader.id || normalizedKey,
+          name: leader.name,
+          roles: leader.roleTitle ? [leader.roleTitle] : [],
+          contactLink: leader.contactLink,
+          image: assignedImage,
+        });
+      }
+    }
+
+    // Ensure Branch Chairperson appears first (left), Director/Supervisor second (right), matching 03_Leadership.png
+    return Array.from(map.values()).sort((a, b) => {
+      const aChair = a.image === "/redesign/chairperson.png" ? 0 : 1;
+      const bChair = b.image === "/redesign/chairperson.png" ? 0 : 1;
+      return aChair - bChair;
+    });
+  }, [activeLeaders]);
+
+  const closeSignInModal = () => {
+    setSignInModalOpen(false);
+    signInTriggerRef.current?.focus();
   };
 
   return (
-    <div className="min-h-screen landing-root bg-[#F8F6F0] dark:bg-[#081625] text-[#081625] dark:text-[#F5F7FA] flex flex-col font-sans selection:bg-[#0875C9] selection:text-white relative transition-colors duration-200">
-      {/* Institutional Header */}
-      <header className="sticky top-0 z-50 h-20 sm:h-[88px] w-full bg-white/95 dark:bg-[#081625]/95 backdrop-blur-md border-b border-[#E2D7C3] dark:border-[#29445E]/70 transition-colors duration-200">
-        <div className="mx-auto flex h-full max-w-[1500px] items-center justify-between px-5 md:px-8 lg:px-14 xl:px-20">
-          {/* Left: Official Logo + Subtle Divider + Branch Title */}
-          <Link href="/" className="flex items-center gap-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded-lg">
-            <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 border border-[#E2D7C3] dark:border-transparent shadow-xs">
+    <div
+      style={{ fontFamily: "'Outfit', 'Inter', system-ui, sans-serif" }}
+      className="min-h-screen landing-root bg-[#F8F6F0] dark:bg-[#061526] text-[#061526] dark:text-[#FFFFFF] flex flex-col selection:bg-[#FFBB35] selection:text-[#061526] relative transition-colors duration-200 overflow-x-clip"
+    >
+      {/* 01 — STICKY NAVIGATION BAR (01_Home.png) */}
+      <header className="sticky top-0 z-50 h-20 sm:h-[92px] w-full bg-white/95 dark:bg-[#071522]/95 backdrop-blur-md border-b border-[#E2D7C3] dark:border-slate-400/20 transition-colors duration-200">
+        <div className="mx-auto flex h-full max-w-[1760px] items-center justify-between px-5 sm:px-[4.5%]">
+          {/* Left: Official Logo + Thin Vertical Separator + Two-Line Branch Identity */}
+          <Link
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="flex items-center gap-3.5 sm:gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded-lg"
+          >
+            <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm border border-[#E2D7C3] dark:border-transparent">
               <Image
                 src="/logo_icon.png"
                 alt="EELU Aswan Student Branch Official Logo"
@@ -391,72 +497,114 @@ export default function LandingPage() {
                 priority
               />
             </div>
-            <span className="hidden sm:block h-8 w-px bg-[#E2D7C3] dark:bg-[#29445E]" aria-hidden="true" />
-            <div className="flex flex-col">
-              <span className="text-[17px] sm:text-[20px] font-semibold tracking-tight text-[#081625] dark:text-[#F5F7FA] leading-tight">
-                EELU Aswan Student Branch
+            <span className="h-9 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-[16px] sm:text-[22px] font-bold tracking-tight text-[#061526] dark:text-white leading-tight whitespace-nowrap">
+                EELU Aswan
               </span>
-              <span className="text-[10px] sm:text-[11px] font-medium tracking-[0.14em] text-[#475569] dark:text-[#91A4B7] uppercase mt-0.5">
-                Official Branch Portal
+              <span className="text-[11px] sm:text-[14px] font-medium text-[#475569] dark:text-[#D5DFEB] leading-tight whitespace-nowrap">
+                Student Branch
               </span>
             </div>
           </Link>
 
-          {/* Right: Clean Text-Based Desktop Navigation */}
-          <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-8">
-            <button
-              type="button"
-              onClick={() => scrollToSection("tracks-section")}
-              className="text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
-            >
-              Tracks
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection("governance-section")}
-              className="text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded px-1 py-0.5"
-            >
-              Governance
-            </button>
-            <span className="h-5 w-px bg-[#E2D7C3] dark:bg-[#29445E]" aria-hidden="true" />
+          {/* Center: Clean Navigation Links with Animated Golden Active Underline */}
+          <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-9 lg:gap-12">
+            {[
+              { id: "home" as const, label: "Home", target: "hero-section" },
+              { id: "tracks" as const, label: "Tracks", target: "tracks-section" },
+              { id: "team" as const, label: "Our Team", target: "governance-section" },
+            ].map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (item.id === "home") {
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    } else {
+                      scrollToSection(item.target);
+                    }
+                  }}
+                  className={`relative py-2 text-[15px] sm:text-[16px] font-semibold transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded ${
+                    isActive
+                      ? "text-[#061526] dark:text-white"
+                      : "text-[#475569] hover:text-[#061526] dark:text-[#D5DFEB]/85 dark:hover:text-white"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 -bottom-0.5 h-[3px] rounded-full bg-[#FFBB35] transition-all duration-300 ${
+                      isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right: Gold Sun/Moon Theme Icon + Vertical Separator + White Outlined Sign In Button */}
+          <div className="flex items-center gap-2 sm:gap-5 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label={isDark ? "AswaN — Switch to Light Mode" : "AswaN — Switch to Dark Mode"}
-              className="group inline-flex h-9 items-center gap-2 rounded-full border border-[#C88A1A]/40 bg-[#EAB044]/15 px-3.5 text-[14px] font-semibold text-[#7A520B] transition-all duration-200 hover:border-[#C88A1A]/70 hover:bg-[#EAB044]/25 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EAB044] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-[#EAB044]/35 dark:bg-[#EAB044]/10 dark:text-[#EAB044] dark:hover:border-[#EAB044]/60 dark:hover:bg-[#EAB044]/20 dark:hover:text-[#F5C76B] dark:focus-visible:ring-offset-[#081625] cursor-pointer motion-reduce:transition-none"
+              aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg text-[#C88A1A] dark:text-[#FFBB35] hover:bg-[#FFBB35]/10 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
             >
               {isDark ? (
-                <Moon className="h-3.5 w-3.5 text-[#EAB044]" aria-hidden="true" />
+                <Sun className="h-[20px] w-[20px] sm:h-[22px] sm:w-[22px]" strokeWidth={2} aria-hidden="true" />
               ) : (
-                <Sun className="h-3.5 w-3.5 text-[#C88A1A]" aria-hidden="true" />
+                <Moon className="h-[20px] w-[20px] sm:h-[22px] sm:w-[22px]" strokeWidth={2} aria-hidden="true" />
               )}
-              <span>AswaN</span>
             </button>
-          </nav>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-label="Toggle navigation menu"
-            className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2D7C3] bg-[#F8F6F0] text-[#081625] hover:bg-[#EFE9DC] dark:border-[#29445E] dark:bg-[#091A2B] dark:text-[#F5F7FA] dark:hover:bg-[#132D46] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+            <span className="hidden sm:block h-6 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
+
+            <button
+              ref={signInTriggerRef}
+              type="button"
+              onClick={() => setSignInModalOpen(true)}
+              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl border border-[#061526]/70 dark:border-white/85 px-3.5 sm:px-6 text-xs sm:text-[15px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 active:scale-[0.98] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
+            >
+              Sign In
+            </button>
+
+            {/* Mobile Hamburger Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle navigation menu"
+              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-slate-400/30 text-[#061526] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
-        {/* Accessible Compact Mobile Menu */}
+        {/* Accessible Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-[#E2D7C3] bg-white dark:border-[#29445E] dark:bg-[#081625] px-5 py-4 space-y-2 shadow-lg">
+          <div className="md:hidden border-b border-[#E2D7C3] dark:border-slate-400/20 bg-white dark:bg-[#071522] px-5 py-4 space-y-1 shadow-xl">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="block w-full text-left py-2.5 px-2 rounded-lg text-[15px] font-semibold text-[#061526] dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              Home
+            </button>
             <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 scrollToSection("tracks-section");
               }}
-              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA]"
+              className="block w-full text-left py-2.5 px-2 rounded-lg text-[15px] font-semibold text-[#061526] dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
             >
               Tracks
             </button>
@@ -466,396 +614,432 @@ export default function LandingPage() {
                 setMobileMenuOpen(false);
                 scrollToSection("governance-section");
               }}
-              className="block w-full text-left py-2.5 text-[15px] font-medium text-[#334155] hover:text-[#0875C9] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA]"
+              className="block w-full text-left py-2.5 px-2 rounded-lg text-[15px] font-semibold text-[#061526] dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
             >
-              Governance
+              Our Team
             </button>
-            <div className="pt-2 border-t border-[#E2D7C3] dark:border-[#29445E]/60">
-              <button
-                type="button"
-                onClick={() => {
-                  toggleTheme();
-                  setMobileMenuOpen(false);
-                }}
-                aria-label={isDark ? "AswaN — Switch to Light Mode" : "AswaN — Switch to Dark Mode"}
-                className="inline-flex h-9 items-center gap-2 rounded-full border border-[#C88A1A]/40 bg-[#EAB044]/15 px-3.5 text-[14px] font-semibold text-[#7A520B] dark:border-[#EAB044]/35 dark:bg-[#EAB044]/10 dark:text-[#EAB044] transition-colors cursor-pointer"
-              >
-                {isDark ? (
-                  <Moon className="h-3.5 w-3.5 text-[#EAB044]" aria-hidden="true" />
-                ) : (
-                  <Sun className="h-3.5 w-3.5 text-[#C88A1A]" aria-hidden="true" />
-                )}
-                <span>AswaN ({isDark ? "Dark" : "Light"})</span>
-              </button>
-            </div>
           </div>
         )}
       </header>
 
-      {/* Hero & Authentication Section with Aswan Nile Photography (Visible on Mobile & Desktop) */}
-      <section className="relative w-full overflow-hidden bg-[#F8F6F0] dark:bg-[#081625] transition-colors duration-200">
-        {/* Responsive Aswan Background Image */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/images/aswan-hero.webp')" }}
-        />
-        {/* Independent CSS Overlays for Light Mode & Dark Mode (High-Contrast Text Readability) */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#F8F6F0]/92 via-[#F8F6F0]/78 to-[#F8F6F0]/68 dark:from-[#081625]/92 dark:via-[#081625]/72 dark:to-[#081625]/78"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#F8F6F0]/70 via-transparent to-[#F8F6F0]/92 dark:from-[#081625]/70 dark:via-transparent dark:to-[#081625]/92"
+      {/* 02 — HERO SECTION (01_Home.png + /redesign/hero-aswan.webp) */}
+      <section
+        id="hero-section"
+        className="dark-preserve relative w-full min-h-[calc(100vh-92px)] flex items-center overflow-hidden bg-[#061526]"
+      >
+        {/* Full-Width Supplied Hero Photography */}
+        <img
+          src="/redesign/hero-aswan.webp"
+          alt="EELU Aswan students collaborating by the Nile in Aswan"
+          className="absolute inset-0 h-full w-full object-cover object-[72%_center] sm:object-[68%_center] select-none pointer-events-none"
         />
 
-        <div className="relative z-10 mx-auto flex min-h-[calc(100vh-88px)] max-w-[1500px] items-center px-5 py-12 md:px-8 lg:px-14 xl:px-20 lg:py-16">
-          <div className="grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
-            {/* Left Column (~60%): Institutional Hero Content */}
-            <div className="lg:col-span-7 flex flex-col justify-center text-left">
-              {/* Academic Season Label */}
-              <div className="mb-6 flex items-center gap-3">
-                <span className="h-[2px] w-7 bg-[#C88A1A] dark:bg-[#EAB044]" aria-hidden="true" />
-                <span className="text-sm sm:text-[15px] font-semibold text-[#334155] dark:text-[#C5D4E3]">
-                  Academic Season 2026 – 2027
-                </span>
-              </div>
+        {/* Directional Dark Navy Gradient Overlay matching 01_Home.png */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(4,17,31,0.96) 0%, rgba(4,17,31,0.86) 22%, rgba(4,17,31,0.60) 39%, rgba(4,17,31,0.22) 55%, rgba(4,17,31,0.00) 74%)",
+          }}
+        />
+        {/* Mobile readability gradient */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 sm:hidden pointer-events-none bg-gradient-to-b from-[#04111F]/80 via-[#04111F]/65 to-[#04111F]/85"
+        />
 
-              {/* Main Heading */}
-              <h1 className="mb-6 text-[clamp(2.5rem,4.6vw,4.25rem)] font-bold tracking-tight leading-[1.08] text-[#081625] dark:text-[#F5F7FA]">
-                <span>Learn. </span>
-                <span className="text-[#C88A1A] dark:text-[#EAB044]">Build. </span>
-                <span>Compete.</span>
-              </h1>
+        {/* Subtle Decorative Golden Network Lines & Dot Patterns (Non-interactive) */}
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 w-44 h-44 opacity-60 hidden sm:block"
+          viewBox="0 0 180 180"
+          fill="none"
+        >
+          <line x1="0" y1="70" x2="45" y2="55" stroke="#FFBB35" strokeOpacity="0.45" strokeWidth="1" />
+          <line x1="45" y1="55" x2="125" y2="30" stroke="#FFBB35" strokeOpacity="0.35" strokeWidth="1" />
+          <line x1="45" y1="55" x2="0" y2="120" stroke="#FFBB35" strokeOpacity="0.35" strokeWidth="1" />
+          <line x1="45" y1="55" x2="72" y2="0" stroke="#FFBB35" strokeOpacity="0.35" strokeWidth="1" />
+          <circle cx="45" cy="55" r="4" fill="#FFBB35" />
+          <circle cx="125" cy="30" r="2.5" fill="#FFBB35" />
+        </svg>
 
-              {/* Hero Description */}
-              <p className="mb-8 max-w-xl text-[16px] sm:text-[18px] leading-relaxed font-medium text-[#1E293B] dark:text-[#D5E1EC]">
-                Develop practical engineering and technology skills through intensive bootcamps, hands-on projects, and industry-focused training.
-              </p>
-
-              {/* Hero Action Buttons (Compact & proportional on mobile, crisp on desktop) */}
-              <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("tracks-section")}
-                  className="inline-flex h-11 sm:h-[50px] items-center justify-center rounded-[10px] bg-[#0875C9] px-5 sm:px-7 text-sm sm:text-[15px] font-medium text-white hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
-                >
-                  Explore Tracks
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection("governance-section")}
-                  className="inline-flex h-11 sm:h-[50px] items-center justify-center rounded-[10px] border border-[#CBD5E1] bg-white/90 px-5 sm:px-7 text-sm sm:text-[15px] font-medium text-[#081625] hover:bg-white hover:border-[#94A3B8] dark:border-[#29445E] dark:bg-[#081625]/75 dark:text-[#F5F7FA] dark:hover:bg-[#132D46]/90 dark:hover:border-[#3A5B7C] transition-colors duration-200 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F6F0] dark:focus-visible:ring-offset-[#081625]"
-                >
-                  Branch Governance
-                </button>
-              </div>
-            </div>
-
-            {/* Right Column (~40%): Institutional Login Panel */}
-            <div id="signin" className="lg:col-span-5 flex justify-center lg:justify-end">
-              <div className="w-full max-w-[460px] rounded-[16px] border border-[#E2D7C3] bg-white/95 dark:border-[#29445E] dark:bg-[#0B1B2E]/95 p-7 sm:p-8 shadow-xl transition-colors duration-200">
-                <h2 className="text-[28px] sm:text-[30px] font-bold tracking-tight text-[#081625] dark:text-[#F5F7FA]">
-                  Welcome Back
-                </h2>
-                <p className="mt-1 mb-5 text-sm text-[#475569] dark:text-[#B2C3D4]">
-                  Sign in to access your dashboard, sessions, and tasks.
-                </p>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-medium text-rose-700 dark:text-rose-300"
-                  >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleSignIn} className="space-y-4 text-left">
-                  <div>
-                    <label
-                      htmlFor="login-email"
-                      className="mb-1.5 block text-sm font-medium text-[#334155] dark:text-[#C5D4E3]"
-                    >
-                      Email Address
-                    </label>
-                    <input
-                      id="login-email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="student@eelu.edu.eg"
-                      className="h-[50px] w-full rounded-[10px] border border-[#CBD5E1] bg-[#F8F6F0] px-4 text-sm text-[#081625] placeholder-[#64748B] dark:border-[#29445E] dark:bg-[#091A2B] dark:text-[#F5F7FA] dark:placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="login-password"
-                      className="mb-1.5 block text-sm font-medium text-[#334155] dark:text-[#C5D4E3]"
-                    >
-                      Password
-                    </label>
-                    <div className="relative">
-                      <input
-                        id="login-password"
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="current-password"
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••••••"
-                        className="h-[50px] w-full rounded-[10px] border border-[#CBD5E1] bg-[#F8F6F0] pl-4 pr-11 text-sm text-[#081625] placeholder-[#64748B] dark:border-[#29445E] dark:bg-[#091A2B] dark:text-[#F5F7FA] dark:placeholder-[#9FB3C8]/80 transition-colors duration-200 focus:border-[#0875C9] focus:outline-none focus:ring-2 focus:ring-[#0875C9]/30"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] hover:text-[#081625] dark:text-[#B2C3D4] dark:hover:text-[#F5F7FA] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9]"
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="mt-1 inline-flex h-[52px] w-full items-center justify-center rounded-[10px] bg-[#0875C9] text-[15px] font-semibold text-white hover:bg-[#0A83E0] active:bg-[#0764AD] transition-colors duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0B1B2E]"
-                  >
-                    {loading ? "Signing in..." : "Sign In to Portal"}
-                  </button>
-                </form>
-
-                <div className="mt-5 border-t border-[#E2D7C3] dark:border-[#29445E]/70 pt-4 text-center text-sm text-[#475569] dark:text-[#B2C3D4]">
-                  New student without an account?{" "}
-                  <Link
-                    href="/register"
-                    className="font-medium text-[#0875C9] hover:text-[#0A83E0] dark:text-[#3898EC] dark:hover:text-[#5EB1F5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0875C9] rounded"
-                  >
-                    Apply for admission
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Bootcamps & Track Overview Section */}
-      <section id="tracks-section" className="px-4 sm:px-6 lg:px-8 py-16 max-w-7xl mx-auto w-full border-t border-[#E2D7C3] dark:border-[#1E3A5F]/40 scroll-mt-20">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-          <div className="flex items-start gap-3.5">
-            <span className="mt-1 h-11 w-1.5 shrink-0 rounded-full bg-amber-400" />
-            <div>
-              <h2 className="text-3xl sm:text-4xl font-black text-[#0F172A] dark:text-[#F5F7FB] tracking-tight leading-none">
-                Choose Your <span className="text-[#C88A1A] dark:text-[#FBBF24]">Track</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#8FA4BD] mt-2 max-w-xl leading-relaxed">
-                Dive into specialized bootcamps and build real skills with EELU Aswan.
-              </p>
-            </div>
-          </div>
-
-          <div className="hidden md:flex flex-col items-end">
-            <span className="text-base sm:text-lg font-bold italic text-[#1D6FB8] dark:text-[#93C5FD] tracking-wide">
-              Learn &bull; Practice &bull; Grow
-            </span>
-            <svg className="w-44 h-3 text-[#C88A1A] dark:text-[#FBBF24] -mt-0.5" viewBox="0 0 180 12" fill="none">
-              <path d="M2 9C45 2 135 2 178 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 items-stretch">
-          {!tracksLoaded ? (
-            [0, 1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className={`h-56 bg-white dark:bg-[#0C1B2E] rounded-3xl animate-pulse border border-[#E2D7C3] dark:border-[#1E3A5F]/60 ${
-                  i < 3 ? "lg:col-span-2" : "lg:col-span-3"
-                }`}
-              />
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-4 left-4 w-20 h-24 opacity-50 hidden sm:block"
+          viewBox="0 0 80 96"
+          fill="none"
+        >
+          {[0, 1, 2, 3].map((col) =>
+            [0, 1, 2, 3, 4].map((row) => (
+              <circle key={`${col}-${row}`} cx={8 + col * 18} cy={8 + row * 18} r="1.4" fill="#FFBB35" />
             ))
-          ) : dynamicTracks.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-[#64748B] dark:text-[#8FA4BD] bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-2xl">
-              No active training tracks currently available.
-            </div>
-          ) : (
-            dynamicTracks.map((trk: any, index: number) => {
-              const meta = getTrackMeta(trk.name);
-              const duration = trk.duration || meta.duration;
-              const description =
-                trk.description || "Comprehensive hands-on training bootcamp with live practical projects.";
-
-              // Exact 3 + 2 bento grid matching the reference design
-              const colSpanClass =
-                dynamicTracks.length === 5 && index >= 3
-                  ? "lg:col-span-3"
-                  : "lg:col-span-2";
-
-              return (
-                <TrackCard
-                  key={trk.id || trk.name}
-                  id={trk.id}
-                  name={trk.name}
-                  description={description}
-                  duration={duration}
-                  tag={trk.tag}
-                  colSpanClass={colSpanClass}
-                />
-              );
-            })
           )}
+        </svg>
+
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute top-4 right-4 w-36 h-16 opacity-45 hidden lg:block"
+          viewBox="0 0 144 64"
+          fill="none"
+        >
+          {[0, 1, 2, 3, 4, 5, 6].map((col) =>
+            [0, 1, 2].map((row) => (
+              <circle key={`${col}-${row}`} cx={8 + col * 20} cy={8 + row * 20} r="1.4" fill="#FFBB35" />
+            ))
+          )}
+        </svg>
+
+        {/* Hero Left Content Block */}
+        <div className="relative z-10 mx-auto w-full max-w-[1760px] px-5 py-16 sm:px-[4.5%] sm:py-20">
+          <div className="w-full lg:w-[49%] flex flex-col items-start text-left">
+            {/* Academic Season */}
+            <div className="mb-5 flex items-center gap-3.5">
+              <span className="h-[3px] w-8 rounded-full bg-[#FFBB35]" aria-hidden="true" />
+              <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.12em] text-white/95">
+                ACADEMIC SEASON 2026–2027
+              </span>
+            </div>
+
+            {/* Two-Line Main Headline */}
+            <h1 className="mb-5 text-[clamp(44px,6vw,108px)] font-extrabold leading-[1.0] tracking-tight text-white">
+              <span className="block">
+                Learn. <span className="text-[#FFBB35]">Build.</span>
+              </span>
+              <span className="block">Compete.</span>
+            </h1>
+
+            {/* Short Description */}
+            <p className="mb-8 max-w-lg text-base sm:text-[20px] font-normal leading-relaxed text-[#D5DFEB]">
+              Build real projects with fellow students at EELU Aswan.
+            </p>
+
+            {/* Primary & Secondary Action Buttons */}
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href="/register"
+                className="group inline-flex h-[54px] items-center justify-center gap-2 rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.98] px-7 text-[15px] sm:text-[17px] font-bold text-[#061526] shadow-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] focus-visible:ring-offset-2 focus-visible:ring-offset-[#061526]"
+              >
+                <span>Join the Branch</span>
+                <ArrowUpRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2.4} aria-hidden="true" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => scrollToSection("tracks-section")}
+                className="group inline-flex h-[54px] items-center justify-center gap-2 rounded-xl border border-white/85 bg-[#061526]/45 hover:bg-white/10 active:scale-[0.98] px-7 text-[15px] sm:text-[17px] font-semibold text-white transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#061526]"
+              >
+                <span>Explore Tracks</span>
+                <ArrowDown className="h-5 w-5 transition-transform duration-200 group-hover:translate-y-0.5" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Dedicated Branch Governance Board Section */}
-      <section id="governance-section" className="px-4 sm:px-6 lg:px-8 py-16 max-w-7xl mx-auto w-full border-t border-[#E2D7C3] dark:border-[#1E3A5F]/40 scroll-mt-20">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C88A1A]/10 border border-[#C88A1A]/30 text-[#C88A1A] dark:text-[#E5A93C] text-[11px] font-black uppercase mb-2">
-              <Crown className="w-3.5 h-3.5" />
-              CAMPUS GOVERNANCE & ACADEMIC SUPERVISION
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-[#F5F7FB]">
-              Branch Leadership Board
+      {/* 03 — TRAINING TRACKS SECTION (02_Tracks.png) */}
+      <section
+        id="tracks-section"
+        className="relative w-full bg-[#F8F6F0] dark:bg-[#061526] py-16 sm:py-24 scroll-mt-20 transition-colors duration-200"
+      >
+        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
+          {/* Section Heading: Vertical Gold Bar + Choose Your Track */}
+          <div className="mb-10 sm:mb-12 flex items-center gap-4">
+            <span className="h-10 sm:h-12 w-1.5 shrink-0 rounded-full bg-[#FFBB35]" aria-hidden="true" />
+            <h2 className="text-[clamp(30px,3.4vw,52px)] font-extrabold tracking-tight leading-none text-[#061526] dark:text-white">
+              Choose Your <span className="text-[#C88A1A] dark:text-[#FFBB35]">Track</span>
             </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#8FA4BD] mt-1 max-w-xl">
-              Official faculty and executive leadership overseeing track quality, academic standards, and transparent assessment.
-            </p>
           </div>
-          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20 flex items-center gap-1.5 self-start sm:self-auto">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            OFFICIALLY ACCREDITED
-          </span>
-        </div>
 
-        {/* Executive Board Cards - Centered, Balanced & Luxury */}
-        <div className="flex flex-wrap justify-center gap-6">
-          {activeLeaders.map((leader, index) => {
-            const LeaderIcon = getLeaderIcon(leader.roleTitle, index);
-            return (
-              <div
-                key={leader.id || index}
-                className="w-full sm:w-[280px] lg:w-[290px] bg-white dark:bg-gradient-to-b dark:from-[#0D1D32] dark:to-[#091524] rounded-3xl p-6 border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#C88A1A] transition-all duration-300 group flex flex-col justify-between hover:-translate-y-1.5 shadow-lg shadow-black/5 dark:shadow-xl dark:hover:shadow-[#E5A93C]/10"
+          {/* 6-Column Bento Grid: Row 1 (3 equal cards) + Row 2 (2 wider cards) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6 items-stretch">
+            {!tracksLoaded ? (
+              [0, 1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className={`h-60 rounded-[26px] animate-pulse bg-slate-200 dark:bg-[#0B1D32] border border-slate-300 dark:border-slate-400/20 ${
+                    i < 3 ? "lg:col-span-2" : "lg:col-span-3"
+                  }`}
+                />
+              ))
+            ) : dynamicTracks.length === 0 ? (
+              <div className="col-span-full py-12 text-center text-[#64748B] dark:text-[#94A3B8] bg-white dark:bg-[#0B1D32] border border-[#E2D7C3] dark:border-slate-400/20 rounded-2xl">
+                No active training tracks currently available.
+              </div>
+            ) : (
+              dynamicTracks.map((trk: any, index: number) => {
+                const meta = getTrackMeta(trk.name);
+                const duration = trk.duration || meta.duration;
+                const description =
+                  trk.description || "Comprehensive hands-on training bootcamp with live practical projects.";
+
+                const colSpanClass =
+                  dynamicTracks.length === 5 && index >= 3
+                    ? "lg:col-span-3"
+                    : "lg:col-span-2";
+
+                return (
+                  <TrackCard
+                    key={trk.id || trk.name}
+                    id={trk.id}
+                    name={trk.name}
+                    description={description}
+                    duration={duration}
+                    colSpanClass={colSpanClass}
+                  />
+                );
+              })
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 04 — BRANCH LEADERSHIP SECTION (03_Leadership.png) */}
+      <section
+        id="governance-section"
+        className="relative w-full bg-[#F8F6F0] dark:bg-[#061526] pt-10 pb-16 sm:pt-14 sm:pb-20 scroll-mt-20 transition-colors duration-200"
+      >
+        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
+          {/* Section Header Row: Heading (left) + Transparent Golden Aswan Skyline (right) */}
+          <div className="mb-10 sm:mb-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <span className="h-10 sm:h-12 w-1.5 shrink-0 rounded-full bg-[#FFBB35]" aria-hidden="true" />
+              <h2 className="text-[clamp(30px,3.4vw,52px)] font-extrabold tracking-tight leading-none text-[#061526] dark:text-white">
+                Branch <span className="text-[#C88A1A] dark:text-[#FFBB35]">Leadership</span>
+              </h2>
+            </div>
+
+            <div className="w-full md:w-[52%] flex justify-end">
+              <img
+                src="/redesign/aswan-skyline.png"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                className="w-full max-h-36 sm:max-h-44 object-contain object-right select-none pointer-events-none"
+              />
+            </div>
+          </div>
+
+          {/* Equal-Width Horizontal Leadership Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {groupedLeaders.map((leader) => (
+              <article
+                key={leader.key}
+                className="dark-preserve group flex flex-col sm:flex-row items-center gap-6 sm:gap-8 rounded-[26px] border border-slate-400/25 hover:border-[#FFBB35]/50 bg-gradient-to-br from-[#0B1E34] via-[#09192C] to-[#071424] px-7 py-8 sm:px-10 sm:py-10 min-h-[260px] sm:min-h-[290px] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl motion-reduce:transition-none"
               >
-                <div>
-                  <div className="w-12 h-12 rounded-2xl bg-[#F8F6F0] dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] group-hover:border-[#C88A1A]/50 flex items-center justify-center text-[#C88A1A] dark:text-[#E5A93C] mb-4 transition-colors shadow-inner">
-                    <LeaderIcon className="w-6 h-6 group-hover:scale-110 transition-transform" />
-                  </div>
-                  <h3 className="text-base font-black text-[#0F172A] dark:text-[#F5F7FB] mb-1 group-hover:text-[#C88A1A] transition-colors">
+                {/* Left 3D Illustration (Crown or Shield) */}
+                <div className="w-36 h-36 sm:w-44 sm:h-44 shrink-0 flex items-center justify-center">
+                  <img
+                    src={leader.image}
+                    alt={`${leader.name} leadership emblem`}
+                    loading="lazy"
+                    className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none select-none pointer-events-none"
+                  />
+                </div>
+
+                {/* Thin Vertical Separator */}
+                <span
+                  className="hidden sm:block h-28 w-px shrink-0 bg-slate-400/30"
+                  aria-hidden="true"
+                />
+
+                {/* Right Name + Golden Role Titles */}
+                <div className="min-w-0 flex-1 text-center sm:text-left">
+                  <h3 className="text-2xl sm:text-[30px] font-extrabold tracking-tight text-white leading-tight mb-3">
                     {leader.name}
                   </h3>
-                  <div className="text-xs font-black text-[#C88A1A] dark:text-[#E5A93C] uppercase tracking-wide leading-snug mb-2">
-                    {leader.roleTitle}
+                  <div className="space-y-1.5">
+                    {leader.roles.map((role, idx) => (
+                      <p
+                        key={idx}
+                        className="text-base sm:text-[19px] font-semibold text-[#FFBB35] leading-snug"
+                      >
+                        {role}
+                      </p>
+                    ))}
                   </div>
-                  {leader.affiliation && (
-                    <p className="text-[11px] text-[#64748B] dark:text-[#8FA4BD] font-medium leading-relaxed">
-                      {leader.affiliation}
-                    </p>
-                  )}
                 </div>
-
-                <div className="pt-4 mt-4 border-t border-[#E2D7C3] dark:border-[#1E3A5F]/70 flex items-center justify-between text-[10px] text-[#64748B] dark:text-[#8FA4BD]">
-                  <span className="font-mono uppercase font-bold text-[#64748B]/80 dark:text-[#8FA4BD]/80">EELU ASWAN</span>
-                  {leader.contactLink ? (
-                    <a
-                      href={
-                        leader.contactLink.startsWith("http") || leader.contactLink.startsWith("mailto:")
-                          ? leader.contactLink
-                          : leader.contactLink.includes("@")
-                          ? `mailto:${leader.contactLink}`
-                          : `https://wa.me/${leader.contactLink.replace(/[^0-9]/g, "")}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1D6FB8]/10 dark:bg-[#269CF0]/15 hover:bg-[#1D6FB8] dark:hover:bg-[#269CF0] text-[#1D6FB8] dark:text-[#48D5F5] hover:text-white border border-[#1D6FB8]/30 dark:border-[#269CF0]/30 font-bold text-[10px] transition-all cursor-pointer shadow-sm"
-                      title="تواصل مباشر مع عضو القيادة"
-                    >
-                      <MessageCircle className="w-3 h-3 text-[#1D6FB8] dark:text-[#269CF0] group-hover:text-white" />
-                      <span>Contact Me</span>
-                    </a>
-                  ) : (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Active
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Footer with Branch Official Channels & Developer Credit */}
-      <footer className="mt-auto py-10 text-center text-xs text-[#64748B] dark:text-[#8FA4BD] border-t border-[#E2D7C3] dark:border-[#1E3A5F]/50 px-4 bg-[#F1ECE1] dark:bg-[#050e18]/80 backdrop-blur-md transition-colors">
-        <div className="max-w-5xl mx-auto space-y-6">
-          {/* Branch Official Channels */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 pb-4 border-b border-[#E2D7C3] dark:border-[#1E3A5F]/40">
-            <span className="text-[11px] font-black uppercase tracking-wider text-[#C88A1A] dark:text-[#E5A93C]">
-              EELU Aswan Branch Official Channels:
+      {/* 05 — MINIMAL INTEGRATED FOOTER (03_Leadership.png) */}
+      <footer className="mt-auto w-full bg-[#F1ECE1] dark:bg-[#061526] text-[#475569] dark:text-[#D5DFEB] transition-colors duration-200">
+        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
+          {/* Row 1: Connect with us + Facebook / LinkedIn Outlined Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#D6C8AF] dark:border-slate-400/20 py-7">
+            <span className="text-lg sm:text-xl font-bold text-[#061526] dark:text-white">
+              Connect with us
             </span>
-            <div className="flex items-center gap-3">
+
+            <div className="flex flex-wrap items-center justify-center gap-3.5">
               <a
                 href="https://www.facebook.com/profile.php?id=61582710984657"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#1877F2] text-[#0F172A] dark:text-[#F5F7FB] hover:text-[#1877F2] font-bold text-xs transition-all shadow-sm group"
+                className="group inline-flex h-11 items-center gap-2.5 rounded-xl border border-[#061526]/40 dark:border-white/60 bg-transparent px-5 text-sm sm:text-[15px] font-semibold text-[#061526] dark:text-white hover:border-[#1877F2] hover:bg-[#1877F2]/10 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
                 title="EELU Aswan Student Branch on Facebook"
               >
-                <svg className="w-4 h-4 fill-[#1877F2] group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
-                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                <svg className="h-5 w-5 fill-[#1877F2]" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                 </svg>
-                <span>Official Facebook Page</span>
+                <span>Facebook</span>
+                <ArrowUpRight className="h-4 w-4 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </a>
 
               <a
                 href="https://www.linkedin.com/in/eelu-aswan-student-branch-842546414/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#0A66C2] text-[#0F172A] dark:text-[#F5F7FB] hover:text-[#0A66C2] font-bold text-xs transition-all shadow-sm group"
+                className="group inline-flex h-11 items-center gap-2.5 rounded-xl border border-[#061526]/40 dark:border-white/60 bg-transparent px-5 text-sm sm:text-[15px] font-semibold text-[#061526] dark:text-white hover:border-[#0A66C2] hover:bg-[#0A66C2]/10 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
                 title="EELU Aswan Student Branch on LinkedIn"
               >
-                <svg className="w-4 h-4 fill-[#0A66C2] group-hover:scale-110 transition-transform" viewBox="0 0 24 24">
-                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
+                <svg className="h-5 w-5 fill-[#0A66C2]" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
                 </svg>
-                <span>Branch LinkedIn</span>
+                <span>LinkedIn</span>
+                <ArrowUpRight className="h-4 w-4 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </a>
             </div>
           </div>
 
-          <p className="font-semibold text-[#0F172A] dark:text-[#F5F7FB]">
-            © {new Date().getFullYear()} EELU Aswan Student Branch Portal. All rights reserved.
-          </p>
+          {/* Row 2: Copyright + Developer Credit */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#D6C8AF] dark:border-slate-400/20 py-6 text-sm">
+            <p className="font-medium text-[#334155] dark:text-[#D5DFEB]">
+              © {new Date().getFullYear()} EELU Aswan Student Branch
+            </p>
 
-          <div className="flex items-center justify-center gap-2 text-xs">
-            <span className="text-[#64748B] dark:text-[#8FA4BD]">Developed by</span>
-            <a
-              href="https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#1D6FB8] dark:hover:border-[#269CF0] text-[#0F172A] dark:text-[#F5F7FB] hover:text-[#1D6FB8] dark:hover:text-[#48D5F5] font-bold transition-all shadow-sm group"
-            >
-              <svg
-                className="w-3.5 h-3.5 fill-[#1D6FB8] dark:fill-[#269CF0] group-hover:scale-110 transition-transform"
-                viewBox="0 0 24 24"
+            <p className="text-[#475569] dark:text-[#D5DFEB]">
+              Developed by{" "}
+              <a
+                href="https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#061526] dark:text-white hover:text-[#0875C9] dark:hover:text-[#FFBB35] transition-colors"
               >
-                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-              </svg>
-              <span>Abdelrahman Mahmoud</span>
-              <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD] font-normal">• Software Engineer</span>
-            </a>
+                Abdelrahman Mahmoud
+              </a>
+            </p>
           </div>
         </div>
       </footer>
+
+      {/* 06 — SIGN IN MODAL (Relocated Existing Working Login Form) */}
+      {signInModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="signin-modal-title"
+          onClick={closeSignInModal}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#030B14]/80 backdrop-blur-sm p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[460px] rounded-2xl border border-[#E2D7C3] dark:border-[#29445E] bg-white dark:bg-[#0B1B2E] p-7 sm:p-8 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={closeSignInModal}
+              aria-label="Close sign in dialog"
+              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#64748B] hover:text-[#061526] hover:bg-black/5 dark:text-[#94A3B8] dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h2
+              id="signin-modal-title"
+              className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#061526] dark:text-white"
+            >
+              Welcome Back
+            </h2>
+            <p className="mt-1 mb-6 text-sm text-[#475569] dark:text-[#94A3B8]">
+              Sign in to access your dashboard, sessions, and tasks.
+            </p>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-medium text-rose-700 dark:text-rose-300"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSignIn} className="space-y-4 text-left">
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="mb-1.5 block text-sm font-medium text-[#334155] dark:text-[#D5DFEB]"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@eelu.edu.eg"
+                  className="h-[50px] w-full rounded-xl border border-[#CBD5E1] bg-[#F8F6F0] px-4 text-sm text-[#061526] placeholder-[#64748B] dark:border-[#29445E] dark:bg-[#071522] dark:text-white dark:placeholder-[#94A3B8]/80 transition-colors focus:border-[#FFBB35] focus:outline-none focus:ring-2 focus:ring-[#FFBB35]/30"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="mb-1.5 block text-sm font-medium text-[#334155] dark:text-[#D5DFEB]"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="h-[50px] w-full rounded-xl border border-[#CBD5E1] bg-[#F8F6F0] pl-4 pr-11 text-sm text-[#061526] placeholder-[#64748B] dark:border-[#29445E] dark:bg-[#071522] dark:text-white dark:placeholder-[#94A3B8]/80 transition-colors focus:border-[#FFBB35] focus:outline-none focus:ring-2 focus:ring-[#FFBB35]/30"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] hover:text-[#061526] dark:text-[#94A3B8] dark:hover:text-white transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-2 inline-flex h-[52px] w-full items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.99] text-[15px] font-bold text-[#061526] transition-all duration-200 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0B1B2E]"
+              >
+                {loading ? "Signing in..." : "Sign In to Portal"}
+              </button>
+            </form>
+
+            <div className="mt-5 border-t border-[#E2D7C3] dark:border-[#29445E]/70 pt-4 text-center text-sm text-[#475569] dark:text-[#94A3B8]">
+              New student without an account?{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-[#0875C9] dark:text-[#FFBB35] hover:underline"
+              >
+                Apply for admission
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
