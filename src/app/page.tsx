@@ -567,10 +567,17 @@ export default function LandingPage() {
               ref={signInTriggerRef}
               type="button"
               onClick={() => setSignInModalOpen(true)}
-              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl border border-[#061526]/70 dark:border-white/85 px-3.5 sm:px-6 text-xs sm:text-[15px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 active:scale-[0.98] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
+              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl border border-[#061526]/70 dark:border-white/85 px-3 sm:px-5 text-xs sm:text-[15px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 active:scale-[0.98] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
             >
               Sign In
             </button>
+
+            <Link
+              href="/register"
+              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.98] px-3 sm:px-5 text-xs sm:text-[15px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071522]"
+            >
+              Sign Up
+            </Link>
 
             {/* Mobile Hamburger Button */}
             <button
@@ -618,6 +625,15 @@ export default function LandingPage() {
             >
               Our Team
             </button>
+            <div className="pt-2 border-t border-[#E2D7C3] dark:border-slate-400/20">
+              <Link
+                href="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-11 w-full items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] text-[15px] font-bold text-[#061526] shadow-sm transition-colors"
+              >
+                Sign Up
+              </Link>
+            </div>
           </div>
         )}
       </header>
