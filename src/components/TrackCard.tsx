@@ -42,7 +42,7 @@ const TRACK_THEMES: Record<
     border: "border-[#B477FF]/45 hover:border-[#B477FF]/85",
     hoverShadow: "hover:shadow-[0_14px_34px_-10px_rgba(180,119,255,0.28)]",
     buttonBg: "bg-[#B477FF] hover:bg-[#C696FF] active:bg-[#A05CFF] text-[#061526]",
-    imageScaleClass: "w-32 h-32 sm:w-40 sm:h-40",
+    imageScaleClass: "w-24 h-24 sm:w-40 sm:h-40",
   },
   cyber: {
     image: "/redesign/cybersecurity.png",
@@ -52,7 +52,7 @@ const TRACK_THEMES: Record<
     border: "border-[#22DDF2]/45 hover:border-[#22DDF2]/85",
     hoverShadow: "hover:shadow-[0_14px_34px_-10px_rgba(34,221,242,0.26)]",
     buttonBg: "bg-[#22DDF2] hover:bg-[#52E7F7] active:bg-[#12C7DC] text-[#061526]",
-    imageScaleClass: "w-32 h-32 sm:w-40 sm:h-40",
+    imageScaleClass: "w-24 h-24 sm:w-40 sm:h-40",
   },
   marketing: {
     image: "/redesign/marketing.png",
@@ -62,7 +62,7 @@ const TRACK_THEMES: Record<
     border: "border-[#35EDB4]/45 hover:border-[#35EDB4]/85",
     hoverShadow: "hover:shadow-[0_14px_34px_-10px_rgba(53,237,180,0.26)]",
     buttonBg: "bg-[#35EDB4] hover:bg-[#5DF2C4] active:bg-[#22D9A0] text-[#061526]",
-    imageScaleClass: "w-32 h-32 sm:w-40 sm:h-40",
+    imageScaleClass: "w-24 h-24 sm:w-40 sm:h-40",
   },
   programming: {
     image: "/redesign/programming.png",
@@ -72,7 +72,7 @@ const TRACK_THEMES: Record<
     border: "border-[#FF7075]/45 hover:border-[#FF7075]/85",
     hoverShadow: "hover:shadow-[0_14px_34px_-10px_rgba(255,112,117,0.26)]",
     buttonBg: "bg-[#FF7075] hover:bg-[#FF8C90] active:bg-[#F2555B] text-[#061526]",
-    imageScaleClass: "w-36 h-36 sm:w-44 sm:h-44",
+    imageScaleClass: "w-24 h-24 sm:w-44 sm:h-44",
   },
   web: {
     image: "/redesign/web-development.png",
@@ -82,7 +82,7 @@ const TRACK_THEMES: Record<
     border: "border-[#39B9FF]/45 hover:border-[#39B9FF]/85",
     hoverShadow: "hover:shadow-[0_14px_34px_-10px_rgba(57,185,255,0.26)]",
     buttonBg: "bg-[#39B9FF] hover:bg-[#62C8FF] active:bg-[#1FA7F2] text-[#061526]",
-    imageScaleClass: "w-36 h-36 sm:w-44 sm:h-44",
+    imageScaleClass: "w-24 h-24 sm:w-44 sm:h-44",
   },
 };
 
@@ -97,18 +97,18 @@ export default function TrackCard({
 
   return (
     <article
-      className={`dark-preserve ${colSpanClass} ${theme.cardBg} ${theme.border} ${theme.hoverShadow} group relative flex h-full flex-col justify-between overflow-hidden rounded-[26px] border p-7 sm:p-8 transition-all duration-300 hover:-translate-y-[5px] motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
+      className={`dark-preserve ${colSpanClass} ${theme.cardBg} ${theme.border} ${theme.hoverShadow} group relative flex h-full flex-col justify-between overflow-hidden rounded-[26px] border p-5 sm:p-8 transition-all duration-300 hover:-translate-y-[5px] motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
     >
       {/* Top Area: Left Title & Skills + Right Transparent PNG Artwork */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0 flex-1">
           <h3
             title={description}
-            className="text-[clamp(24px,2.1vw,36px)] font-extrabold leading-[1.12] tracking-tight text-white mb-2.5"
+            className="text-[20px] sm:text-[clamp(26px,2.1vw,36px)] font-extrabold leading-[1.15] tracking-tight text-white mb-2 break-words"
           >
             {name}
           </h3>
-          <p className="text-[15px] sm:text-[17px] font-medium text-[#D5DFEB]/90 leading-snug">
+          <p className="text-[13px] sm:text-[17px] font-medium text-[#D5DFEB]/90 leading-snug">
             {theme.skills}
           </p>
           {description && (
