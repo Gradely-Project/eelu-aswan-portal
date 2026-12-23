@@ -150,12 +150,14 @@ export async function GET(
     const tasksScore = relevantSubmissions.reduce((sum, s) => sum + (s.score || 0), 0);
     const bonusScore = relevantBonus.reduce((sum, b) => sum + b.points, 0);
 
+    const isInstructor = user.role === "INSTRUCTOR";
+
     return NextResponse.json({
       student: {
         id: student.id,
         name: student.name,
-        email: student.email,
-        phone: student.phone,
+        email: isInstructor ? (student.universityEmail || "Confidential") : student.email,
+        phone: isInstructor ? null : student.phone,
         college: student.college,
         academicYear: student.academicYear,
         status: student.status,

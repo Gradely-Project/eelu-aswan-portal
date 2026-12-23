@@ -119,7 +119,7 @@ export default function LoginPage() {
                 type="password"
                 required
                 value={password}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
                 className="w-full bg-[#F8F6F0] dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#0F172A] dark:text-[#F5F7FB] focus:outline-none focus:border-[#1D6FB8] dark:focus:border-[#269CF0] transition-colors"
               />

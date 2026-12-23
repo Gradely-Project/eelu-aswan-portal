@@ -9,6 +9,7 @@ const SETTING_KEY = "hall_of_fame_items";
 export async function GET(req: Request) {
   try {
     const { error, user } = await requireAuth();
+    if (error || !user) return error || NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const filterTrack = searchParams.get("trackName");

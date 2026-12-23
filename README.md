@@ -44,23 +44,6 @@
 
 ---
 
-## 🔑 الحسابات التجريبية الافتراضية للاختبار السريع (Demo Accounts)
-
-| الدور (Role) | البريد الإلكتروني | كلمة المرور |
-| :--- | :--- | :--- |
-| **الآدمن الرئيسي (Admin)** | `admin@branch.org` | `admin123` |
-| **رئيس مجلس الإدارة (Chairperson)** | `chair@branch.org` | `chair123` |
-| **نائب الرئيس والمساعد (Vice Chair)** | `vicechair@branch.org` | `vicechair123` |
-| **قائد تراك الويب (Web Head)** | `web.head@branch.org` | `head123` |
-| **نائب تراك الويب (Web Vice Head)** | `web.vice@branch.org` | `vice123` |
-| **عضو كود تراك الويب (Web Core 1)** | `web.core1@branch.org` | `core123` |
-| **طالب معتمد (Approved Student)** | `ahmed@student.com` | `student123` |
-| **طالب معلق بانتظار الموافقة (Pending)** | `omar.pending@student.com` | `student123` |
-
-> *ملاحظة: يمكنك في شاشة تسجيل الدخول (`/login`) الضغط مباشرة على أزرار الحسابات التجريبية لتسجيل الدخول بنقرة واحدة.*
-
----
-
 ## 🚀 تشغيل المشروع محلياً (Local Development)
 
 ```bash

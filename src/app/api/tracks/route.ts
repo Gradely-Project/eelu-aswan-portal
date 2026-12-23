@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const currentUser = await getCurrentUser();
+    const includeInstructorEmail = Boolean(currentUser && currentUser.role !== "STUDENT");
+
     const tracks = await prisma.track.findMany({
       orderBy: { name: "asc" },
       include: {
@@ -21,7 +25,7 @@ export async function GET() {
           select: {
             id: true,
             name: true,
-            email: true,
+            ...(includeInstructorEmail ? { email: true } : {}),
             trackTeamRole: true,
             status: true,
           },

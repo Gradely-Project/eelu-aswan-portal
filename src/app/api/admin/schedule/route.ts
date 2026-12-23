@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const { user } = await requireAuth();
+    const { error, user } = await requireAuth();
+    if (error || !user) return error || NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const { searchParams } = new URL(req.url);
     let trackId = searchParams.get("trackId");
 
