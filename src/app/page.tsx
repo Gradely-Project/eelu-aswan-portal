@@ -137,7 +137,7 @@ export default function LandingPage() {
   const [leadersLoaded, setLeadersLoaded] = useState(false);
 
   useEffect(() => {
-    fetch("/api/leadership", { cache: "no-store" })
+    fetch("/api/leadership")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.leaders)) {
@@ -147,7 +147,7 @@ export default function LandingPage() {
       .catch(() => {})
       .finally(() => setLeadersLoaded(true));
 
-    fetch("/api/tracks", { cache: "no-store" })
+    fetch("/api/tracks?summary=true")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.tracks)) {

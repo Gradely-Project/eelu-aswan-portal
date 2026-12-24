@@ -38,9 +38,15 @@ export async function GET(req: Request) {
       }
     }
 
+    const limitParam = searchParams.get("limit");
+    const pageParam = searchParams.get("page");
+    const limit = limitParam ? Math.min(200, Math.max(1, parseInt(limitParam, 10) || 50)) : undefined;
+    const page = pageParam ? Math.max(1, parseInt(pageParam, 10) || 1) : 1;
+
     const sessions = await prisma.session.findMany({
       where: whereClause,
       orderBy: { date: "desc" },
+      ...(limit ? { take: limit, skip: (page - 1) * limit } : {}),
       include: {
         track: {
           select: {

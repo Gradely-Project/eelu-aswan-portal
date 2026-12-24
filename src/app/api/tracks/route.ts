@@ -5,8 +5,39 @@ import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const isSummary = searchParams.get("summary") === "true";
+
+    if (isSummary) {
+      const tracks = await prisma.track.findMany({
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          _count: {
+            select: {
+              enrollments: true,
+              sessions: true,
+              tasks: true,
+              instructors: true,
+            },
+          },
+        },
+      });
+
+      return NextResponse.json(
+        { tracks },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+          },
+        }
+      );
+    }
+
     const currentUser = await getCurrentUser();
     const includeInstructorEmail = Boolean(currentUser && currentUser.role !== "STUDENT");
 
@@ -51,7 +82,7 @@ export async function GET() {
       { tracks },
       {
         headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+          "Cache-Control": "private, no-store, no-cache, must-revalidate",
         },
       }
     );

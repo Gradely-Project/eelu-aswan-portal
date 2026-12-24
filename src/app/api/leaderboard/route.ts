@@ -16,89 +16,81 @@ export async function GET(req: Request) {
     const { error, user } = await requireTrackAccess(trackId);
     if (error || !user) return error;
 
-    const track = await prisma.track.findUnique({
-      where: { id: trackId },
-    });
+    // Run metadata, counts, and student scoring data concurrently in 1 parallel batch
+    const [track, anonSetting, settings, totalSessions, totalTasks, students] = await Promise.all([
+      prisma.track.findUnique({
+        where: { id: trackId },
+        select: { id: true, name: true, description: true },
+      }),
+      prisma.systemSetting.findUnique({
+        where: { key: "leaderboard_anonymous_mode" },
+        select: { value: true },
+      }),
+      prisma.scoreSetting.upsert({
+        where: { id: "default" },
+        update: {},
+        create: {
+          id: "default",
+          attendancePoints: 10.0,
+          taskWeight: 1.0,
+          bonusWeight: 1.0,
+        },
+      }),
+      prisma.session.count({ where: { trackId } }),
+      prisma.task.count({ where: { trackId } }),
+      prisma.user.findMany({
+        where: {
+          role: "STUDENT",
+          status: "APPROVED",
+          enrollments: {
+            some: { trackId },
+          },
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          college: true,
+          academicYear: true,
+          attendances: {
+            where: {
+              session: { trackId },
+            },
+            select: {
+              status: true,
+            },
+          },
+          taskSubmissions: {
+            where: {
+              task: { trackId },
+              score: { not: null },
+            },
+            select: {
+              score: true,
+              task: { select: { title: true, maxScore: true } },
+            },
+          },
+          bonusPoints: {
+            where: { trackId },
+            select: {
+              id: true,
+              points: true,
+              reason: true,
+              awardedBy: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: "desc" },
+          },
+        },
+      }),
+    ]);
 
     if (!track) {
       return NextResponse.json({ error: "Track not found." }, { status: 404 });
     }
 
-    // Check Anonymous Mode Setting
-    const anonSetting = await prisma.systemSetting.findUnique({
-      where: { key: "leaderboard_anonymous_mode" },
-    });
     const isAnonymousMode = anonSetting?.value === "true";
-
-    // Get score settings
-    const settings = await prisma.scoreSetting.upsert({
-      where: { id: "default" },
-      update: {},
-      create: {
-        id: "default",
-        attendancePoints: 10.0,
-        taskWeight: 1.0,
-        bonusWeight: 1.0,
-      },
-    });
-
-    // Total sessions in this track
-    const totalSessions = await prisma.session.count({
-      where: { trackId },
-    });
-
-    // Total tasks in this track
-    const totalTasks = await prisma.task.count({
-      where: { trackId },
-    });
-
-    // Enrolled approved students in this track
-    const students = await prisma.user.findMany({
-      where: {
-        role: "STUDENT",
-        status: "APPROVED",
-        enrollments: {
-          some: { trackId },
-        },
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        college: true,
-        academicYear: true,
-        attendances: {
-          where: {
-            session: { trackId },
-          },
-          select: {
-            status: true,
-          },
-        },
-        taskSubmissions: {
-          where: {
-            task: { trackId },
-            score: { not: null },
-          },
-          select: {
-            score: true,
-            task: { select: { title: true, maxScore: true } },
-          },
-        },
-        bonusPoints: {
-          where: { trackId },
-          select: {
-            id: true,
-            points: true,
-            reason: true,
-            awardedBy: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: "desc" },
-        },
-      },
-    });
 
     // Calculate scores for each student
     const leaderboard = students.map((st) => {

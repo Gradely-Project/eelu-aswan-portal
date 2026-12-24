@@ -29,9 +29,15 @@ export async function GET(req: Request) {
       // ADMIN, CHAIR_PERSON, VICE_CHAIR see ALL tasks across all tracks!
     }
 
+    const limitParam = searchParams.get("limit");
+    const pageParam = searchParams.get("page");
+    const limit = limitParam ? Math.min(200, Math.max(1, parseInt(limitParam, 10) || 50)) : undefined;
+    const page = pageParam ? Math.max(1, parseInt(pageParam, 10) || 1) : 1;
+
     const tasks = await prisma.task.findMany({
       where: whereClause,
       orderBy: { deadline: "asc" },
+      ...(limit ? { take: limit, skip: (page - 1) * limit } : {}),
       include: {
         track: {
           select: { id: true, name: true },

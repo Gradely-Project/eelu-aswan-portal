@@ -135,7 +135,7 @@ export default function TopNav({
       })
       .catch(() => {});
 
-    fetch("/api/tracks", { cache: "no-store" })
+    fetch("/api/tracks?summary=true")
       .then((res) => res.json())
       .then((data) => setTracks(data.tracks || []))
       .catch(() => {});

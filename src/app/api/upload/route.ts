@@ -103,6 +103,7 @@ export async function POST(req: Request) {
         apikey: supabaseKey,
         Authorization: `Bearer ${supabaseKey}`,
         "Content-Type": file.type || "application/octet-stream",
+        "Cache-Control": "public, max-age=31536000, immutable",
         "x-upsert": "true",
       },
       body: buffer,

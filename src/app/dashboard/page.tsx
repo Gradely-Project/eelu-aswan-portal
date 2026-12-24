@@ -96,19 +96,7 @@ export default function DashboardPage() {
     return [];
   });
 
-  useEffect(() => {
-    fetch("/api/tracks")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.tracks && Array.isArray(d.tracks)) {
-          setTracks(d.tracks);
-          try {
-            localStorage.setItem("eelu_tracks_cache", JSON.stringify(d.tracks));
-          } catch {}
-        }
-      })
-      .catch(() => {});
-  }, []);
+  // Tracks are loaded once inside fetchDashboardData() via /api/tracks?summary=true (no duplicate mount fetch)
 
   const handleSendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,8 +145,8 @@ export default function DashboardPage() {
       const [meRes, stRes, sessRes, trkRes] = await Promise.all([
         fetch("/api/auth/me", { cache: "no-store" }),
         fetch("/api/admin/pending-students?status=ALL", { cache: "no-store" }),
-        fetch("/api/sessions", { cache: "no-store" }).catch(() => null),
-        fetch("/api/tracks").catch(() => null),
+        fetch("/api/sessions?limit=50", { cache: "no-store" }).catch(() => null),
+        fetch("/api/tracks?summary=true").catch(() => null),
       ]);
 
       if (meRes.status === 403) {

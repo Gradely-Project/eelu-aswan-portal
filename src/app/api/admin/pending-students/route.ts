@@ -47,40 +47,55 @@ export async function GET(req: Request) {
       };
     }
 
-    const students = await prisma.user.findMany({
-      where: whereClause,
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        role: true,
-        status: true,
-        college: true,
-        academicYear: true,
-        universityId: true,
-        universityEmail: true,
-        assignedTrackId: true,
-        lastLoginAt: true,
-        createdAt: true,
-        enrollments: {
-          select: {
-            id: true,
-            trackId: true,
-            track: {
-              select: { id: true, name: true },
+    const pageParam = searchParams.get("page");
+    const limitParam = searchParams.get("limit");
+    const usePagination = Boolean(pageParam || limitParam);
+    const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(limitParam || "50", 10) || 50));
+
+    const [students, statusCounts] = await Promise.all([
+      prisma.user.findMany({
+        where: whereClause,
+        orderBy: { createdAt: "desc" },
+        ...(usePagination ? { skip: (page - 1) * limit, take: limit } : {}),
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          status: true,
+          college: true,
+          academicYear: true,
+          universityId: true,
+          universityEmail: true,
+          assignedTrackId: true,
+          lastLoginAt: true,
+          createdAt: true,
+          enrollments: {
+            select: {
+              id: true,
+              trackId: true,
+              track: {
+                select: { id: true, name: true },
+              },
             },
           },
         },
-      },
-    });
+      }),
+      prisma.user.groupBy({
+        by: ["status"],
+        where: baseStatsWhere,
+        _count: { _all: true },
+      }),
+    ]);
 
-    const pendingCount = await prisma.user.count({ where: { ...baseStatsWhere, status: "PENDING" } });
-    const approvedCount = await prisma.user.count({ where: { ...baseStatsWhere, status: "APPROVED" } });
-    const suspendedCount = await prisma.user.count({ where: { ...baseStatsWhere, status: "SUSPENDED" } });
-    const rejectedCount = await prisma.user.count({ where: { ...baseStatsWhere, status: "REJECTED" } });
-    const totalCount = await prisma.user.count({ where: baseStatsWhere });
+    const countMap = new Map(statusCounts.map((row) => [row.status, row._count._all]));
+    const pendingCount = countMap.get("PENDING") || 0;
+    const approvedCount = countMap.get("APPROVED") || 0;
+    const suspendedCount = countMap.get("SUSPENDED") || 0;
+    const rejectedCount = countMap.get("REJECTED") || 0;
+    const totalCount = pendingCount + approvedCount + suspendedCount + rejectedCount;
 
     const isExecutive = ["ADMIN", "CHAIR_PERSON", "VICE_CHAIR"].includes(user.role);
 

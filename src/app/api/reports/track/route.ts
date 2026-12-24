@@ -51,7 +51,7 @@ export async function GET(req: Request) {
             college: true,
             academicYear: true,
             enrollments: {
-              include: { track: { select: { id: true, name: true } } },
+              select: { track: { select: { name: true } } },
             },
             attendances: {
               select: {
@@ -60,6 +60,7 @@ export async function GET(req: Request) {
               },
             },
             taskSubmissions: {
+              where: { score: { not: null } },
               select: {
                 taskId: true,
                 score: true,
