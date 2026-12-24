@@ -9,7 +9,8 @@ export type SecurityEventType =
   | "UNAUTHORIZED_ACCESS"
   | "FORBIDDEN_ADMIN_ACCESS"
   | "CSRF_BLOCKED"
-  | "UPLOAD_BLOCKED";
+  | "UPLOAD_BLOCKED"
+  | "CHECKIN_RATE_LIMITED";
 
 export function logSecurityEvent(
   event: SecurityEventType,

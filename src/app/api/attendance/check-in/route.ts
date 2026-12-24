@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireTrackAccess } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 
 export const dynamic = "force-dynamic";
+
+// Per-student sliding-window anti-brute-force limiter for 6-digit QR check-in codes
+const verifyRateMap = new Map<string, { attempts: number; windowStart: number }>();
 
 export async function POST(req: Request) {
   try {
@@ -33,8 +38,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Unauthorized to generate check-in code." }, { status: 403 });
       }
 
-      // Generate random 6-digit code
-      const generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+      // Generate cryptographically secure 6-digit code (CSPRNG)
+      const generatedCode = crypto.randomInt(100000, 1000000).toString();
       // Strictly 15-second rotation window (with 3-second transit tolerance)
       const expiresAt = new Date(Date.now() + 18 * 1000);
 
@@ -70,12 +75,32 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Please enter the 6-digit check-in code." }, { status: 400 });
       }
 
+      // Enforce per-student rate limit (max 10 attempts per 2 minutes per session)
+      const rateKey = `${user.id}:${sessionId}`;
+      const now = Date.now();
+      const rec = verifyRateMap.get(rateKey);
+      if (rec && now - rec.windowStart < 2 * 60 * 1000) {
+        if (rec.attempts >= 10) {
+          logSecurityEvent("CHECKIN_RATE_LIMITED", { userId: user.id, sessionId });
+          return NextResponse.json(
+            { error: "Too many incorrect check-in attempts. Please wait 2 minutes and try again." },
+            { status: 429 }
+          );
+        }
+        rec.attempts += 1;
+      } else {
+        verifyRateMap.set(rateKey, { attempts: 1, windowStart: now });
+      }
+
       const activeCode = (session.checkInCode || "").trim();
       if (!activeCode || activeCode !== code.trim()) {
         return NextResponse.json({
           error: "Incorrect or expired check-in code. Please scan the current code displayed on the screen.",
         }, { status: 400 });
       }
+
+      // Reset rate limit on valid code
+      verifyRateMap.delete(rateKey);
 
       if (session.codeExpiresAt && new Date() > new Date(session.codeExpiresAt)) {
         return NextResponse.json({ error: "This check-in code has expired. Please scan the current code on screen." }, { status: 400 });

@@ -12,15 +12,11 @@ async function main() {
   await prisma.$executeRawUnsafe(`
     DO $$
     BEGIN
+      DROP POLICY IF EXISTS "Public Upload Materials" ON storage.objects;
       IF NOT EXISTS (
         SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Public Access Materials'
       ) THEN
         CREATE POLICY "Public Access Materials" ON storage.objects FOR SELECT USING (bucket_id = 'materials');
-      END IF;
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Public Upload Materials'
-      ) THEN
-        CREATE POLICY "Public Upload Materials" ON storage.objects FOR ALL WITH CHECK (bucket_id = 'materials');
       END IF;
     END
     $$;
