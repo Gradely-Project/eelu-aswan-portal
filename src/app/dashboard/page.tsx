@@ -95,6 +95,9 @@ export default function DashboardPage() {
     }
     return [];
   });
+  const [recentSessions, setRecentSessions] = useState<
+    Array<{ id: string; title: string; date: string; time?: string | null; location?: string | null; track?: { name: string } }>
+  >([]);
 
   // Tracks are loaded once inside fetchDashboardData() via /api/tracks?summary=true (no duplicate mount fetch)
 
@@ -185,7 +188,9 @@ export default function DashboardPage() {
       // Populate sessions
       if (sessRes && sessRes.ok) {
         const sessData = await sessRes.json();
-        setActiveSessionsCount(sessData.sessions?.length || 0);
+        const sessList = sessData.sessions || [];
+        setActiveSessionsCount(sessList.length);
+        setRecentSessions(sessList.slice(0, 3));
       }
 
       // Populate tracks
@@ -363,155 +368,238 @@ export default function DashboardPage() {
   const isInstructor = user?.role === "INSTRUCTOR";
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#091827] text-[#182B43] dark:text-[#F3F6FA] flex flex-col font-sans transition-colors duration-200">
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
       <div className="flex flex-1 min-w-0">
         <Sidebar userRole={user?.role} />
 
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl mx-auto w-full min-w-0">
-          {/* Top Operational Alert / Mobile App Banner (Matching Reference 2) */}
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-xl sm:rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 shadow-sm min-w-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#269CF0]/20 text-[#269CF0] border border-[#269CF0]/30 flex items-center justify-center font-bold flex-shrink-0">
-                📱
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-black text-[#F5F7FB] truncate">
-                    EELU Aswan Branch Operational Portal
-                  </span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#E5A93C]/20 text-[#E5A93C] border border-[#E5A93C]/30 uppercase flex-shrink-0">
-                    Live System
-                  </span>
-                </div>
-                <p className="text-[11px] text-[#8FA4BD] font-medium mt-0.5 line-clamp-2 sm:line-clamp-none">
-                  Track governance, live classroom check-in, assignment grading, and academic audits.
-                </p>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 max-w-7xl mx-auto w-full min-w-0">
+          {/* 1. Aswan Nile Institutional Welcome Banner (Matches Reference) */}
+          <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#1B324B] bg-[#071A2E] shadow-md min-h-[150px] sm:min-h-[175px] flex items-center">
+            <img
+              src="/redesign/hero-aswan.webp"
+              alt="EELU Aswan Student Branch"
+              className="absolute inset-0 h-full w-full object-cover object-[75%_35%] opacity-55 select-none pointer-events-none"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-[#071A2E] via-[#071A2E]/88 to-[#071A2E]/25"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 px-6 sm:px-8 py-6 sm:py-7 max-w-2xl">
+              <p className="text-xs sm:text-sm font-medium text-[#CBD5E1] mb-1">
+                Welcome back, <span className="font-bold text-white">{user?.name}</span>
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+                EELU Aswan <span className="text-[#E6AC35]">Student Branch</span>
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6AC35]/40 bg-[#E6AC35]/15 px-3 py-1 text-[11px] font-bold text-[#E6AC35]">
+                  {user?.role === "ADMIN"
+                    ? "System Administrator"
+                    : user?.role === "CHAIR_PERSON"
+                    ? "Branch Chairperson"
+                    : user?.role === "VICE_CHAIR"
+                    ? "Vice Chairperson"
+                    : user?.assignedTrack?.name
+                    ? `${user.assignedTrack.name} • Track Lead`
+                    : "Track Instructor"}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200">
+                  Academic Season 2026 – 2027
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Academy Operations & Live Pulse Banner (Matching Reference 2) */}
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-md min-w-0">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 sm:mb-6">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[#E5A93C]">⚡</span>
-                  <h2 className="text-base sm:text-lg font-black text-[#F5F7FB]">
-                    Branch Overview
-                  </h2>
-                </div>
-                <p className="text-xs text-[#8FA4BD] font-medium mt-1">
-                  Live enrollment metrics, active academic sessions, and operational shortcuts.
-                </p>
+          {/* 2. 4 Crisp KPI Stat Cards Row (Matches Reference) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {/* Enrolled Students */}
+            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#071A2E]/8 dark:bg-[#087BCB]/15 border border-[#071A2E]/10 dark:border-[#087BCB]/25 flex items-center justify-center text-[#071A2E] dark:text-[#38BDF8] shrink-0">
+                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
+              <div className="min-w-0">
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-white block leading-none">
+                  {stats.approvedCount}
+                </span>
+                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
+                  Enrolled Students
+                </span>
+              </div>
+            </div>
+
+            {/* Pending Admissions */}
+            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#E6AC35]/15 border border-[#E6AC35]/30 flex items-center justify-center text-[#B88214] dark:text-[#E6AC35] shrink-0">
+                <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
+              <div className="min-w-0">
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-[#E6AC35] block leading-none">
+                  {stats.pendingCount}
+                </span>
+                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
+                  Pending Admissions
+                </span>
+              </div>
+            </div>
+
+            {/* Task Submissions */}
+            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#071A2E]/8 dark:bg-emerald-500/15 border border-[#071A2E]/10 dark:border-emerald-500/25 flex items-center justify-center text-[#071A2E] dark:text-emerald-400 shrink-0">
+                <FileCheck2 className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
+              <div className="min-w-0">
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-white block leading-none">
+                  {totalSubmissionsCount}
+                </span>
+                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
+                  Task Submissions
+                </span>
+              </div>
+            </div>
+
+            {/* Active Sessions */}
+            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#E6AC35]/15 border border-[#E6AC35]/30 flex items-center justify-center text-[#B88214] dark:text-[#E6AC35] shrink-0">
+                <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
+              <div className="min-w-0">
+                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-white block leading-none">
+                  {activeSessionsCount}
+                </span>
+                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
+                  Active Sessions
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. 2-Column Operational Workspace: Quick Actions + Upcoming Sessions (Matches Reference) */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            {/* Quick Actions (Left 7 cols) */}
+            <div className="xl:col-span-7 bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm">
+              <div className="flex items-center gap-3 mb-4">
+                <h2 className="text-base font-bold text-[#182B43] dark:text-white whitespace-nowrap">
+                  Quick Actions
+                </h2>
+                <span className="h-px flex-1 bg-[#DCE3EC] dark:bg-[#263D55]" />
               </div>
 
-              {/* Action Shortcuts (Focused & Clean) */}
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
-                <Link
-                  href="/attendance"
-                  className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2 rounded-xl bg-[#07172A] hover:bg-[#10243C] border border-[#1E3A5F] hover:border-[#10B981] text-[#10B981] font-black text-xs transition-all flex items-center gap-1.5 shadow-sm"
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <a
+                  href="#student-directory-section"
+                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#071A2E] hover:bg-[#102B46] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
                 >
-                  <Users className="w-3.5 h-3.5" />
-                  Take Attendance
+                  <Users className="w-6 h-6 text-white" strokeWidth={1.75} />
+                  <span className="text-xs font-bold leading-tight">View Students</span>
+                </a>
+
+                <Link
+                  href="/tasks"
+                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E6AC35] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                >
+                  <FileCheck2 className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
+                  <span className="text-xs font-bold leading-tight">Create Task</span>
+                </Link>
+
+                <Link
+                  href="/sessions"
+                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#071A2E] hover:bg-[#102B46] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                >
+                  <Calendar className="w-6 h-6 text-white" strokeWidth={1.75} />
+                  <span className="text-xs font-bold leading-tight">Manage Sessions</span>
                 </Link>
 
                 <button
                   type="button"
                   onClick={() => setShowBroadcastModal(true)}
-                  className="flex-1 sm:flex-none justify-center px-3.5 sm:px-4 py-2 rounded-xl bg-[#07172A] hover:bg-[#10243C] border border-[#1E3A5F] hover:border-[#48D5F5] text-[#48D5F5] font-black text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E6AC35] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5 cursor-pointer"
                 >
-                  <Megaphone className="w-3.5 h-3.5" />
-                  Broadcast Notice
+                  <Megaphone className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
+                  <span className="text-xs font-bold leading-tight">Send Announcement</span>
                 </button>
               </div>
             </div>
 
-            {/* 4 Primary Metric Cards (Matching Reference 2 exact numbers & icons) */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-              {/* Card 1: Enrolled Students */}
-              <div className="bg-[#10243C] border border-[#1E3A5F] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-[#269CF0]/10 border border-[#269CF0]/20 flex items-center justify-center text-[#269CF0] flex-shrink-0">
-                  <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+            {/* Upcoming Sessions (Right 5 cols) */}
+            <div className="xl:col-span-5 bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm flex flex-col">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#087BCB] dark:text-[#E6AC35]" />
+                  <h2 className="text-base font-bold text-[#182B43] dark:text-white">
+                    Upcoming Sessions
+                  </h2>
                 </div>
-                <div className="min-w-0">
-                  <span className="text-xl sm:text-2xl font-black text-[#F5F7FB] block leading-none">
-                    {stats.approvedCount}
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-[#8FA4BD] mt-1 block truncate">
-                    Enrolled Students
-                  </span>
-                </div>
+                <Link
+                  href="/sessions"
+                  className="text-xs font-bold text-[#087BCB] dark:text-[#E6AC35] hover:underline"
+                >
+                  View All →
+                </Link>
               </div>
 
-              {/* Card 2: Pending Admissions */}
-              <div className="bg-[#10243C] border border-[#1E3A5F] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-[#E5A93C]/10 border border-[#E5A93C]/20 flex items-center justify-center text-[#E5A93C] flex-shrink-0">
-                  <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
+              {recentSessions.length === 0 ? (
+                <div className="flex-1 flex items-center justify-center py-6 text-xs text-[#66758A] dark:text-[#A8B6C7]">
+                  No sessions scheduled yet.
                 </div>
-                <div className="min-w-0">
-                  <span className="text-xl sm:text-2xl font-black text-[#E5A93C] block leading-none">
-                    {stats.pendingCount}
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-[#8FA4BD] mt-1 block truncate">
-                    Pending Admissions
-                  </span>
+              ) : (
+                <div className="space-y-2.5 flex-1">
+                  {recentSessions.map((sess) => (
+                    <Link
+                      key={sess.id}
+                      href="/sessions"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE3EC] dark:border-[#263D55] bg-[#F4F6FA] dark:bg-[#091827]/70 hover:border-[#087BCB] dark:hover:border-[#E6AC35]/60 px-3.5 py-2.5 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-bold text-[#182B43] dark:text-white truncate">
+                          {sess.title}
+                        </p>
+                        <p className="text-[11px] text-[#66758A] dark:text-[#A8B6C7] mt-0.5 truncate">
+                          {new Date(sess.date).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                          {sess.time ? ` • ${sess.time}` : ""}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-lg bg-[#087BCB]/10 dark:bg-[#E6AC35]/15 px-2.5 py-1 text-[11px] font-bold text-[#087BCB] dark:text-[#E6AC35]">
+                        {sess.location || sess.track?.name || "Session"}
+                      </span>
+                    </Link>
+                  ))}
                 </div>
-              </div>
-
-              {/* Card 3: Task Submissions */}
-              <div className="bg-[#10243C] border border-[#1E3A5F] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
-                  <FileCheck2 className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xl sm:text-2xl font-black text-[#F5F7FB] block leading-none">
-                    {totalSubmissionsCount}
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-[#8FA4BD] mt-1 block truncate">
-                    Task Submissions
-                  </span>
-                </div>
-              </div>
-
-              {/* Card 4: Active Sessions */}
-              <div className="bg-[#10243C] border border-[#1E3A5F] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                <div className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 flex-shrink-0">
-                  <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xl sm:text-2xl font-black text-[#F5F7FB] block leading-none">
-                    {activeSessionsCount}
-                  </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-[#8FA4BD] mt-1 block truncate">
-                    Active Sessions
-                  </span>
-                </div>
-              </div>
+              )}
             </div>
           </div>
 
           {/* Feedback Notification */}
           {feedback && (
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
+            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" />
               <span>{feedback}</span>
             </div>
           )}
 
-          {/* Bootcamp Control Panel & Admissions (Matching Reference 2 Lower Section) */}
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-md min-w-0">
+          {/* 4. Admissions Management & Student Directory */}
+          <div
+            id="student-directory-section"
+            className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-6 shadow-sm min-w-0 scroll-mt-20"
+          >
             {/* Header with Export CTA */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
-                <span className="text-[10px] font-bold text-[#48D5F5] uppercase tracking-wider block mb-1">
-                  🛡️ Instructor Control Center
+                <span className="text-[11px] font-bold text-[#087BCB] dark:text-[#E6AC35] uppercase tracking-wider block mb-1">
+                  {isInstructor ? "Track Roster" : "Branch Operations"}
                 </span>
-                <h3 className="text-xl font-black text-[#F5F7FB]">
+                <h3 className="text-lg sm:text-xl font-extrabold text-[#182B43] dark:text-white">
                   Admissions Management & Student Directory
                 </h3>
-                <p className="text-xs text-[#8FA4BD] font-medium mt-0.5">
+                <p className="text-xs text-[#66758A] dark:text-[#A8B6C7] font-medium mt-0.5">
                   Manage admission applications, broadcast lecture check-in codes, and suspend accounts.
                 </p>
               </div>
