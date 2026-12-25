@@ -177,7 +177,7 @@ export default function LoginPage() {
           ? "'Cairo', 'Tajawal', 'Outfit', system-ui, sans-serif"
           : "'Outfit', 'Inter', system-ui, sans-serif",
       }}
-      className="min-h-screen w-full flex flex-col bg-[#F5F7FA] dark:bg-[#06172B] text-[#172B45] dark:text-white transition-colors duration-200 overflow-x-clip"
+      className="min-h-screen lg:h-screen lg:overflow-hidden w-full flex flex-col bg-[#F5F7FA] dark:bg-[#06172B] text-[#172B45] dark:text-white transition-colors duration-200 overflow-x-clip"
     >
       <style jsx global>{`
         @keyframes loginCursorBlink {
@@ -201,23 +201,28 @@ export default function LoginPage() {
       `}</style>
 
       {/* FULL-WIDTH INSTITUTIONAL TOP HEADER */}
-      <header className="sticky top-0 z-30 w-full h-16 sm:h-[72px] bg-white/95 dark:bg-[#06172B]/95 backdrop-blur-md border-b border-[#DCE4ED] dark:border-[#96B4D2]/15 transition-colors duration-200">
+      <header className="shrink-0 z-30 w-full h-16 bg-white/95 dark:bg-[#06172B]/95 backdrop-blur-md border-b border-[#DCE4ED] dark:border-[#96B4D2]/15 transition-colors duration-200">
         <div className="mx-auto flex h-full max-w-[1760px] items-center justify-between px-4 sm:px-8 gap-3">
-          {/* University Branding */}
-          <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <img
-              src="/logo_icon.png"
-              alt="EELU Aswan Student Branch"
-              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white p-1 object-contain shadow-sm border border-[#DCE4ED] dark:border-[#96B4D2]/25 transition-transform duration-200 group-hover:scale-105"
-            />
-            <div className="leading-tight">
-              <span className="block text-base sm:text-lg font-extrabold tracking-tight text-[#172B45] dark:text-white">
-                EELU
+          {/* Exact Homepage Brand Lockup (Fixed) */}
+          <Link
+            href="/"
+            dir="ltr"
+            className="flex items-center gap-3 sm:gap-3.5 group shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded-lg"
+          >
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm border border-[#E2D7C3] dark:border-transparent transition-transform duration-200 group-hover:scale-105">
+              <img
+                src="/logo_icon.png"
+                alt="EELU Aswan Student Branch Official Logo"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <span className="h-8 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
+            <div className="flex flex-col min-w-0 text-left">
+              <span className="text-[15px] sm:text-[19px] font-bold tracking-tight text-[#061526] dark:text-white leading-tight whitespace-nowrap">
+                EELU Aswan
               </span>
-              <span className="block text-[10px] sm:text-xs font-medium text-[#64748B] dark:text-[#A8B8CA]">
-                {isAr
-                  ? "فرع أسوان – البوابة الرئيسية للفرع الطلابي"
-                  : "Aswan Branch – Official Student Portal"}
+              <span className="text-[11px] sm:text-[13px] font-medium text-[#475569] dark:text-[#D5DFEB] leading-tight whitespace-nowrap">
+                Student Branch
               </span>
             </div>
           </Link>
@@ -265,16 +270,16 @@ export default function LoginPage() {
         </div>
       </header>
 
-      {/* MAIN SPLIT-SCREEN BODY */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 w-full">
-        {/* LOGIN CARD SECTION (48% on Desktop -> 5/12 or 6/12; Right in AR, Left in EN; First on Mobile after compact image) */}
-        <section className="lg:col-span-5 xl:col-span-5 flex flex-col justify-center items-center px-4 sm:px-8 lg:px-10 py-8 sm:py-12 bg-[#F5F7FA] dark:bg-[#06172B] order-2 lg:order-1">
-          <div className="w-full max-w-[460px] rounded-[24px] border border-[#DCE4ED] dark:border-[#96B4D2]/22 bg-white dark:bg-[#0B2038] p-6 sm:p-9 shadow-xl shadow-slate-900/5 dark:shadow-2xl dark:shadow-black/30 transition-colors duration-200">
+      {/* MAIN SPLIT-SCREEN BODY (Fits 100vh on Desktop with zero scroll) */}
+      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 w-full">
+        {/* LOGIN CARD SECTION */}
+        <section className="lg:col-span-5 xl:col-span-5 flex flex-col justify-center items-center px-4 sm:px-8 py-5 sm:py-6 bg-[#F5F7FA] dark:bg-[#06172B] order-2 lg:order-1">
+          <div className="w-full max-w-[440px] rounded-[22px] border border-[#DCE4ED] dark:border-[#96B4D2]/22 bg-white dark:bg-[#0B2038] p-5 sm:p-7 shadow-xl shadow-slate-900/5 dark:shadow-2xl dark:shadow-black/30 transition-colors duration-200">
             {/* Academic Cap Gold Ornament */}
-            <div className="flex items-center justify-center gap-3 mb-5">
+            <div className="flex items-center justify-center gap-3 mb-3.5">
               <span className="h-px w-16 sm:w-20 bg-gradient-to-r from-transparent to-[#B88732]/60 dark:to-[#E8AE45]/70" />
               <GraduationCap
-                className="w-8 h-8 text-[#B88732] dark:text-[#E8AE45] shrink-0"
+                className="w-7 h-7 text-[#B88732] dark:text-[#E8AE45] shrink-0"
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
@@ -282,11 +287,11 @@ export default function LoginPage() {
             </div>
 
             {/* Heading & Welcoming Subtitle */}
-            <div className="text-center mb-7">
-              <h1 className="text-2xl sm:text-[32px] font-extrabold tracking-tight text-[#172B45] dark:text-white mb-2">
+            <div className="text-center mb-5">
+              <h1 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#172B45] dark:text-white mb-1.5">
                 {isAr ? "تسجيل الدخول" : "Sign In"}
               </h1>
-              <p className="text-sm sm:text-[15px] text-[#64748B] dark:text-[#A8B8CA] font-medium">
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#A8B8CA] font-medium">
                 {isAr ? (
                   <>
                     مرحبًا{" "}
@@ -445,7 +450,7 @@ export default function LoginPage() {
             </form>
 
             {/* Divider with "أو" / "OR" */}
-            <div className="my-5 flex items-center gap-3">
+            <div className="my-4 flex items-center gap-3">
               <span className="h-px flex-1 bg-[#DCE4ED] dark:bg-[#96B4D2]/20" />
               <span className="text-xs font-semibold text-[#64748B] dark:text-[#A8B8CA]">
                 {isAr ? "أو" : "OR"}
@@ -456,16 +461,34 @@ export default function LoginPage() {
             {/* Secondary Create Account Button (Gold Outline) */}
             <Link
               href="/register"
-              className="w-full h-12 rounded-full border border-[#B88732] dark:border-[#E8AE45] bg-transparent hover:bg-[#E8AE45]/10 active:scale-[0.99] text-[#172B45] dark:text-white text-sm sm:text-[15px] font-bold flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8AE45]"
+              className="w-full h-11 sm:h-12 rounded-full border border-[#B88732] dark:border-[#E8AE45] bg-transparent hover:bg-[#E8AE45]/10 active:scale-[0.99] text-[#172B45] dark:text-white text-sm sm:text-[15px] font-bold flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8AE45]"
             >
               <UserPlus className="w-4 h-4 text-[#B88732] dark:text-[#E8AE45]" />
               <span>{isAr ? "إنشاء حساب جديد" : "Create New Account"}</span>
             </Link>
           </div>
+
+          {/* Elevated Developer Credit Directly Under Login Card */}
+          <div className="mt-4 flex items-center justify-center gap-2 text-xs text-[#64748B] dark:text-[#A8B8CA]">
+            <span>Developed by</span>
+            <a
+              href="https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Abdelrahman Mahmoud on LinkedIn"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#0A66C2]/50 bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 px-3 py-1 text-xs font-bold text-[#0A66C2] dark:text-white hover:border-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8AE45]"
+            >
+              <svg className="h-3.5 w-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+              </svg>
+              <span>Abdelrahman Mahmoud</span>
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+            </a>
+          </div>
         </section>
 
-        {/* STUDENT VISUAL & QURANIC VERSE SECTION (52%+ on Desktop -> 7/12; Left in AR, Right in EN; Compact Hero on Mobile) */}
-        <aside className="dark-preserve lg:col-span-7 xl:col-span-7 relative min-h-[270px] sm:min-h-[340px] lg:min-h-full w-full overflow-hidden flex flex-col justify-end order-1 lg:order-2 bg-[#06172B]">
+        {/* STUDENT VISUAL & QURANIC VERSE SECTION */}
+        <aside className="dark-preserve lg:col-span-7 xl:col-span-7 relative min-h-[250px] sm:min-h-[300px] lg:min-h-0 lg:h-full w-full overflow-hidden flex flex-col justify-end order-1 lg:order-2 bg-[#06172B]">
           {/* Branded Bright Aswan Student Photography */}
           <img
             src="/redesign/login-aswan-v2.jpg"
@@ -480,7 +503,7 @@ export default function LoginPage() {
           />
 
           {/* Quranic Verse Block */}
-          <div className="relative z-10 px-6 sm:px-12 pb-7 sm:pb-12 pt-16 text-center max-w-3xl mx-auto w-full">
+          <div className="relative z-10 px-6 sm:px-12 pb-6 sm:pb-10 pt-12 text-center max-w-3xl mx-auto w-full">
             {/* Smooth Typewriter Quranic Ayah with Blinking Gold Cursor */}
             <blockquote
               aria-label={VERSE_TEXT[lang]}
@@ -496,7 +519,7 @@ export default function LoginPage() {
 
             {/* Golden Divider with Open Book Icon */}
             <div
-              className={`mt-4 flex items-center justify-center gap-3 transition-opacity duration-500 ${
+              className={`mt-3.5 flex items-center justify-center gap-3 transition-opacity duration-500 ${
                 isTypingDone ? "opacity-100" : "opacity-0"
               }`}
             >
@@ -507,11 +530,11 @@ export default function LoginPage() {
 
             {/* Surah Reference Pill */}
             <div
-              className={`mt-3 flex justify-center transition-opacity duration-500 ${
+              className={`mt-2.5 flex justify-center transition-opacity duration-500 ${
                 isTypingDone ? "opacity-100" : "opacity-0"
               }`}
             >
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#E8AE45]/50 bg-[#06172B]/80 backdrop-blur-sm px-4 py-1.5 text-xs sm:text-sm font-semibold text-[#E8AE45]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E8AE45]/50 bg-[#06172B]/80 backdrop-blur-sm px-4 py-1 text-xs sm:text-sm font-semibold text-[#E8AE45]">
                 {isAr
                   ? "سورة النجم، الآية 39"
                   : "Surah An-Najm, Ayah 39"}
@@ -520,26 +543,6 @@ export default function LoginPage() {
           </div>
         </aside>
       </main>
-
-      {/* MINIMAL FOOTER WITH DEVELOPER CREDIT */}
-      <footer className="w-full border-t border-[#DCE4ED] dark:border-[#96B4D2]/15 bg-white dark:bg-[#051223] py-4 px-4 sm:px-8 transition-colors duration-200">
-        <div className="mx-auto max-w-[1760px] flex items-center justify-center gap-2 text-xs sm:text-sm text-[#64748B] dark:text-[#A8B8CA]">
-          <span>Developed by</span>
-          <a
-            href="https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Abdelrahman Mahmoud on LinkedIn"
-            className="group inline-flex items-center gap-1.5 rounded-full border border-[#0A66C2]/50 bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 px-3 py-1 text-xs sm:text-sm font-bold text-[#0A66C2] dark:text-white hover:border-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8AE45]"
-          >
-            <svg className="h-3.5 w-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-            </svg>
-            <span>Abdelrahman Mahmoud</span>
-            <ArrowUpRight className="h-3.5 w-3.5 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-          </a>
-        </div>
-      </footer>
     </div>
   );
 }
