@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,10 +14,18 @@ import {
   Sun,
 } from "lucide-react";
 
-const VERSE_WORDS = {
-  ar: ["وَأَنْ", "لَيْسَ", "لِلْإِنْسَانِ", "إِلَّا", "مَا", "سَعَىٰ"],
-  en: ["Each", "person", "will", "have", "only", "what", "they", "strive", "for."],
+const VERSE_TEXT = {
+  ar: "وَأَنْ لَيْسَ لِلْإِنْسَانِ إِلَّا مَا سَعَىٰ",
+  en: "Each person will have only what they strive for.",
 };
+
+function splitGraphemes(text: string, locale: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const segmenter = new Intl.Segmenter(locale, { granularity: "grapheme" });
+    return Array.from(segmenter.segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,9 +36,15 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [lang, setLang] = useState<"ar" | "en">("ar");
   const [isDark, setIsDark] = useState(true);
+  const [typedCount, setTypedCount] = useState(0);
 
   const isAr = lang === "ar";
-  const words = VERSE_WORDS[lang];
+  const graphemes = useMemo(
+    () => splitGraphemes(VERSE_TEXT[lang], isAr ? "ar" : "en"),
+    [lang, isAr]
+  );
+  const displayedVerse = graphemes.slice(0, typedCount).join("");
+  const isTypingDone = typedCount >= graphemes.length;
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -53,6 +67,32 @@ export default function LoginPage() {
       }
     }
   }, []);
+
+  // Smooth grapheme-by-grapheme typewriter animation (respects prefers-reduced-motion)
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      setTypedCount(graphemes.length);
+      return;
+    }
+
+    setTypedCount(0);
+    let current = 0;
+    const speedMs = isAr ? 65 : 42;
+
+    const timer = window.setInterval(() => {
+      current += 1;
+      setTypedCount(current);
+      if (current >= graphemes.length) {
+        window.clearInterval(timer);
+      }
+    }, speedMs);
+
+    return () => window.clearInterval(timer);
+  }, [graphemes, isAr]);
 
   const toggleTheme = () => {
     if (isDark) {
@@ -131,45 +171,23 @@ export default function LoginPage() {
       className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-[#061526] text-[#0F172A] dark:text-[#F5F7FA] transition-colors duration-200"
     >
       <style jsx global>{`
-        @keyframes loginWordReveal {
-          0% {
-            opacity: 0;
-            transform: translateY(16px) scale(0.96);
-            filter: blur(6px);
-          }
-          100% {
+        @keyframes loginCursorBlink {
+          0%, 49% {
             opacity: 1;
-            transform: translateY(0) scale(1);
-            filter: blur(0);
+          }
+          50%, 100% {
+            opacity: 0;
           }
         }
-        @keyframes loginFadeUp {
-          0% {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .login-word-reveal {
+        .login-caret {
           display: inline-block;
-          opacity: 0;
-          animation: loginWordReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-        .login-fade-up {
-          opacity: 0;
-          animation: loginFadeUp 0.6s ease-out forwards;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .login-word-reveal,
-          .login-fade-up {
-            opacity: 1;
-            animation: none;
-            transform: none;
-            filter: none;
-          }
+          width: 3px;
+          height: 0.9em;
+          vertical-align: -0.1em;
+          margin-inline-start: 6px;
+          border-radius: 2px;
+          background-color: #ffbb35;
+          animation: loginCursorBlink 0.9s step-end infinite;
         }
       `}</style>
 
@@ -179,7 +197,7 @@ export default function LoginPage() {
         <header className="flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3 group">
             <img
-              src="/redesign/logo.png"
+              src="/logo_icon.png"
               alt="EELU Aswan Student Branch"
               className="h-10 w-10 rounded-xl bg-white p-1 object-contain shadow-sm border border-slate-200/80 dark:border-slate-700/60 transition-transform duration-200 group-hover:scale-105"
             />
@@ -349,86 +367,51 @@ export default function LoginPage() {
         </footer>
       </div>
 
-      {/* EDITORIAL VISUAL & ANIMATED QURANIC VERSE HALF */}
+      {/* EDITORIAL VISUAL & TYPEWRITER QURANIC VERSE HALF */}
       <aside className="dark-preserve relative min-h-[340px] lg:min-h-screen w-full overflow-hidden flex flex-col justify-end order-1 lg:order-2 bg-[#061526]">
-        {/* Branded Aswan Background Image */}
+        {/* Dedicated Editorial Aswan Study Photo */}
         <img
-          src="/redesign/hero-aswan.webp"
-          alt="EELU Aswan Student Branch"
-          className="absolute inset-0 h-full w-full object-cover object-[72%_center] select-none pointer-events-none"
+          src="/redesign/login-aswan.jpg"
+          alt="EELU Aswan Student"
+          className="absolute inset-0 h-full w-full object-cover object-center select-none pointer-events-none"
         />
 
         {/* Deep Editorial Navy Gradient Overlay */}
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#05101F] via-[#061526]/70 to-[#061526]/25"
+          className="absolute inset-0 bg-gradient-to-t from-[#05101F] via-[#061526]/55 to-transparent"
           aria-hidden="true"
         />
 
-        {/* Subtle Geometric Lattice Pattern at Bottom */}
-        <div
-          className="absolute inset-x-0 bottom-0 h-[55%] opacity-20 pointer-events-none"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, rgba(255, 187, 53, 0.45) 1px, transparent 0)",
-            backgroundSize: "24px 24px",
-            maskImage: "linear-gradient(to top, black, transparent)",
-            WebkitMaskImage: "linear-gradient(to top, black, transparent)",
-          }}
-          aria-hidden="true"
-        />
-
-        {/* Animated Quranic Verse & Tagline */}
-        <div
-          key={lang}
-          className="relative z-10 px-8 sm:px-12 lg:px-14 pb-10 sm:pb-14 lg:pb-16 max-w-2xl"
-        >
+        {/* Typewriter Quranic Verse (Clean & Minimal) */}
+        <div className="relative z-10 px-8 sm:px-12 lg:px-14 pb-10 sm:pb-14 lg:pb-16 max-w-2xl">
           {/* Short Golden Accent Bar */}
           <div
-            className="w-12 h-1 rounded-full bg-[#FFBB35] mb-6 login-fade-up"
-            style={{ animationDelay: "80ms" }}
+            className="w-12 h-1 rounded-full bg-[#FFBB35] mb-6"
             aria-hidden="true"
           />
 
-          {/* Word-by-Word Animated Ayah */}
+          {/* Smooth Grapheme-by-Grapheme Typewriter Ayah with Blinking Cursor */}
           <blockquote
-            className={`font-extrabold text-white tracking-tight ${
+            aria-label={VERSE_TEXT[lang]}
+            className={`font-extrabold text-white tracking-tight min-h-[1.5em] ${
               isAr
                 ? "text-3xl sm:text-4xl lg:text-[46px] leading-[1.45]"
                 : "text-3xl sm:text-4xl lg:text-[44px] leading-[1.2]"
             }`}
           >
-            {words.map((word, idx) => (
-              <span
-                key={`${lang}-${idx}`}
-                className="login-word-reveal"
-                style={{
-                  animationDelay: `${180 + idx * 280}ms`,
-                  marginInlineEnd: "0.28em",
-                }}
-              >
-                {word}
-              </span>
-            ))}
+            <span>{displayedVerse}</span>
+            <span className="login-caret" aria-hidden="true" />
           </blockquote>
 
           {/* Surah Reference */}
           <p
-            className="mt-4 text-sm sm:text-[15px] font-semibold text-[#FFBB35] login-fade-up"
-            style={{ animationDelay: `${260 + words.length * 280}ms` }}
+            className={`mt-4 text-sm sm:text-[15px] font-semibold text-[#FFBB35] transition-opacity duration-500 ${
+              isTypingDone ? "opacity-100" : "opacity-0"
+            }`}
           >
             {isAr
               ? "سورة النجم، الآية 39"
               : "The meaning of the Quran, An-Najm 39"}
-          </p>
-
-          {/* Branch Tagline */}
-          <p
-            className="mt-5 text-sm sm:text-base text-slate-200/90 font-medium leading-relaxed login-fade-up"
-            style={{ animationDelay: `${420 + words.length * 280}ms` }}
-          >
-            {isAr
-              ? "تعلّم، ابنِ، ونافس مع فرع الجامعة المصرية للتعلم الإلكتروني بأسوان."
-              : "Learn, build, and compete with EELU Aswan Student Branch."}
           </p>
         </div>
       </aside>

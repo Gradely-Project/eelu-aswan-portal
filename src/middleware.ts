@@ -131,11 +131,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // If already authenticated and visiting /login, redirect to /dashboard
-  if (sessionToken && pathname === "/login") {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
-
+  // Allow visiting /login even if a previous session cookie exists so users can sign in or switch accounts cleanly
   return NextResponse.next();
 }
 
