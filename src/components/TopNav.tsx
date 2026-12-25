@@ -275,105 +275,114 @@ export default function TopNav({
 
   return (
     <>
-      <header className="portal-header h-16 bg-[#07172A]/95 backdrop-blur-md border-b border-[#1E3A5F] px-3 sm:px-6 flex items-center justify-between sticky top-0 z-40 no-print select-none">
-        {/* Left: Mobile Drawer Button + Brand */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+      <header className="portal-header h-16 bg-[#071526] border-b border-[#162B45] px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-40 no-print select-none">
+        {/* Left: Mobile Drawer Button + Official Brand */}
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {/* Mobile Hamburger Drawer Toggle */}
           <button
             onClick={toggleMobileSidebar}
-            className="lg:hidden p-2 rounded-xl bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white transition-colors cursor-pointer"
+            className="lg:hidden p-2 rounded-lg bg-[#0C1F38] border border-[#1D3554] text-[#9EB0C4] hover:text-white transition-colors cursor-pointer shrink-0"
             aria-label="Toggle navigation menu"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3 group">
+          <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
             <div
-              className="relative w-9 sm:w-10 h-9 sm:h-10 rounded-xl overflow-hidden bg-white p-1 shadow-sm border border-white/20 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform"
-              style={{ width: "38px", height: "38px", minWidth: "38px", minHeight: "38px" }}
+              className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-1 shadow-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform"
+              style={{ width: "36px", height: "36px", minWidth: "36px", minHeight: "36px" }}
             >
               <Image
                 src="/logo_icon.png"
                 alt="EELU Branch Logo"
-                width={38}
-                height={38}
+                width={36}
+                height={36}
                 className="w-full h-full object-contain"
                 priority
               />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-black text-xs sm:text-sm text-[#F5F7FB] tracking-tight group-hover:text-[#269CF0] transition-colors leading-none truncate">
-                <span className="sm:hidden">EELU Aswan</span>
-                <span className="hidden sm:inline">EELU Aswan Student Branch</span>
+              <span className="font-bold text-sm text-white tracking-tight leading-tight truncate">
+                EELU Aswan
               </span>
-              <span className="text-[9px] sm:text-[10px] font-bold text-[#48D5F5] tracking-wider uppercase mt-1 truncate">
-                Branch Portal
+              <span className="text-[10px] font-medium text-[#D6A64A] tracking-wide leading-tight truncate">
+                Student Branch
               </span>
             </div>
           </Link>
         </div>
 
-        {/* Actions & Profile */}
-        <div className="flex items-center gap-1.5 sm:gap-3 ml-auto">
-          {/* Track Selector Pill: Strictly Role Scoped! */}
+        {/* Right: Scoped Track Filter + Clean Theme Toggle + Notifications + Profile */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Track Selector Pill: Strictly Role Scoped */}
           {isInstructor ? (
-            <div className="hidden sm:flex bg-[#0D1D32] border border-[#269CF0]/50 text-[#48D5F5] font-black text-xs py-1.5 sm:py-2 px-3 sm:px-4 rounded-full shadow-sm uppercase items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="truncate max-w-[150px]">● {user.assignedTrack?.name || "ASSIGNED TRACK"}</span>
+            <div className="hidden md:flex bg-[#0C1F38] border border-[#1D3554] text-[#E2E8F0] font-semibold text-xs py-1.5 px-3 rounded-lg items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span className="truncate max-w-[150px]">{user.assignedTrack?.name || "Assigned Track"}</span>
             </div>
           ) : isStudent ? (
             user.enrollments && user.enrollments.length > 1 && onTrackChange ? (
-              <div className="relative hidden sm:block">
+              <div className="relative hidden md:block">
                 <select
                   value={selectedTrackId || "ALL"}
                   onChange={(e) => onTrackChange(e.target.value)}
-                  className="appearance-none bg-[#0D1D32] border border-[#269CF0]/60 hover:border-[#269CF0] text-[#48D5F5] font-black text-xs py-1.5 sm:py-2 pl-4 sm:pl-6 pr-7 sm:pr-8 rounded-full shadow-sm focus:outline-none cursor-pointer uppercase transition-colors"
+                  className="appearance-none bg-[#0C1F38] border border-[#1D3554] hover:border-[#D6A64A] text-white font-semibold text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
                 >
-                  <option value="ALL">● ALL MY TRACKS</option>
+                  <option value="ALL">All My Tracks</option>
                   {user.enrollments.map((en) => (
                     <option key={en.track.id} value={en.track.id}>
-                      ● {en.track.name.toUpperCase()}
+                      {en.track.name}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#48D5F5] absolute right-2.5 top-2.5 pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#9EB0C4] absolute right-2 top-2 pointer-events-none" />
               </div>
             ) : (
-              <div className="hidden md:flex bg-[#0D1D32] border border-[#1E3A5F] text-[#48D5F5] font-black text-xs py-1.5 px-3 rounded-full shadow-sm uppercase items-center gap-2">
+              <div className="hidden md:flex bg-[#0C1F38] border border-[#1D3554] text-[#E2E8F0] font-semibold text-xs py-1.5 px-3 rounded-lg items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span className="truncate max-w-[150px]">
-                  ● {user.enrollments && user.enrollments.length > 0
+                  {user.enrollments && user.enrollments.length > 0
                     ? user.enrollments[0].track.name
-                    : "ENROLLED STUDENT"}
+                    : "Enrolled Student"}
                 </span>
               </div>
             )
           ) : isExec && tracks.length > 0 && onTrackChange ? (
-            <div className="relative hidden sm:block">
+            <div className="relative hidden md:block">
               <select
                 value={selectedTrackId || ""}
                 onChange={(e) => onTrackChange(e.target.value)}
-                className="appearance-none bg-[#0D1D32] border border-[#1E3A5F] hover:border-[#269CF0] text-[#48D5F5] font-black text-xs py-1.5 sm:py-2 pl-4 sm:pl-6 pr-7 sm:pr-8 rounded-full shadow-sm focus:outline-none cursor-pointer uppercase transition-colors"
+                className="appearance-none bg-[#0C1F38] border border-[#1D3554] hover:border-[#D6A64A] text-white font-semibold text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
               >
-                <option value="ALL">● ALL TRACKS</option>
+                <option value="ALL">All Tracks</option>
                 {tracks.map((t) => (
                   <option key={t.id} value={t.id}>
-                    ● {t.name.toUpperCase()}
+                    {t.name}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#48D5F5] absolute right-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#9EB0C4] absolute right-2 top-2 pointer-events-none" />
             </div>
           ) : null}
 
-          {/* AswaN Signature Brand & Working Theme Toggle Pill */}
-          <AswanBrand isDark={isDark} onToggleTheme={toggleTheme} />
+          <span className="hidden sm:block h-5 w-px bg-[#1D3554]" aria-hidden="true" />
+
+          {/* Clean Institutional Theme Toggle (Matches Reference) */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            className="h-9 w-9 rounded-lg bg-[#0C1F38] border border-[#1D3554] hover:border-[#D6A64A] text-[#D6A64A] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
 
           {/* Notifications Bell with Popover */}
           <div className="relative">
             <button
               onClick={() => setNotifOpen(!notifOpen)}
-              className="p-2 rounded-xl bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-[#F5F7FB] hover:border-[#269CF0] transition-colors relative cursor-pointer h-9 w-9 flex items-center justify-center flex-shrink-0"
+              className="p-2 rounded-lg bg-[#0C1F38] border border-[#1D3554] text-[#9EB0C4] hover:text-white hover:border-[#D6A64A] transition-colors relative cursor-pointer h-9 w-9 flex items-center justify-center shrink-0"
               title="View live announcements & broadcasts"
             >
               <Bell className="w-4 h-4" />

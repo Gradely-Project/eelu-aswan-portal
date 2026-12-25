@@ -386,7 +386,7 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
       <div className="flex flex-1">

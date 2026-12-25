@@ -562,7 +562,7 @@ export default function SessionsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
       <div className="flex flex-1">
@@ -577,7 +577,7 @@ export default function SessionsPage() {
               </span>
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#F5F7FB] flex items-center gap-2.5">
                 <Calendar className="w-7 h-7 text-[#269CF0]" />
-                Session Hubs & Educational Materials
+                Sessions & Learning Materials
               </h1>
               <p className="text-xs text-[#8FA4BD] font-medium mt-0.5">
                 Lecture agendas, Google Drive material bundles, recordings, and live classroom check-in.

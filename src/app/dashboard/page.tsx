@@ -382,7 +382,7 @@ export default function DashboardPage() {
 
   if (user.role === "STUDENT") {
     return (
-      <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+      <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
         <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
         <div className="flex flex-1">
           <Sidebar userRole="STUDENT" />
@@ -404,43 +404,38 @@ export default function DashboardPage() {
         <Sidebar userRole={user?.role} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl mx-auto w-full min-w-0">
-          {/* 1. Calm Institutional Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFDBD2] dark:border-[#1D3554]">
-            <div>
-              <p className="text-xs font-semibold text-[#B8872B] dark:text-[#D6A64A] tracking-wide mb-1">
-                {user?.role === "ADMIN"
-                  ? "System Administration"
-                  : user?.role === "CHAIR_PERSON"
-                  ? "Branch Chairperson"
-                  : user?.role === "VICE_CHAIR"
-                  ? "Vice Chairperson"
-                  : user?.assignedTrack?.name
-                  ? `${user.assignedTrack.name} — Track Management`
-                  : "Academic Operations"}
+          {/* 1. Panoramic Aswan Nile Welcome Banner (Matches Approved Reference) */}
+          <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#162B45] bg-[#071526] shadow-md min-h-[155px] sm:min-h-[180px] flex items-center">
+            <img
+              src="/redesign/dashboard-nile-banner.jpg"
+              alt="Aswan Nile and Felucca"
+              className="absolute inset-0 h-full w-full object-cover object-center select-none pointer-events-none"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-[#071526] via-[#071526]/75 to-transparent"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 px-6 sm:px-9 py-6 max-w-xl">
+              <p className="text-xs sm:text-sm font-medium text-[#E2E8F0] mb-0.5">
+                Welcome to
               </p>
-              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white leading-tight">
-                Branch Overview
+              <h1 className="text-2xl sm:text-[32px] font-extrabold tracking-tight text-white leading-tight">
+                EELU Aswan <span className="text-[#E6AC35]">Student Branch</span>
               </h1>
-              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#9EB0C4] mt-1">
-                Welcome back, <span className="font-semibold text-[#071526] dark:text-white">{user?.name}</span> — EELU Aswan Student Branch
-              </p>
-            </div>
-            <div className="flex items-center gap-2.5 shrink-0">
-              <Link
-                href="/attendance"
-                className="inline-flex items-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-white dark:bg-[#0C1F38] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] px-3.5 py-2 text-xs font-semibold text-[#071526] dark:text-white transition-colors"
-              >
-                <Users className="w-4 h-4 text-[#0B6BC1] dark:text-[#2EA8FF]" />
-                <span>Take Attendance</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setShowBroadcastModal(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#D6A64A] hover:bg-[#C5953A] px-3.5 py-2 text-xs font-bold text-[#071526] transition-colors cursor-pointer"
-              >
-                <Megaphone className="w-4 h-4" />
-                <span>New Announcement</span>
-              </button>
+              <div className="mt-2.5 flex items-center gap-2.5">
+                <span className="h-4 w-1 rounded-full bg-[#E6AC35]" aria-hidden="true" />
+                <span className="text-xs sm:text-sm font-semibold text-[#E2E8F0]">
+                  {user?.role === "ADMIN"
+                    ? "System Administration"
+                    : user?.role === "CHAIR_PERSON"
+                    ? "Branch Chairperson"
+                    : user?.role === "VICE_CHAIR"
+                    ? "Vice Chairperson"
+                    : user?.assignedTrack?.name
+                    ? `${user.assignedTrack.name} — Track Management`
+                    : "Academic Operations"}
+                </span>
+              </div>
             </div>
           </div>
 

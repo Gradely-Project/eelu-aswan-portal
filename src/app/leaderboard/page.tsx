@@ -288,7 +288,7 @@ export default function WeightedLeaderboardPage() {
   const top3 = leaderboard[2];
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
       <div className="flex flex-1">
@@ -299,7 +299,7 @@ export default function WeightedLeaderboardPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider block mb-1">
-                HALL OF FAME & ACADEMIC RANKINGS
+                Student Rankings
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7FB] flex items-center gap-2">
                 <Trophy className="w-7 h-7 text-[#E5A93C]" />

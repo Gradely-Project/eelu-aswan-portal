@@ -396,7 +396,7 @@ export default function HallsPage() {
   const canBook = ["INSTRUCTOR", "ADMIN", "CHAIR_PERSON"].includes(user?.role);
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
       <TopNav />
 
       <div className="flex flex-1">
