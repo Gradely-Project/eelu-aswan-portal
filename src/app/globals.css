@@ -3,19 +3,20 @@
 @tailwind utilities;
 
 :root {
-  --background: #091827;
-  --foreground: #f3f6fa;
-  --surface-elevated: #10243a;
-  --surface-card: #10243a;
-  --surface-hover: #152d46;
-  --primary-navy: #071a2e;
-  --secondary-navy: #102b46;
-  --primary-blue: #087bcb;
-  --cyan-accent: #38bdf8;
-  --gold-accent: #e6ac35;
-  --gold-secondary: #d6a64a;
-  --border-subtle: #263d55;
-  --text-muted: #a8b6c7;
+  --background: #071526;
+  --foreground: #f5f7fa;
+  --surface-elevated: #0c1f38;
+  --surface-card: #0c1f38;
+  --surface-hover: #122b4b;
+  --primary-navy: #071526;
+  --secondary-navy: #0c1f38;
+  --deep-surface: #122b4b;
+  --primary-blue: #2ea8ff;
+  --cyan-accent: #2ea8ff;
+  --gold-accent: #d6a64a;
+  --gold-secondary: #c5953a;
+  --border-subtle: #1d3554;
+  --text-muted: #9eb0c4;
 }
 
 html, body {
@@ -56,42 +57,42 @@ body {
   box-shadow: 0 4px 14px -2px rgba(230, 172, 53, 0.22);
 }
 
-/* Light Mode Global Stylesheet - Institutional Academic Palette */
+/* Light Mode Global Stylesheet - Warm Institutional Off-White & Navy Palette */
 html.light-mode {
-  --background: #F4F6FA;
-  --foreground: #182B43;
+  --background: #F7F6F2;
+  --foreground: #071526;
   --surface-elevated: #FFFFFF;
   --surface-card: #FFFFFF;
-  --surface-hover: #EEF2F7;
-  --primary-blue: #087BCB;
-  --cyan-accent: #0284C7;
-  --gold-accent: #E6AC35;
-  --border-subtle: #DCE3EC;
-  --text-muted: #66758A;
-  background-color: #F4F6FA !important;
-  color: #182B43 !important;
+  --surface-hover: #EFECE5;
+  --primary-blue: #0B6BC1;
+  --cyan-accent: #2EA8FF;
+  --gold-accent: #B8872B;
+  --border-subtle: #DFDBD2;
+  --text-muted: #5C6B7D;
+  background-color: #F7F6F2 !important;
+  color: #071526 !important;
 }
 
 html.light-mode body {
-  background-color: #F4F6FA !important;
-  color: #182B43 !important;
+  background-color: #F7F6F2 !important;
+  color: #071526 !important;
 }
 
-/* 1. Portal Shell: TopNav (.portal-header) & Sidebar (aside) ALWAYS stay signature Primary Navy #071A2E in BOTH modes */
+/* 1. Portal Shell: TopNav (.portal-header) & Sidebar (aside) ALWAYS stay signature Primary Navy #071526 in BOTH modes */
 html.light-mode .portal-header {
-  background-color: #071A2E !important;
-  border-color: #1B324B !important;
-  color: #F3F6FA !important;
+  background-color: #071526 !important;
+  border-color: #162B45 !important;
+  color: #F5F7FA !important;
 }
 
 html.light-mode .portal-header * {
-  border-color: #1B324B;
+  border-color: #162B45;
 }
 
 html.light-mode aside {
-  background-color: #071A2E !important;
-  border-color: #1B324B !important;
-  color: #F3F6FA !important;
+  background-color: #071526 !important;
+  border-color: #162B45 !important;
+  color: #F5F7FA !important;
 }
 
 html.light-mode aside .bg-\[\#07172A\] {

@@ -332,12 +332,12 @@ export default function Sidebar({
             })}
         </nav>
 
-        {/* Bottom Professional Identity & Supervision Card */}
-        <div className="pt-3 mt-3 border-t border-[#1B324B]">
-          <div className="bg-[#0D2137] p-3.5 rounded-xl border border-[#1E3A5F]/80 transition-colors relative">
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-[#E6AC35]/15 border border-[#E6AC35]/40 text-[#E6AC35] flex items-center justify-center text-xs font-extrabold shrink-0">
+        {/* Bottom Professional User Identity Panel (Full Name Never Truncated) */}
+        <div className="pt-3 mt-3 border-t border-[#162B45]">
+          <div className="bg-[#0C1F38] p-3.5 rounded-xl border border-[#1D3554] transition-colors relative">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#D6A64A]/15 border border-[#D6A64A]/35 text-[#D6A64A] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                   {supervisor.name
                     .split(" ")
                     .map((n) => n[0])
@@ -346,32 +346,32 @@ export default function Sidebar({
                     .toUpperCase()}
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wide truncate">
+                  <h4 className="text-[13px] font-bold text-white leading-snug break-words">
                     {supervisor.name}
                   </h4>
-                  <span className="inline-block mt-0.5 text-[10px] font-semibold text-[#E6AC35]">
+                  <p className="text-[11px] font-semibold text-[#D6A64A] mt-0.5 leading-snug">
                     Branch Supervisor
-                  </span>
+                  </p>
                 </div>
               </div>
               {isAdmin && (
                 <button
                   onClick={() => setShowEditSupervisorModal(true)}
                   title="Edit Supervisor Details"
-                  className="p-1.5 rounded-lg bg-[#071A2E] text-[#A8B6C7] hover:text-white transition-colors cursor-pointer shrink-0"
+                  className="p-1.5 rounded-lg bg-[#071526] text-[#9EB0C4] hover:text-white transition-colors cursor-pointer shrink-0"
                 >
                   <Edit2 className="w-3 h-3" />
                 </button>
               )}
             </div>
 
-            <p className="text-[11px] text-[#A8B6C7] leading-snug mb-2">
+            <p className="text-[11px] text-[#9EB0C4] leading-snug mb-2">
               {supervisor.title}
             </p>
 
-            <div className="flex items-center justify-between pt-2 border-t border-[#1B324B]/80 text-[10px]">
-              <span className="text-[#7B93AD] font-medium">EELU Aswan Branch</span>
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+            <div className="flex items-center justify-between pt-2 border-t border-[#162B45] text-[10px]">
+              <span className="text-[#8095AD] font-medium">EELU Aswan Student Branch</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-emerald-400 shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 Active
               </span>

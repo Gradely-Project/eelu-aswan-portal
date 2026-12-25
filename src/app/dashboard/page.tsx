@@ -378,45 +378,50 @@ export default function DashboardPage() {
   const isInstructor = user?.role === "INSTRUCTOR";
 
   return (
-    <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#091827] text-[#182B43] dark:text-[#F3F6FA] flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
       <div className="flex flex-1 min-w-0">
         <Sidebar userRole={user?.role} />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 max-w-7xl mx-auto w-full min-w-0">
-          {/* 1. Panoramic Aswan Nile Welcome Banner (Dedicated Landscape Photo) */}
-          <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#1B324B] bg-[#071A2E] shadow-md min-h-[160px] sm:min-h-[185px] flex items-center">
-            <img
-              src="/redesign/dashboard-nile-banner.jpg"
-              alt="Aswan Nile and Felucca"
-              className="absolute inset-0 h-full w-full object-cover object-center select-none pointer-events-none"
-            />
-            <div
-              className="absolute inset-0 bg-gradient-to-r from-[#071A2E] via-[#071A2E]/75 to-transparent"
-              aria-hidden="true"
-            />
-            <div className="relative z-10 px-6 sm:px-9 py-6 sm:py-7 max-w-xl">
-              <p className="text-sm sm:text-base font-medium text-[#E2E8F0] mb-0.5">
-                Welcome to
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl mx-auto w-full min-w-0">
+          {/* 1. Calm Institutional Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFDBD2] dark:border-[#1D3554]">
+            <div>
+              <p className="text-xs font-semibold text-[#B8872B] dark:text-[#D6A64A] tracking-wide mb-1">
+                {user?.role === "ADMIN"
+                  ? "System Administration"
+                  : user?.role === "CHAIR_PERSON"
+                  ? "Branch Chairperson"
+                  : user?.role === "VICE_CHAIR"
+                  ? "Vice Chairperson"
+                  : user?.assignedTrack?.name
+                  ? `${user.assignedTrack.name} — Track Management`
+                  : "Academic Operations"}
               </p>
-              <h1 className="text-2xl sm:text-[34px] font-extrabold tracking-tight text-white leading-tight">
-                EELU Aswan <span className="text-[#F4B835]">Student Branch</span>
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white leading-tight">
+                Branch Overview
               </h1>
-              <div className="mt-3 flex items-center gap-3">
-                <span className="h-5 w-1 rounded-full bg-[#F4B835]" aria-hidden="true" />
-                <span className="text-xs sm:text-sm font-semibold text-[#E2E8F0] tracking-wide">
-                  {user?.role === "ADMIN"
-                    ? "System Administration Portal"
-                    : user?.role === "CHAIR_PERSON"
-                    ? "Branch Chairperson Portal"
-                    : user?.role === "VICE_CHAIR"
-                    ? "Vice Chairperson Portal"
-                    : user?.assignedTrack?.name
-                    ? `${user.assignedTrack.name} • Track Management`
-                    : "Academic Operations Portal"}
-                </span>
-              </div>
+              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#9EB0C4] mt-1">
+                Welcome back, <span className="font-semibold text-[#071526] dark:text-white">{user?.name}</span> — EELU Aswan Student Branch
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Link
+                href="/attendance"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-white dark:bg-[#0C1F38] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] px-3.5 py-2 text-xs font-semibold text-[#071526] dark:text-white transition-colors"
+              >
+                <Users className="w-4 h-4 text-[#0B6BC1] dark:text-[#2EA8FF]" />
+                <span>Take Attendance</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowBroadcastModal(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#D6A64A] hover:bg-[#C5953A] px-3.5 py-2 text-xs font-bold text-[#071526] transition-colors cursor-pointer"
+              >
+                <Megaphone className="w-4 h-4" />
+                <span>New Announcement</span>
+              </button>
             </div>
           </div>
 
@@ -643,29 +648,7 @@ export default function DashboardPage() {
                 )}
               </div>
 
-              {/* Compact Aswan Heritage Institutional Card */}
-              <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#1B324B] bg-[#071A2E] min-h-[120px] flex items-center px-6 py-5 shadow-sm">
-                <img
-                  src="/redesign/dashboard-nile-banner.jpg"
-                  alt="Aswan Philae Heritage"
-                  className="absolute inset-0 h-full w-full object-cover object-right opacity-60 select-none pointer-events-none"
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-r from-[#071A2E] via-[#071A2E]/85 to-transparent"
-                  aria-hidden="true"
-                />
-                <div className="relative z-10 flex items-center gap-3.5">
-                  <span className="h-11 w-1 rounded-full bg-[#F4B835] shrink-0" aria-hidden="true" />
-                  <div>
-                    <p className="text-base sm:text-lg font-extrabold text-white leading-snug">
-                      Together, we build a brighter future
-                    </p>
-                    <p className="text-xs font-medium text-[#CBD5E1] mt-0.5">
-                      EELU Aswan Student Branch
-                    </p>
-                  </div>
-                </div>
-              </div>
+              {/* End of Upcoming Sessions Card */}
             </div>
           </div>
 
@@ -688,8 +671,8 @@ export default function DashboardPage() {
                 <span className="text-[11px] font-bold text-[#087BCB] dark:text-[#E6AC35] uppercase tracking-wider block mb-1">
                   {isInstructor ? "Track Roster" : "Branch Operations"}
                 </span>
-                <h3 className="text-lg sm:text-xl font-extrabold text-[#182B43] dark:text-white">
-                  Admissions Management & Student Directory
+                <h3 className="text-lg sm:text-xl font-bold text-[#071526] dark:text-white">
+                  Student Management
                 </h3>
                 <p className="text-xs text-[#66758A] dark:text-[#A8B6C7] font-medium mt-0.5">
                   Manage admission applications, broadcast lecture check-in codes, and suspend accounts.
