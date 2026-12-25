@@ -7,11 +7,19 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
+  BookOpen,
   Eye,
   EyeOff,
-  Languages,
+  Globe,
+  GraduationCap,
+  Home,
+  Info,
+  Lock,
+  Mail,
   Moon,
   Sun,
+  UserPlus,
 } from "lucide-react";
 
 const VERSE_TEXT = {
@@ -32,6 +40,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgotInfo, setShowForgotInfo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lang, setLang] = useState<"ar" | "en">("ar");
@@ -81,7 +90,7 @@ export default function LoginPage() {
 
     setTypedCount(0);
     let current = 0;
-    const speedMs = isAr ? 65 : 42;
+    const speedMs = isAr ? 62 : 40;
 
     const timer = window.setInterval(() => {
       current += 1;
@@ -168,7 +177,7 @@ export default function LoginPage() {
           ? "'Cairo', 'Tajawal', 'Outfit', system-ui, sans-serif"
           : "'Outfit', 'Inter', system-ui, sans-serif",
       }}
-      className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-[#061526] text-[#0F172A] dark:text-[#F5F7FA] transition-colors duration-200"
+      className="min-h-screen w-full flex flex-col bg-[#F5F7FA] dark:bg-[#06172B] text-[#172B45] dark:text-white transition-colors duration-200 overflow-x-clip"
     >
       <style jsx global>{`
         @keyframes loginCursorBlink {
@@ -186,235 +195,351 @@ export default function LoginPage() {
           vertical-align: -0.1em;
           margin-inline-start: 6px;
           border-radius: 2px;
-          background-color: #ffbb35;
+          background-color: #e8ae45;
           animation: loginCursorBlink 0.9s step-end infinite;
         }
       `}</style>
 
-      {/* FORM HALF */}
-      <div className="flex flex-col justify-between min-h-screen px-6 sm:px-10 lg:px-14 py-6 bg-white dark:bg-[#061526] order-2 lg:order-1">
-        {/* Top Utility Bar */}
-        <header className="flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3 group">
+      {/* FULL-WIDTH INSTITUTIONAL TOP HEADER */}
+      <header className="sticky top-0 z-30 w-full h-16 sm:h-[72px] bg-white/95 dark:bg-[#06172B]/95 backdrop-blur-md border-b border-[#DCE4ED] dark:border-[#96B4D2]/15 transition-colors duration-200">
+        <div className="mx-auto flex h-full max-w-[1760px] items-center justify-between px-4 sm:px-8 gap-3">
+          {/* University Branding */}
+          <Link href="/" className="flex items-center gap-3 group shrink-0">
             <img
               src="/logo_icon.png"
               alt="EELU Aswan Student Branch"
-              className="h-10 w-10 rounded-xl bg-white p-1 object-contain shadow-sm border border-slate-200/80 dark:border-slate-700/60 transition-transform duration-200 group-hover:scale-105"
+              className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white p-1 object-contain shadow-sm border border-[#DCE4ED] dark:border-[#96B4D2]/25 transition-transform duration-200 group-hover:scale-105"
             />
             <div className="leading-tight">
-              <span className="block text-[15px] font-extrabold tracking-tight text-[#061526] dark:text-white">
-                {isAr ? "فرع أسوان — EELU" : "EELU Aswan"}
+              <span className="block text-base sm:text-lg font-extrabold tracking-tight text-[#172B45] dark:text-white">
+                EELU
               </span>
-              <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                {isAr ? "البوابة الرسمية للفرع الطلابي" : "Student Branch Portal"}
+              <span className="block text-[10px] sm:text-xs font-medium text-[#64748B] dark:text-[#A8B8CA]">
+                {isAr
+                  ? "فرع أسوان – البوابة الرئيسية للفرع الطلابي"
+                  : "Aswan Branch – Official Student Portal"}
               </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Header Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-[#0875C9] dark:hover:text-[#FFBB35] transition-colors px-2 py-1.5 rounded-lg"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-[#172B45] dark:text-[#E2EAF4] hover:text-[#087BCB] dark:hover:text-[#E8AE45] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
             >
-              {isAr ? (
-                <ArrowRight className="w-4 h-4" />
-              ) : (
-                <ArrowLeft className="w-4 h-4" />
-              )}
+              <Home className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">
-                {isAr ? "العودة إلى الموقع" : "Back to site"}
+                {isAr ? "العودة إلى الموقع" : "Back to Website"}
               </span>
+              {isAr ? (
+                <ArrowLeft className="w-3.5 h-3.5 hidden sm:inline" />
+              ) : (
+                <ArrowRight className="w-3.5 h-3.5 hidden sm:inline" />
+              )}
             </Link>
+
+            <span className="h-4 w-px bg-[#DCE4ED] dark:bg-[#96B4D2]/25" aria-hidden="true" />
 
             <button
               type="button"
               onClick={() => setLang(isAr ? "en" : "ar")}
-              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-[#0875C9] dark:hover:text-[#FFBB35] transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-[#172B45] dark:text-[#E2EAF4] hover:text-[#087BCB] dark:hover:text-[#E8AE45] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
               aria-label="Switch language"
             >
-              <Languages className="w-4 h-4" />
+              <Globe className="w-4 h-4 shrink-0" />
               <span>{isAr ? "English" : "العربية"}</span>
             </button>
+
+            <span className="h-4 w-px bg-[#DCE4ED] dark:bg-[#96B4D2]/25" aria-hidden="true" />
 
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-600 dark:text-[#FFBB35] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-[#B88732] dark:text-[#E8AE45] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
             >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-4 h-4 sm:w-5 sm:h-5" /> : <Moon className="w-4 h-4 sm:w-5 sm:h-5" />}
             </button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Main Form Area */}
-        <main className="w-full max-w-[420px] mx-auto my-auto py-10">
-          <div className="mb-8">
-            <h1 className="text-3xl sm:text-[34px] font-extrabold tracking-tight text-[#061526] dark:text-white mb-2">
-              {isAr ? "تسجيل الدخول" : "Sign in"}
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-              {isAr ? "ليس لديك حساب؟ " : "New to EELU Aswan? "}
-              <Link
-                href="/register"
-                className="font-bold text-[#0875C9] dark:text-[#FFBB35] hover:underline"
-              >
-                {isAr ? "أنشئ حساباً" : "Create an account"}
-              </Link>
-            </p>
-          </div>
-
-          {error && (
-            <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-3 text-rose-600 dark:text-rose-400 text-xs sm:text-sm">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <div className="font-semibold leading-relaxed">{error}</div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-2"
-              >
-                {isAr ? "البريد الإلكتروني" : "Email"}
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                required
-                autoComplete="email"
-                dir="ltr"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@eelu.edu.eg"
-                className={`w-full h-12 rounded-2xl bg-slate-50 dark:bg-[#0B1D32] border border-slate-300/90 dark:border-slate-600/60 px-4 text-sm text-[#061526] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0875C9] dark:focus:border-[#FFBB35] focus:ring-2 focus:ring-[#0875C9]/15 dark:focus:ring-[#FFBB35]/15 transition-all ${
-                  isAr ? "text-right" : "text-left"
-                }`}
+      {/* MAIN SPLIT-SCREEN BODY */}
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 w-full">
+        {/* LOGIN CARD SECTION (48% on Desktop -> 5/12 or 6/12; Right in AR, Left in EN; First on Mobile after compact image) */}
+        <section className="lg:col-span-5 xl:col-span-5 flex flex-col justify-center items-center px-4 sm:px-8 lg:px-10 py-8 sm:py-12 bg-[#F5F7FA] dark:bg-[#06172B] order-2 lg:order-1">
+          <div className="w-full max-w-[460px] rounded-[24px] border border-[#DCE4ED] dark:border-[#96B4D2]/22 bg-white dark:bg-[#0B2038] p-6 sm:p-9 shadow-xl shadow-slate-900/5 dark:shadow-2xl dark:shadow-black/30 transition-colors duration-200">
+            {/* Academic Cap Gold Ornament */}
+            <div className="flex items-center justify-center gap-3 mb-5">
+              <span className="h-px w-16 sm:w-20 bg-gradient-to-r from-transparent to-[#B88732]/60 dark:to-[#E8AE45]/70" />
+              <GraduationCap
+                className="w-8 h-8 text-[#B88732] dark:text-[#E8AE45] shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
               />
+              <span className="h-px w-16 sm:w-20 bg-gradient-to-l from-transparent to-[#B88732]/60 dark:to-[#E8AE45]/70" />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-2">
+            {/* Heading & Welcoming Subtitle */}
+            <div className="text-center mb-7">
+              <h1 className="text-2xl sm:text-[32px] font-extrabold tracking-tight text-[#172B45] dark:text-white mb-2">
+                {isAr ? "تسجيل الدخول" : "Sign In"}
+              </h1>
+              <p className="text-sm sm:text-[15px] text-[#64748B] dark:text-[#A8B8CA] font-medium">
+                {isAr ? (
+                  <>
+                    مرحبًا{" "}
+                    <span className="font-bold text-[#B88732] dark:text-[#E8AE45]">
+                      بعودتك
+                    </span>
+                    ، نأمل أن تكون بخير
+                  </>
+                ) : (
+                  <>
+                    Welcome{" "}
+                    <span className="font-bold text-[#B88732] dark:text-[#E8AE45]">
+                      back
+                    </span>
+                    , we hope you are doing well
+                  </>
+                )}
+              </p>
+            </div>
+
+            {/* Error Alert */}
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/35 flex items-start gap-2.5 text-rose-600 dark:text-rose-400 text-xs sm:text-sm"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="font-semibold leading-relaxed">{error}</div>
+              </div>
+            )}
+
+            {/* Login Form */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Email Field */}
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="block text-xs sm:text-sm font-bold text-[#172B45] dark:text-[#D5DFEB] mb-1.5"
+                >
+                  {isAr ? "البريد الإلكتروني" : "Email Address"}
+                </label>
+                <div className="relative">
+                  <Mail
+                    className={`w-4 h-4 text-[#087BCB] dark:text-[#38BDF8] absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                      isAr ? "right-4" : "left-4"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    dir="ltr"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@eelu.edu.eg"
+                    className={`w-full h-12 rounded-xl bg-[#F1F5F9] dark:bg-[#102742] border border-[#DCE4ED] dark:border-[#96B4D2]/22 text-sm text-[#172B45] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-[#8FA4BD] focus:outline-none focus:border-[#087BCB] focus:ring-2 focus:ring-[#087BCB]/20 transition-all ${
+                      isAr ? "pr-11 pl-4 text-right" : "pl-11 pr-4 text-left"
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {/* Password Field */}
+              <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-sm font-bold text-slate-700 dark:text-slate-200"
+                  className="block text-xs sm:text-sm font-bold text-[#172B45] dark:text-[#D5DFEB] mb-1.5"
                 >
                   {isAr ? "كلمة المرور" : "Password"}
                 </label>
+                <div className="relative">
+                  <Lock
+                    className={`w-4 h-4 text-[#087BCB] dark:text-[#38BDF8] absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                      isAr ? "right-4" : "left-4"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    dir="ltr"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className={`w-full h-12 rounded-xl bg-[#F1F5F9] dark:bg-[#102742] border border-[#DCE4ED] dark:border-[#96B4D2]/22 text-sm text-[#172B45] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-[#8FA4BD] focus:outline-none focus:border-[#087BCB] focus:ring-2 focus:ring-[#087BCB]/20 transition-all ${
+                      isAr ? "pr-11 pl-11 text-right" : "pl-11 pr-11 text-left"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className={`absolute top-1/2 -translate-y-1/2 text-[#64748B] dark:text-[#A8B8CA] hover:text-[#172B45] dark:hover:text-white p-1.5 transition-colors cursor-pointer ${
+                      isAr ? "left-2.5" : "right-2.5"
+                    }`}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Forgot Password Action */}
+                <div className={`mt-2 flex ${isAr ? "justify-end" : "justify-end"}`}>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotInfo((prev) => !prev)}
+                    className="text-xs font-semibold text-[#087BCB] dark:text-[#38BDF8] hover:underline cursor-pointer"
+                  >
+                    {isAr ? "نسيت كلمة المرور؟" : "Forgot password?"}
+                  </button>
+                </div>
+
+                {showForgotInfo && (
+                  <div className="mt-2.5 p-3 rounded-xl bg-[#087BCB]/10 border border-[#087BCB]/25 flex items-start gap-2 text-xs text-[#172B45] dark:text-[#D5DFEB]">
+                    <Info className="w-4 h-4 text-[#087BCB] dark:text-[#38BDF8] shrink-0 mt-0.5" />
+                    <span>
+                      {isAr
+                        ? "لإعادة تعيين كلمة المرور بشكل آمن، يرجى التواصل مع إدارة فرع أسوان أو مشرف التراك الخاص بك."
+                        : "To securely reset your password, please contact the EELU Aswan Branch administration or your track supervisor."}
+                    </span>
+                  </div>
+                )}
               </div>
-              <div className="relative">
-                <input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  autoComplete="current-password"
-                  dir="ltr"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className={`w-full h-12 rounded-2xl bg-slate-50 dark:bg-[#0B1D32] border border-slate-300/90 dark:border-slate-600/60 px-4 text-sm text-[#061526] dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#0875C9] dark:focus:border-[#FFBB35] focus:ring-2 focus:ring-[#0875C9]/15 dark:focus:ring-[#FFBB35]/15 transition-all ${
-                    isAr ? "pl-11 text-right" : "pr-11 text-left"
-                  }`}
-                />
+
+              {/* Primary Login Button */}
+              <div className="pt-2">
                 <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className={`absolute top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors p-1.5 cursor-pointer ${
-                    isAr ? "left-2.5" : "right-2.5"
-                  }`}
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-12 rounded-full bg-[#087BCB] hover:bg-[#0A8BE0] active:scale-[0.99] text-white text-sm sm:text-[15px] font-bold shadow-lg shadow-[#087BCB]/25 disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087BCB] focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0B2038]"
                 >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
+                  <span>
+                    {loading
+                      ? isAr
+                        ? "جاري تسجيل الدخول..."
+                        : "Signing in..."
+                      : isAr
+                      ? "تسجيل الدخول"
+                      : "Sign In"}
+                  </span>
+                  {!loading &&
+                    (isAr ? (
+                      <ArrowLeft className="w-4 h-4" />
+                    ) : (
+                      <ArrowRight className="w-4 h-4" />
+                    ))}
                 </button>
               </div>
+            </form>
+
+            {/* Divider with "أو" / "OR" */}
+            <div className="my-5 flex items-center gap-3">
+              <span className="h-px flex-1 bg-[#DCE4ED] dark:bg-[#96B4D2]/20" />
+              <span className="text-xs font-semibold text-[#64748B] dark:text-[#A8B8CA]">
+                {isAr ? "أو" : "OR"}
+              </span>
+              <span className="h-px flex-1 bg-[#DCE4ED] dark:bg-[#96B4D2]/20" />
             </div>
 
-            <div className="pt-2 space-y-3">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full h-12 rounded-full bg-[#0875C9] hover:bg-[#0663AB] active:scale-[0.99] text-white text-sm font-bold shadow-lg shadow-[#0875C9]/25 disabled:opacity-50 transition-all cursor-pointer"
-              >
-                {loading
-                  ? isAr
-                    ? "جاري تسجيل الدخول..."
-                    : "Signing in..."
-                  : isAr
-                  ? "تسجيل الدخول"
-                  : "Sign in"}
-              </button>
+            {/* Secondary Create Account Button (Gold Outline) */}
+            <Link
+              href="/register"
+              className="w-full h-12 rounded-full border border-[#B88732] dark:border-[#E8AE45] bg-transparent hover:bg-[#E8AE45]/10 active:scale-[0.99] text-[#172B45] dark:text-white text-sm sm:text-[15px] font-bold flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8AE45]"
+            >
+              <UserPlus className="w-4 h-4 text-[#B88732] dark:text-[#E8AE45]" />
+              <span>{isAr ? "إنشاء حساب جديد" : "Create New Account"}</span>
+            </Link>
+          </div>
+        </section>
 
-              <Link
-                href="/register"
-                className="w-full h-12 rounded-full border border-slate-300 dark:border-slate-600/70 bg-transparent hover:bg-slate-50 dark:hover:bg-white/5 text-[#061526] dark:text-white text-sm font-bold flex items-center justify-center transition-colors"
-              >
-                {isAr ? "إنشاء حساب جديد" : "Create a new account"}
-              </Link>
-            </div>
-          </form>
-        </main>
+        {/* STUDENT VISUAL & QURANIC VERSE SECTION (52%+ on Desktop -> 7/12; Left in AR, Right in EN; Compact Hero on Mobile) */}
+        <aside className="dark-preserve lg:col-span-7 xl:col-span-7 relative min-h-[270px] sm:min-h-[340px] lg:min-h-full w-full overflow-hidden flex flex-col justify-end order-1 lg:order-2 bg-[#06172B]">
+          {/* Branded Bright Aswan Student Photography */}
+          <img
+            src="/redesign/login-aswan-v2.jpg"
+            alt="EELU Aswan Student working on laptop"
+            className="absolute inset-0 h-full w-full object-cover object-[50%_20%] sm:object-center select-none pointer-events-none"
+          />
 
-        {/* Minimal Footer */}
-        <footer className="text-center text-xs text-slate-400 dark:text-slate-500 pt-4">
-          {isAr
-            ? "© 2026 فرع الجامعة المصرية للتعلم الإلكتروني بأسوان"
-            : "© 2026 EELU Aswan Student Branch"}
-        </footer>
-      </div>
-
-      {/* EDITORIAL VISUAL & TYPEWRITER QURANIC VERSE HALF */}
-      <aside className="dark-preserve relative min-h-[340px] lg:min-h-screen w-full overflow-hidden flex flex-col justify-end order-1 lg:order-2 bg-[#061526]">
-        {/* Dedicated Editorial Aswan Study Photo */}
-        <img
-          src="/redesign/login-aswan.jpg"
-          alt="EELU Aswan Student"
-          className="absolute inset-0 h-full w-full object-cover object-center select-none pointer-events-none"
-        />
-
-        {/* Deep Editorial Navy Gradient Overlay */}
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-[#05101F] via-[#061526]/55 to-transparent"
-          aria-hidden="true"
-        />
-
-        {/* Typewriter Quranic Verse (Clean & Minimal) */}
-        <div className="relative z-10 px-8 sm:px-12 lg:px-14 pb-10 sm:pb-14 lg:pb-16 max-w-2xl">
-          {/* Short Golden Accent Bar */}
+          {/* Balanced Dark Navy Bottom Gradient for Crisp Verse Readability */}
           <div
-            className="w-12 h-1 rounded-full bg-[#FFBB35] mb-6"
+            className="absolute inset-0 bg-gradient-to-t from-[#051324] via-[#06172B]/45 to-transparent"
             aria-hidden="true"
           />
 
-          {/* Smooth Grapheme-by-Grapheme Typewriter Ayah with Blinking Cursor */}
-          <blockquote
-            aria-label={VERSE_TEXT[lang]}
-            className={`font-extrabold text-white tracking-tight min-h-[1.5em] ${
-              isAr
-                ? "text-3xl sm:text-4xl lg:text-[46px] leading-[1.45]"
-                : "text-3xl sm:text-4xl lg:text-[44px] leading-[1.2]"
-            }`}
-          >
-            <span>{displayedVerse}</span>
-            <span className="login-caret" aria-hidden="true" />
-          </blockquote>
+          {/* Quranic Verse Block */}
+          <div className="relative z-10 px-6 sm:px-12 pb-7 sm:pb-12 pt-16 text-center max-w-3xl mx-auto w-full">
+            {/* Smooth Typewriter Quranic Ayah with Blinking Gold Cursor */}
+            <blockquote
+              aria-label={VERSE_TEXT[lang]}
+              className={`font-extrabold text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)] min-h-[1.45em] ${
+                isAr
+                  ? "text-2xl sm:text-4xl lg:text-[42px] leading-[1.45]"
+                  : "text-xl sm:text-3xl lg:text-[36px] leading-[1.25]"
+              }`}
+            >
+              <span>{displayedVerse}</span>
+              <span className="login-caret" aria-hidden="true" />
+            </blockquote>
 
-          {/* Surah Reference */}
-          <p
-            className={`mt-4 text-sm sm:text-[15px] font-semibold text-[#FFBB35] transition-opacity duration-500 ${
-              isTypingDone ? "opacity-100" : "opacity-0"
-            }`}
+            {/* Golden Divider with Open Book Icon */}
+            <div
+              className={`mt-4 flex items-center justify-center gap-3 transition-opacity duration-500 ${
+                isTypingDone ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              <span className="h-px w-20 sm:w-32 bg-gradient-to-r from-transparent to-[#E8AE45]/80" />
+              <BookOpen className="w-4 h-4 text-[#E8AE45] shrink-0" aria-hidden="true" />
+              <span className="h-px w-20 sm:w-32 bg-gradient-to-l from-transparent to-[#E8AE45]/80" />
+            </div>
+
+            {/* Surah Reference Pill */}
+            <div
+              className={`mt-3 flex justify-center transition-opacity duration-500 ${
+                isTypingDone ? "opacity-100" : "opacity-0"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E8AE45]/50 bg-[#06172B]/80 backdrop-blur-sm px-4 py-1.5 text-xs sm:text-sm font-semibold text-[#E8AE45]">
+                {isAr
+                  ? "سورة النجم، الآية 39"
+                  : "Surah An-Najm, Ayah 39"}
+              </span>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      {/* MINIMAL FOOTER WITH DEVELOPER CREDIT */}
+      <footer className="w-full border-t border-[#DCE4ED] dark:border-[#96B4D2]/15 bg-white dark:bg-[#051223] py-4 px-4 sm:px-8 transition-colors duration-200">
+        <div className="mx-auto max-w-[1760px] flex items-center justify-center gap-2 text-xs sm:text-sm text-[#64748B] dark:text-[#A8B8CA]">
+          <span>Developed by</span>
+          <a
+            href="https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Abdelrahman Mahmoud on LinkedIn"
+            className="group inline-flex items-center gap-1.5 rounded-full border border-[#0A66C2]/50 bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 px-3 py-1 text-xs sm:text-sm font-bold text-[#0A66C2] dark:text-white hover:border-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8AE45]"
           >
-            {isAr
-              ? "سورة النجم، الآية 39"
-              : "The meaning of the Quran, An-Najm 39"}
-          </p>
+            <svg className="h-3.5 w-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+            </svg>
+            <span>Abdelrahman Mahmoud</span>
+            <ArrowUpRight className="h-3.5 w-3.5 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+          </a>
         </div>
-      </aside>
+      </footer>
     </div>
   );
 }
