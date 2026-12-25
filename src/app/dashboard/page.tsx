@@ -98,6 +98,9 @@ export default function DashboardPage() {
   const [recentSessions, setRecentSessions] = useState<
     Array<{ id: string; title: string; date: string; time?: string | null; location?: string | null; track?: { name: string } }>
   >([]);
+  const [recentAnnouncements, setRecentAnnouncements] = useState<
+    Array<{ id: string; title: string; content: string; createdAt: string }>
+  >([]);
 
   // Tracks are loaded once inside fetchDashboardData() via /api/tracks?summary=true (no duplicate mount fetch)
 
@@ -145,11 +148,12 @@ export default function DashboardPage() {
   const fetchDashboardData = async () => {
     try {
       // Fetch all required data concurrently in parallel
-      const [meRes, stRes, sessRes, trkRes] = await Promise.all([
+      const [meRes, stRes, sessRes, trkRes, annRes] = await Promise.all([
         fetch("/api/auth/me", { cache: "no-store" }),
         fetch("/api/admin/pending-students?status=ALL", { cache: "no-store" }),
         fetch("/api/sessions?limit=50", { cache: "no-store" }).catch(() => null),
         fetch("/api/tracks?summary=true").catch(() => null),
+        fetch("/api/announcements", { cache: "no-store" }).catch(() => null),
       ]);
 
       if (meRes.status === 403) {
@@ -199,6 +203,12 @@ export default function DashboardPage() {
         if (trkData.tracks) {
           setTracks(trkData.tracks);
         }
+      }
+
+      // Populate latest announcements
+      if (annRes && annRes.ok) {
+        const annData = await annRes.json();
+        setRecentAnnouncements((annData.announcements || []).slice(0, 2));
       }
     } catch (e) {
       console.error(e);
@@ -375,38 +385,36 @@ export default function DashboardPage() {
         <Sidebar userRole={user?.role} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 max-w-7xl mx-auto w-full min-w-0">
-          {/* 1. Aswan Nile Institutional Welcome Banner (Matches Reference) */}
-          <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#1B324B] bg-[#071A2E] shadow-md min-h-[150px] sm:min-h-[175px] flex items-center">
+          {/* 1. Panoramic Aswan Nile Welcome Banner (Dedicated Landscape Photo) */}
+          <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#1B324B] bg-[#071A2E] shadow-md min-h-[160px] sm:min-h-[185px] flex items-center">
             <img
-              src="/redesign/hero-aswan.webp"
-              alt="EELU Aswan Student Branch"
-              className="absolute inset-0 h-full w-full object-cover object-[75%_35%] opacity-55 select-none pointer-events-none"
+              src="/redesign/dashboard-nile-banner.jpg"
+              alt="Aswan Nile and Felucca"
+              className="absolute inset-0 h-full w-full object-cover object-center select-none pointer-events-none"
             />
             <div
-              className="absolute inset-0 bg-gradient-to-r from-[#071A2E] via-[#071A2E]/88 to-[#071A2E]/25"
+              className="absolute inset-0 bg-gradient-to-r from-[#071A2E] via-[#071A2E]/75 to-transparent"
               aria-hidden="true"
             />
-            <div className="relative z-10 px-6 sm:px-8 py-6 sm:py-7 max-w-2xl">
-              <p className="text-xs sm:text-sm font-medium text-[#CBD5E1] mb-1">
-                Welcome back, <span className="font-bold text-white">{user?.name}</span>
+            <div className="relative z-10 px-6 sm:px-9 py-6 sm:py-7 max-w-xl">
+              <p className="text-sm sm:text-base font-medium text-[#E2E8F0] mb-0.5">
+                Welcome to
               </p>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
-                EELU Aswan <span className="text-[#E6AC35]">Student Branch</span>
+              <h1 className="text-2xl sm:text-[34px] font-extrabold tracking-tight text-white leading-tight">
+                EELU Aswan <span className="text-[#F4B835]">Student Branch</span>
               </h1>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6AC35]/40 bg-[#E6AC35]/15 px-3 py-1 text-[11px] font-bold text-[#E6AC35]">
+              <div className="mt-3 flex items-center gap-3">
+                <span className="h-5 w-1 rounded-full bg-[#F4B835]" aria-hidden="true" />
+                <span className="text-xs sm:text-sm font-semibold text-[#E2E8F0] tracking-wide">
                   {user?.role === "ADMIN"
-                    ? "System Administrator"
+                    ? "System Administration Portal"
                     : user?.role === "CHAIR_PERSON"
-                    ? "Branch Chairperson"
+                    ? "Branch Chairperson Portal"
                     : user?.role === "VICE_CHAIR"
-                    ? "Vice Chairperson"
+                    ? "Vice Chairperson Portal"
                     : user?.assignedTrack?.name
-                    ? `${user.assignedTrack.name} • Track Lead`
-                    : "Track Instructor"}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200">
-                  Academic Season 2026 – 2027
+                    ? `${user.assignedTrack.name} • Track Management`
+                    : "Academic Operations Portal"}
                 </span>
               </div>
             </div>
@@ -479,101 +487,185 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* 3. 2-Column Operational Workspace: Quick Actions + Upcoming Sessions (Matches Reference) */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            {/* Quick Actions (Left 7 cols) */}
-            <div className="xl:col-span-7 bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm">
-              <div className="flex items-center gap-3 mb-4">
-                <h2 className="text-base font-bold text-[#182B43] dark:text-white whitespace-nowrap">
-                  Quick Actions
-                </h2>
-                <span className="h-px flex-1 bg-[#DCE3EC] dark:bg-[#263D55]" />
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <a
-                  href="#student-directory-section"
-                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#071A2E] hover:bg-[#102B46] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
-                >
-                  <Users className="w-6 h-6 text-white" strokeWidth={1.75} />
-                  <span className="text-xs font-bold leading-tight">View Students</span>
-                </a>
-
-                <Link
-                  href="/tasks"
-                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E6AC35] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
-                >
-                  <FileCheck2 className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
-                  <span className="text-xs font-bold leading-tight">Create Task</span>
-                </Link>
-
-                <Link
-                  href="/sessions"
-                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#071A2E] hover:bg-[#102B46] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
-                >
-                  <Calendar className="w-6 h-6 text-white" strokeWidth={1.75} />
-                  <span className="text-xs font-bold leading-tight">Manage Sessions</span>
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => setShowBroadcastModal(true)}
-                  className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E6AC35] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5 cursor-pointer"
-                >
-                  <Megaphone className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
-                  <span className="text-xs font-bold leading-tight">Send Announcement</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Upcoming Sessions (Right 5 cols) */}
-            <div className="xl:col-span-5 bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm flex flex-col">
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#087BCB] dark:text-[#E6AC35]" />
-                  <h2 className="text-base font-bold text-[#182B43] dark:text-white">
-                    Upcoming Sessions
+          {/* 3. 2-Column Operational Workspace: Quick Actions + Latest Announcements | Upcoming Sessions + Aswan Heritage */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+            {/* Left Column (7 cols): Quick Actions + Latest Announcements */}
+            <div className="xl:col-span-7 flex flex-col gap-5">
+              {/* Quick Actions Card */}
+              <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm">
+                <div className="flex items-center gap-2.5 mb-4">
+                  <Megaphone className="w-4 h-4 text-[#E6AC35]" />
+                  <h2 className="text-base font-bold text-[#182B43] dark:text-white whitespace-nowrap">
+                    Quick Actions
                   </h2>
+                  <span className="h-px flex-1 bg-[#DCE3EC] dark:bg-[#263D55]" />
                 </div>
-                <Link
-                  href="/sessions"
-                  className="text-xs font-bold text-[#087BCB] dark:text-[#E6AC35] hover:underline"
-                >
-                  View All →
-                </Link>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <a
+                    href="#student-directory-section"
+                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#0B2A4A] hover:bg-[#103860] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                  >
+                    <Users className="w-6 h-6 text-white" strokeWidth={1.75} />
+                    <span className="text-xs font-bold leading-tight">View Students</span>
+                  </a>
+
+                  <Link
+                    href="/tasks"
+                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E5A935] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                  >
+                    <FileCheck2 className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
+                    <span className="text-xs font-bold leading-tight">Create Task</span>
+                  </Link>
+
+                  <Link
+                    href="/sessions"
+                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#0B2A4A] hover:bg-[#103860] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                  >
+                    <Calendar className="w-6 h-6 text-white" strokeWidth={1.75} />
+                    <span className="text-xs font-bold leading-tight">Manage Sessions</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowBroadcastModal(true)}
+                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E5A935] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5 cursor-pointer"
+                  >
+                    <Megaphone className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
+                    <span className="text-xs font-bold leading-tight">Send Announcement</span>
+                  </button>
+                </div>
               </div>
 
-              {recentSessions.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center py-6 text-xs text-[#66758A] dark:text-[#A8B6C7]">
-                  No sessions scheduled yet.
+              {/* Latest Announcements Card */}
+              <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm flex-1">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="flex items-center gap-2">
+                    <Megaphone className="w-4 h-4 text-[#E6AC35]" />
+                    <h2 className="text-base font-bold text-[#182B43] dark:text-white">
+                      Latest Announcements
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowBroadcastModal(true)}
+                    className="text-xs font-bold text-[#087BCB] dark:text-[#E6AC35] hover:underline cursor-pointer"
+                  >
+                    New Notice →
+                  </button>
                 </div>
-              ) : (
-                <div className="space-y-2.5 flex-1">
-                  {recentSessions.map((sess) => (
-                    <Link
-                      key={sess.id}
-                      href="/sessions"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE3EC] dark:border-[#263D55] bg-[#F4F6FA] dark:bg-[#091827]/70 hover:border-[#087BCB] dark:hover:border-[#E6AC35]/60 px-3.5 py-2.5 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-bold text-[#182B43] dark:text-white truncate">
-                          {sess.title}
-                        </p>
-                        <p className="text-[11px] text-[#66758A] dark:text-[#A8B6C7] mt-0.5 truncate">
-                          {new Date(sess.date).toLocaleDateString("en-US", {
+
+                {recentAnnouncements.length === 0 ? (
+                  <p className="text-xs text-[#66758A] dark:text-[#A8B6C7] py-4 text-center">
+                    No announcements published yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {recentAnnouncements.map((ann) => (
+                      <div
+                        key={ann.id}
+                        className="flex items-start justify-between gap-3 rounded-xl border border-[#DCE3EC] dark:border-[#263D55] bg-[#F4F6FA] dark:bg-[#091827]/60 p-3.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-sm font-bold text-[#182B43] dark:text-white truncate">
+                            {ann.title}
+                          </h4>
+                          <p className="text-xs text-[#66758A] dark:text-[#A8B6C7] mt-1 line-clamp-2">
+                            {ann.content}
+                          </p>
+                        </div>
+                        <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#66758A] dark:text-[#A8B6C7]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#E6AC35]" />
+                          {new Date(ann.createdAt).toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
                           })}
-                          {sess.time ? ` • ${sess.time}` : ""}
-                        </p>
+                        </span>
                       </div>
-                      <span className="shrink-0 rounded-lg bg-[#087BCB]/10 dark:bg-[#E6AC35]/15 px-2.5 py-1 text-[11px] font-bold text-[#087BCB] dark:text-[#E6AC35]">
-                        {sess.location || sess.track?.name || "Session"}
-                      </span>
-                    </Link>
-                  ))}
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Column (5 cols): Upcoming Sessions + Aswan Heritage Card */}
+            <div className="xl:col-span-5 flex flex-col gap-5">
+              {/* Upcoming Sessions Card */}
+              <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm flex-1 flex flex-col">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-[#087BCB] dark:text-[#E6AC35]" />
+                    <h2 className="text-base font-bold text-[#182B43] dark:text-white">
+                      Upcoming Sessions
+                    </h2>
+                  </div>
+                  <Link
+                    href="/sessions"
+                    className="text-xs font-bold text-[#087BCB] dark:text-[#E6AC35] hover:underline"
+                  >
+                    View All →
+                  </Link>
                 </div>
-              )}
+
+                {recentSessions.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center py-6 text-xs text-[#66758A] dark:text-[#A8B6C7]">
+                    No sessions scheduled yet.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 flex-1">
+                    {recentSessions.map((sess) => (
+                      <Link
+                        key={sess.id}
+                        href="/sessions"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE3EC] dark:border-[#263D55] bg-[#F4F6FA] dark:bg-[#091827]/70 hover:border-[#087BCB] dark:hover:border-[#E6AC35]/60 px-3.5 py-2.5 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-2 h-2 rounded-full bg-[#087BCB] dark:bg-[#E6AC35] shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-[#182B43] dark:text-white truncate">
+                              {sess.title}
+                            </p>
+                            <p className="text-[11px] text-[#66758A] dark:text-[#A8B6C7] mt-0.5 truncate">
+                              {new Date(sess.date).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                              })}
+                              {sess.time ? ` • ${sess.time}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-lg bg-[#087BCB]/10 dark:bg-[#E6AC35]/15 px-2.5 py-1 text-[11px] font-bold text-[#087BCB] dark:text-[#E6AC35]">
+                          {sess.location || sess.track?.name || "Session"}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Compact Aswan Heritage Institutional Card */}
+              <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#1B324B] bg-[#071A2E] min-h-[120px] flex items-center px-6 py-5 shadow-sm">
+                <img
+                  src="/redesign/dashboard-nile-banner.jpg"
+                  alt="Aswan Philae Heritage"
+                  className="absolute inset-0 h-full w-full object-cover object-right opacity-60 select-none pointer-events-none"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-r from-[#071A2E] via-[#071A2E]/85 to-transparent"
+                  aria-hidden="true"
+                />
+                <div className="relative z-10 flex items-center gap-3.5">
+                  <span className="h-11 w-1 rounded-full bg-[#F4B835] shrink-0" aria-hidden="true" />
+                  <div>
+                    <p className="text-base sm:text-lg font-extrabold text-white leading-snug">
+                      Together, we build a brighter future
+                    </p>
+                    <p className="text-xs font-medium text-[#CBD5E1] mt-0.5">
+                      EELU Aswan Student Branch
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
