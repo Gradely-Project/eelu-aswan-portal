@@ -3,16 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --background: #07172a;
-  --foreground: #f5f7fb;
-  --surface-elevated: #0d1d32;
-  --surface-card: #10243c;
-  --surface-hover: #152d4a;
-  --primary-blue: #269cf0;
-  --cyan-accent: #48d5f5;
-  --gold-accent: #d9a441;
-  --border-subtle: #1e3a5f;
-  --text-muted: #8fa4bd;
+  --background: #091827;
+  --foreground: #f3f6fa;
+  --surface-elevated: #10243a;
+  --surface-card: #10243a;
+  --surface-hover: #152d46;
+  --primary-navy: #071a2e;
+  --secondary-navy: #102b46;
+  --primary-blue: #087bcb;
+  --cyan-accent: #38bdf8;
+  --gold-accent: #e6ac35;
+  --gold-secondary: #d6a64a;
+  --border-subtle: #263d55;
+  --text-muted: #a8b6c7;
 }
 
 html, body {
@@ -44,51 +47,51 @@ body {
   background: #269cf0;
 }
 
-/* Glow effects matching Reference 1 & 2 */
+/* Restrained institutional elevation (no neon glow) */
 .glow-blue {
-  box-shadow: 0 0 25px -5px rgba(38, 156, 240, 0.35);
+  box-shadow: 0 4px 14px -2px rgba(8, 123, 203, 0.2);
 }
 
 .glow-gold {
-  box-shadow: 0 0 25px -5px rgba(217, 164, 65, 0.4);
+  box-shadow: 0 4px 14px -2px rgba(230, 172, 53, 0.22);
 }
 
-/* Light Mode Global Stylesheet - Authentic Warm Ivory & Gold Palette (Matching Reference Images) */
+/* Light Mode Global Stylesheet - Institutional Academic Palette */
 html.light-mode {
-  --background: #F8F6F0;
-  --foreground: #0F172A;
+  --background: #F4F6FA;
+  --foreground: #182B43;
   --surface-elevated: #FFFFFF;
   --surface-card: #FFFFFF;
-  --surface-hover: #F1ECE1;
-  --primary-blue: #1D6FB8;
+  --surface-hover: #EEF2F7;
+  --primary-blue: #087BCB;
   --cyan-accent: #0284C7;
-  --gold-accent: #C88A1A;
-  --border-subtle: #E2D7C3;
-  --text-muted: #64748B;
-  background-color: #F8F6F0 !important;
-  color: #0F172A !important;
+  --gold-accent: #E6AC35;
+  --border-subtle: #DCE3EC;
+  --text-muted: #66758A;
+  background-color: #F4F6FA !important;
+  color: #182B43 !important;
 }
 
 html.light-mode body {
-  background-color: #F8F6F0 !important;
-  color: #0F172A !important;
+  background-color: #F4F6FA !important;
+  color: #182B43 !important;
 }
 
-/* 1. Portal Shell: TopNav (.portal-header) & Sidebar (aside) ALWAYS stay signature Dark Navy #07172A in BOTH modes */
+/* 1. Portal Shell: TopNav (.portal-header) & Sidebar (aside) ALWAYS stay signature Primary Navy #071A2E in BOTH modes */
 html.light-mode .portal-header {
-  background-color: #07172A !important;
-  border-color: #1E3A5F !important;
-  color: #F5F7FB !important;
+  background-color: #071A2E !important;
+  border-color: #1B324B !important;
+  color: #F3F6FA !important;
 }
 
 html.light-mode .portal-header * {
-  border-color: #1E3A5F;
+  border-color: #1B324B;
 }
 
 html.light-mode aside {
-  background-color: #07172A !important;
-  border-color: #1E3A5F !important;
-  color: #F5F7FB !important;
+  background-color: #071A2E !important;
+  border-color: #1B324B !important;
+  color: #F3F6FA !important;
 }
 
 html.light-mode aside .bg-\[\#07172A\] {

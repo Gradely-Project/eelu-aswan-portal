@@ -269,29 +269,34 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`w-64 bg-[#07172A] border-r border-[#1E3A5F] flex flex-col flex-shrink-0 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto p-4 no-print select-none z-40 transition-all duration-300 ${
+        className={`w-64 bg-[#071A2E] border-r border-[#1B324B] flex flex-col flex-shrink-0 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto p-4 no-print select-none z-40 transition-all duration-300 ${
           isDrawerOpen
             ? "fixed inset-y-0 left-0 top-0 h-full z-50 shadow-2xl flex"
             : "hidden lg:flex"
         }`}
       >
-        {/* Category Header & Close Button on Mobile */}
-        <div className="flex items-center justify-between px-2 py-1 mb-2">
-          <div className="flex items-center gap-2 text-[10px] font-black tracking-widest text-[#E5A93C] uppercase">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>NAVIGATION MENU</span>
+        {/* Role-Contextual Section Label & Close Button on Mobile */}
+        <div className="flex items-center justify-between px-2.5 py-1.5 mb-2 border-b border-[#1B324B]/80">
+          <div className="text-[10px] font-bold tracking-[0.16em] text-[#E6AC35] uppercase">
+            {isAdmin
+              ? "System Administration"
+              : isExec
+              ? "Executive Portal"
+              : isInstructor
+              ? "Track Management"
+              : "Student Portal"}
           </div>
           {isDrawerOpen && (
             <button
               onClick={handleClose}
-              className="lg:hidden p-1 rounded-lg text-[#8FA4BD] hover:text-white"
+              className="lg:hidden p-1 rounded-lg text-[#A8B6C7] hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        <nav className="space-y-1.5 flex-1 overflow-y-auto pr-1">
+        <nav className="space-y-1 flex-1 overflow-y-auto pr-1">
           {navigation
             .filter((item) => item.show !== false)
             .map((item) => {
@@ -305,95 +310,72 @@ export default function Sidebar({
                   key={item.name}
                   href={item.href}
                   onClick={handleClose}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all group ${
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] transition-colors group ${
                     isActive
-                      ? `${item.activeColor} shadow-md glow-gold`
-                      : "text-[#8FA4BD] hover:text-[#F5F7FB] hover:bg-[#10243C]"
+                      ? "bg-[#E6AC35] text-[#071A2E] font-bold shadow-sm"
+                      : "text-[#A8B6C7] font-medium hover:text-white hover:bg-[#102B46]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Icon
                       className={`w-4 h-4 flex-shrink-0 transition-colors ${
                         isActive
-                          ? "text-current"
-                          : "text-[#8FA4BD] group-hover:text-[#269CF0]"
+                          ? "text-[#071A2E]"
+                          : "text-[#7B93AD] group-hover:text-[#E6AC35]"
                       }`}
+                      strokeWidth={isActive ? 2.25 : 1.75}
                     />
                     <span className="truncate">{item.name}</span>
                   </div>
-
-                  {item.badge && (
-                    <span
-                      className={`text-[9px] font-black px-1.5 py-0.5 rounded-md flex-shrink-0 ${
-                        isActive
-                          ? "bg-[#07172A]/30 text-current"
-                          : "bg-[#E5A93C]/10 text-[#E5A93C]"
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
                 </Link>
               );
             })}
         </nav>
 
-        {/* Bottom Branch Supervisor Card (Dynamic & Editable by Main Admin) */}
-        <div className="pt-3 mt-3 border-t border-[#1E3A5F]">
-          <div className="bg-[#0B1A2D] p-3.5 rounded-2xl border border-[#1E3A5F] hover:border-[#269CF0] transition-all relative group shadow-md">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#E5A93C] flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#E5A93C]" />
-                Branch Supervisor
-              </span>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" title={supervisor.statusBadge} />
-                {isAdmin && (
-                  <button
-                    onClick={() => setShowEditSupervisorModal(true)}
-                    title="Edit Supervisor Details"
-                    className="p-1 rounded bg-[#07172A] text-[#8FA4BD] hover:text-white transition-colors cursor-pointer"
-                  >
-                    <Edit2 className="w-2.5 h-2.5" />
-                  </button>
-                )}
+        {/* Bottom Professional Identity & Supervision Card */}
+        <div className="pt-3 mt-3 border-t border-[#1B324B]">
+          <div className="bg-[#0D2137] p-3.5 rounded-xl border border-[#1E3A5F]/80 transition-colors relative">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#E6AC35]/15 border border-[#E6AC35]/40 text-[#E6AC35] flex items-center justify-center text-xs font-extrabold shrink-0">
+                  {supervisor.name
+                    .split(" ")
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-white uppercase tracking-wide truncate">
+                    {supervisor.name}
+                  </h4>
+                  <span className="inline-block mt-0.5 text-[10px] font-semibold text-[#E6AC35]">
+                    Branch Supervisor
+                  </span>
+                </div>
               </div>
+              {isAdmin && (
+                <button
+                  onClick={() => setShowEditSupervisorModal(true)}
+                  title="Edit Supervisor Details"
+                  className="p-1.5 rounded-lg bg-[#071A2E] text-[#A8B6C7] hover:text-white transition-colors cursor-pointer shrink-0"
+                >
+                  <Edit2 className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
-            <h4 className="text-sm font-black text-white leading-snug tracking-tight mb-0.5">{supervisor.name}</h4>
-            <p className="text-[10px] text-[#93C5FD] mb-2 font-medium leading-tight">{supervisor.title}</p>
+            <p className="text-[11px] text-[#A8B6C7] leading-snug mb-2">
+              {supervisor.title}
+            </p>
 
-            <div className="space-y-1 mb-2.5">
-              <a
-                href="https://wa.me/201126575146"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
-                title="Chat on WhatsApp"
-              >
-                <Phone className="w-3 h-3 text-emerald-400" />
-                <span className="font-mono">+20 112 657 5146 (WhatsApp)</span>
-              </a>
-
-              <a
-                href={`mailto:${supervisor.email || "amhmooudsaber@eelu.edu.eg"}`}
-                className="flex items-center gap-1.5 text-[10px] font-medium text-[#48D5F5] hover:text-cyan-300 transition-colors cursor-pointer"
-                title="Official Email"
-              >
-                <Mail className="w-3 h-3 text-[#48D5F5]" />
-                <span className="truncate">{supervisor.email || "amhmooudsaber@eelu.edu.eg"}</span>
-              </a>
+            <div className="flex items-center justify-between pt-2 border-t border-[#1B324B]/80 text-[10px]">
+              <span className="text-[#7B93AD] font-medium">EELU Aswan Branch</span>
+              <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Active
+              </span>
             </div>
-
-            <a
-              href={supervisor.linkedin || "https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#269CF0]/20 hover:bg-[#269CF0] text-[#48D5F5] hover:text-white border border-[#269CF0]/40 font-bold text-[10px] transition-all shadow-sm"
-            >
-              <span>LinkedIn Profile</span>
-              <ExternalLink className="w-2.5 h-2.5" />
-            </a>
           </div>
         </div>
       </aside>

@@ -399,11 +399,11 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-[#E5A93C]">⚡</span>
                   <h2 className="text-base sm:text-lg font-black text-[#F5F7FB]">
-                    Academy Operations & Live Pulse
+                    Branch Overview
                   </h2>
                 </div>
                 <p className="text-xs text-[#8FA4BD] font-medium mt-1">
-                  Real-time bootcamp statistics, student metrics, and instructor shortcuts.
+                  Live enrollment metrics, active academic sessions, and operational shortcuts.
                 </p>
               </div>
 
@@ -509,7 +509,7 @@ export default function DashboardPage() {
                   🛡️ Instructor Control Center
                 </span>
                 <h3 className="text-xl font-black text-[#F5F7FB]">
-                  Bootcamp Control Panel & Admissions
+                  Admissions Management & Student Directory
                 </h3>
                 <p className="text-xs text-[#8FA4BD] font-medium mt-0.5">
                   Manage admission applications, broadcast lecture check-in codes, and suspend accounts.
