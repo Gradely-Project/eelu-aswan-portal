@@ -520,14 +520,12 @@ export default function LandingPage() {
 
             <span className="hidden sm:block h-6 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
 
-            <button
-              ref={signInTriggerRef}
-              type="button"
-              onClick={() => setSignInModalOpen(true)}
+            <Link
+              href="/login"
               className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl border border-[#061526]/70 dark:border-white/85 px-3 sm:px-5 text-xs sm:text-[15px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 active:scale-[0.98] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
             >
               Sign In
-            </button>
+            </Link>
 
             <Link
               href="/register"
