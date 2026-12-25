@@ -147,14 +147,14 @@ export default function DashboardPage() {
 
   const fetchDashboardData = async () => {
     try {
-      // Fetch all required data concurrently in parallel
-      const [meRes, stRes, sessRes, trkRes, annRes] = await Promise.all([
-        fetch("/api/auth/me", { cache: "no-store" }),
-        fetch("/api/admin/pending-students?status=ALL", { cache: "no-store" }),
-        fetch("/api/sessions?limit=50", { cache: "no-store" }).catch(() => null),
-        fetch("/api/tracks?summary=true").catch(() => null),
-        fetch("/api/announcements", { cache: "no-store" }).catch(() => null),
-      ]);
+      // 1. Verify session first (prevents hammering connection_limit=5 pooler with 9 simultaneous requests)
+      let meRes = await fetch("/api/auth/me", { cache: "no-store" });
+
+      // Retry once on transient 5xx server/pooler hiccup instead of falsely signing the user out
+      if (meRes.status >= 500) {
+        await new Promise((r) => setTimeout(r, 700));
+        meRes = await fetch("/api/auth/me", { cache: "no-store" });
+      }
 
       if (meRes.status === 403) {
         if (typeof window !== "undefined") {
@@ -164,10 +164,15 @@ export default function DashboardPage() {
         window.location.href = "/login?suspended=1";
         return;
       }
-      if (!meRes.ok) {
+      if (meRes.status === 401) {
         window.location.href = "/login";
         return;
       }
+      if (!meRes.ok) {
+        setLoading(false);
+        return;
+      }
+
       const meData = await meRes.json();
       if (!meData.user) {
         window.location.href = "/login";
@@ -183,8 +188,22 @@ export default function DashboardPage() {
         setSelectedTrackId(meData.user.assignedTrackId);
       }
 
+      // Skip staff-only fetches if user is a STUDENT
+      if (meData.user.role === "STUDENT") {
+        setLoading(false);
+        return;
+      }
+
+      // 2. Fetch operational dashboard data concurrently
+      const [stRes, sessRes, trkRes, annRes] = await Promise.all([
+        fetch("/api/admin/pending-students?status=ALL", { cache: "no-store" }).catch(() => null),
+        fetch("/api/sessions?limit=50", { cache: "no-store" }).catch(() => null),
+        fetch("/api/tracks?summary=true").catch(() => null),
+        fetch("/api/announcements", { cache: "no-store" }).catch(() => null),
+      ]);
+
       // Populate students
-      if (stRes.ok) {
+      if (stRes && stRes.ok) {
         const stData = await stRes.json();
         setStudents(stData.students || []);
       }

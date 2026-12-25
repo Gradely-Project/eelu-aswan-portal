@@ -157,8 +157,8 @@ export default function LoginPage() {
           ? from
           : "/dashboard";
 
-      router.push(safeRedirect);
-      router.refresh();
+      // Use full navigation so the browser reliably commits the HttpOnly session cookie before hitting /dashboard
+      window.location.href = safeRedirect;
     } catch {
       setError(
         isAr
