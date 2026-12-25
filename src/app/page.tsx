@@ -708,33 +708,71 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 03 — TRAINING TRACKS SECTION (02_Tracks.png) */}
+      {/* 03 — TRAINING TRACKS SECTION */}
       <section
         id="tracks-section"
-        className="relative w-full bg-[#F8F6F0] dark:bg-[#061526] py-16 sm:py-24 scroll-mt-20 transition-colors duration-200"
+        className="relative w-full overflow-hidden bg-[#F8F6F0] dark:bg-[#071629] py-16 sm:py-24 scroll-mt-20 transition-colors duration-200"
       >
-        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
-          {/* Section Heading: Vertical Gold Bar + Choose Your Track */}
-          <div className="mb-10 sm:mb-12 flex items-center gap-4">
-            <span className="h-10 sm:h-12 w-1.5 shrink-0 rounded-full bg-[#FFBB35]" aria-hidden="true" />
-            <h2 className="text-[clamp(30px,3.4vw,52px)] font-extrabold tracking-tight leading-none text-[#061526] dark:text-white">
-              Choose Your <span className="text-[#C88A1A] dark:text-[#FFBB35]">Track</span>
+        {/* Subtle Decorative Top-Right Golden Arc & Dot Matrix (matches Image 2) */}
+        <div className="pointer-events-none absolute top-0 right-0 w-[420px] sm:w-[560px] h-[280px] opacity-90 dark:opacity-100 select-none" aria-hidden="true">
+          <svg viewBox="0 0 560 280" fill="none" className="w-full h-full">
+            <path
+              d="M560 0C450 28 365 110 315 230"
+              stroke="#FFBE2E"
+              strokeWidth="12"
+              strokeLinecap="round"
+              opacity="0.9"
+            />
+            <path
+              d="M560 40C475 68 410 135 370 235"
+              stroke="#1E3A5F"
+              strokeWidth="28"
+              strokeLinecap="round"
+              opacity="0.35"
+            />
+            {[0, 1, 2].map((row) =>
+              [0, 1, 2, 3, 4, 5].map((col) => (
+                <circle
+                  key={`${row}-${col}`}
+                  cx={295 + col * 18}
+                  cy={98 + row * 18}
+                  r="2.5"
+                  fill="#4B74A5"
+                  opacity="0.45"
+                />
+              ))
+            )}
+          </svg>
+        </div>
+
+        <div className="relative z-10 mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
+          {/* Section Header (matches Image 2) */}
+          <div className="mb-10 sm:mb-12">
+            <p className="mb-3 text-[11px] sm:text-xs font-bold uppercase tracking-[0.26em] text-[#64748B] dark:text-[#94A3B8]">
+              EXPLORE <span className="mx-1.5 text-[#FFBE2E]">•</span> LEARN{" "}
+              <span className="mx-1.5 text-[#FFBE2E]">•</span> GROW
+            </p>
+            <h2 className="text-[clamp(34px,4vw,56px)] font-extrabold tracking-tight leading-[1.08] text-[#071629] dark:text-white">
+              Choose Your <span className="text-[#C88A1A] dark:text-[#FFBE2E]">Track</span>
             </h2>
+            <p className="mt-3 max-w-2xl text-sm sm:text-[17px] font-medium text-[#475569] dark:text-[#AEBBCC]">
+              Pick the track that fits your interests and start your learning journey with EELU Aswan.
+            </p>
           </div>
 
-          {/* 6-Column Bento Grid: Row 1 (3 equal cards) + Row 2 (2 wider cards) */}
+          {/* Flexible 6-Column Grid: 3-over-2 for 5 tracks, adapts gracefully to any count from Admin */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6 items-stretch">
             {!tracksLoaded ? (
               [0, 1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
-                  className={`h-60 rounded-[26px] animate-pulse bg-slate-200 dark:bg-[#0B1D32] border border-slate-300 dark:border-slate-400/20 ${
+                  className={`h-64 rounded-[22px] animate-pulse bg-slate-200 dark:bg-[#0D2035] border border-slate-300 dark:border-slate-700/40 ${
                     i < 3 ? "lg:col-span-2" : "lg:col-span-3"
                   }`}
                 />
               ))
             ) : dynamicTracks.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-[#64748B] dark:text-[#94A3B8] bg-white dark:bg-[#0B1D32] border border-[#E2D7C3] dark:border-slate-400/20 rounded-2xl">
+              <div className="col-span-full py-12 text-center text-[#64748B] dark:text-[#94A3B8] bg-white dark:bg-[#0D2035] border border-[#E2D7C3] dark:border-slate-700/40 rounded-2xl">
                 No active training tracks currently available.
               </div>
             ) : (
@@ -744,10 +782,11 @@ export default function LandingPage() {
                 const description =
                   trk.description || "Comprehensive hands-on training bootcamp with live practical projects.";
 
-                const colSpanClass =
-                  dynamicTracks.length === 5 && index >= 3
-                    ? "lg:col-span-3"
-                    : "lg:col-span-2";
+                const total = dynamicTracks.length;
+                let colSpanClass = "lg:col-span-2";
+                if (total === 1) colSpanClass = "lg:col-span-6";
+                else if (total === 2 || total === 4) colSpanClass = "lg:col-span-3";
+                else if (total % 3 === 2 && index >= total - 2) colSpanClass = "lg:col-span-3";
 
                 return (
                   <TrackCard
