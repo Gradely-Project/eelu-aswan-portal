@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import TopNav from "@/components/TopNav";
-import Sidebar from "@/components/Sidebar";
+import PortalBanner from "@/components/PortalBanner";
 import Link from "next/link";
 import {
   Calendar,
@@ -14,38 +14,81 @@ import {
   Trash2,
   AlertCircle,
   FolderOpen,
-  QrCode,
-  KeyRound,
   CheckCircle2,
   Star,
   FileText,
   Video,
   Code,
   Database,
-  Filter,
   Layers,
-  ChevronRight,
-  UserCheck,
-  ShieldCheck,
   Download,
-  Share2,
   X,
-  MessageSquare,
   UploadCloud,
-  File,
+  Search,
+  BookOpen,
 } from "lucide-react";
 
 interface MaterialItem {
   title: string;
   url: string;
-  type?: "slides" | "video" | "code" | "dataset" | "folder" | "other";
+  type?: "slides" | "video" | "code" | "dataset" | "folder" | "exercises" | "other";
+  size?: string;
 }
 
 interface InstructorMember {
   id: string;
   name: string;
   trackTeamRole: string | null;
+  image?: string | null;
 }
+
+const getInitials = (name: string) => {
+  const parts = (name || "IN").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return (name || "IN").slice(0, 2).toUpperCase();
+};
+
+const parseCriteriaFromFeedback = (raw?: string | null) => {
+  if (!raw) {
+    return { interaction: null as number | null, examples: null as number | null, questions: null as number | null, comment: "" };
+  }
+  const match = raw.match(/^\[Clarity:\s*(\d)\/5\s*\|\s*Interaction:\s*(\d)\/5\s*\|\s*Examples:\s*(\d)\/5\s*\|\s*Q&A:\s*(\d)\/5\]\s*\n?/i);
+  if (!match) {
+    return { interaction: null, examples: null, questions: null, comment: raw };
+  }
+  return {
+    interaction: Number(match[2]),
+    examples: Number(match[3]),
+    questions: Number(match[4]),
+    comment: raw.slice(match[0].length).trim(),
+  };
+};
+
+const encodeCriteriaFeedback = (
+  clarity: number,
+  interaction: number,
+  examples: number,
+  questions: number,
+  comment: string
+) => {
+  const header = `[Clarity: ${clarity}/5 | Interaction: ${interaction}/5 | Examples: ${examples}/5 | Q&A: ${questions}/5]`;
+  const trimmed = comment.trim().slice(0, 900);
+  return trimmed ? `${header}\n${trimmed}` : header;
+};
+
+const getHostOrFormatLabel = (url: string) => {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("drive.google.com")) return "Google Drive";
+    if (u.hostname.includes("github.com")) return "GitHub";
+    if (u.hostname.includes("youtu")) return "YouTube";
+    const extMatch = u.pathname.match(/\.([a-zA-Z0-9]{2,5})$/);
+    if (extMatch) return extMatch[1].toUpperCase();
+    return u.hostname.replace(/^www\./, "");
+  } catch {
+    return "External Resource";
+  }
+};
 
 interface Session {
   id: string;
@@ -92,6 +135,7 @@ export default function SessionsPage() {
 
   // Filter & Search
   const [searchQuery, setSearchQuery] = useState("");
+  const [materialSearch, setMaterialSearch] = useState("");
   const [materialFilter, setMaterialFilter] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<"materials" | "notes" | "evaluations">("materials");
 
@@ -114,7 +158,7 @@ export default function SessionsPage() {
   const [materialSourceMode, setMaterialSourceMode] = useState<"FILE" | "LINK">("FILE");
   const [newMaterialTitle, setNewMaterialTitle] = useState("");
   const [newMaterialUrl, setNewMaterialUrl] = useState("");
-  const [newMaterialType, setNewMaterialType] = useState<"slides" | "video" | "code" | "dataset" | "folder" | "other">("slides");
+  const [newMaterialType, setNewMaterialType] = useState<"slides" | "video" | "code" | "dataset" | "folder" | "exercises" | "other">("slides");
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState("");
   const [uploadedFileSize, setUploadedFileSize] = useState<number | null>(null);
@@ -161,12 +205,13 @@ export default function SessionsPage() {
     }
   };
 
-  // Student Evaluation Modal
+  // Student Evaluation Modal (4 criteria mapped cleanly onto existing SessionEvaluation schema)
   const [evalSession, setEvalSession] = useState<Session | null>(null);
-  const [selectedInstructor, setSelectedInstructor] = useState<{ name: string; role: string } | null>(null);
+  const [selectedInstructor, setSelectedInstructor] = useState<{ name: string; role: string; image?: string | null } | null>(null);
   const [clarityRating, setClarityRating] = useState(5);
-  const [materialRating, setMaterialRating] = useState(5);
-  const [overallRating, setOverallRating] = useState(5);
+  const [interactionRating, setInteractionRating] = useState(5);
+  const [examplesRating, setExamplesRating] = useState(5);
+  const [questionsRating, setQuestionsRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState("");
   const [savingEval, setSavingEval] = useState(false);
   const [evalSuccess, setEvalSuccess] = useState<string | null>(null);
@@ -422,21 +467,38 @@ export default function SessionsPage() {
     }
   };
 
-  const openEvaluationModal = (sess: Session) => {
+  const applyExistingEvalToForm = (existing?: any) => {
+    if (existing) {
+      const parsed = parseCriteriaFromFeedback(existing.feedbackText);
+      setClarityRating(existing.clarityRating || 5);
+      setInteractionRating(parsed.interaction ?? existing.overallRating ?? 5);
+      setExamplesRating(parsed.examples ?? existing.materialRating ?? 5);
+      setQuestionsRating(parsed.questions ?? existing.overallRating ?? 5);
+      setFeedbackText(parsed.comment);
+    } else {
+      setClarityRating(5);
+      setInteractionRating(5);
+      setExamplesRating(5);
+      setQuestionsRating(5);
+      setFeedbackText("");
+    }
+  };
+
+  const openEvaluationModal = (sess: Session, preselectInstructor?: InstructorMember) => {
     setEvalSession(sess);
     setEvalSuccess(null);
     setEvalError(null);
     const instructors = sess.track?.instructors || [];
-    const firstInst =
-      instructors.length > 0
-        ? {
-            name: instructors[0].name,
-            role: getRoleTitle(instructors[0].trackTeamRole),
-          }
-        : { name: "Assigned Track Instructor", role: "Instructor" };
+    const chosenInst = preselectInstructor || instructors[0];
+    const firstInst = chosenInst
+      ? {
+          name: chosenInst.name,
+          role: getRoleTitle(chosenInst.trackTeamRole),
+          image: chosenInst.image || null,
+        }
+      : { name: "Assigned Track Instructor", role: "Instructor", image: null };
     setSelectedInstructor(firstInst);
 
-    // Fetch existing evaluations for this session submitted by the student
     fetch(`/api/sessions/evaluate?sessionId=${sess.id}`)
       .then((r) => r.json())
       .then((d) => {
@@ -446,43 +508,33 @@ export default function SessionsPage() {
             if (ev.instructorName) map[ev.instructorName] = ev;
           });
           setExistingEvaluations(map);
-          if (map[firstInst.name]) {
-            setClarityRating(map[firstInst.name].clarityRating);
-            setMaterialRating(map[firstInst.name].materialRating);
-            setOverallRating(map[firstInst.name].overallRating);
-            setFeedbackText(map[firstInst.name].feedbackText || "");
-          } else {
-            setClarityRating(5);
-            setMaterialRating(5);
-            setOverallRating(5);
-            setFeedbackText("");
-          }
+          applyExistingEvalToForm(map[firstInst.name]);
         }
       })
       .catch(() => {});
   };
 
-  const selectInstructorToRate = (instName: string, roleTitle: string) => {
-    setSelectedInstructor({ name: instName, role: roleTitle });
+  const selectInstructorToRate = (instName: string, roleTitle: string, image?: string | null) => {
+    setSelectedInstructor({ name: instName, role: roleTitle, image: image || null });
     setEvalSuccess(null);
     setEvalError(null);
-    const existing = existingEvaluations[instName];
-    if (existing) {
-      setClarityRating(existing.clarityRating);
-      setMaterialRating(existing.materialRating);
-      setOverallRating(existing.overallRating);
-      setFeedbackText(existing.feedbackText || "");
-    } else {
-      setClarityRating(5);
-      setMaterialRating(5);
-      setOverallRating(5);
-      setFeedbackText("");
-    }
+    applyExistingEvalToForm(existingEvaluations[instName]);
   };
 
   const handleSaveEvaluation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!evalSession) return;
+
+    const computedOverall = Math.round(
+      (clarityRating + interactionRating + examplesRating + questionsRating) / 4
+    );
+    const encodedFeedback = encodeCriteriaFeedback(
+      clarityRating,
+      interactionRating,
+      examplesRating,
+      questionsRating,
+      feedbackText
+    );
 
     setSavingEval(true);
     setEvalError(null);
@@ -495,15 +547,15 @@ export default function SessionsPage() {
           instructorName: selectedInstructor?.name,
           instructorRole: selectedInstructor?.role,
           clarityRating,
-          materialRating,
-          overallRating,
-          feedbackText,
+          materialRating: examplesRating,
+          overallRating: computedOverall,
+          feedbackText: encodedFeedback,
         }),
       });
       const data = await res.json();
       if (res.ok) {
         setEvalSuccess(
-          `تم حفظ تقييمك لـ (${selectedInstructor?.name}) بنجاح! يمكنك الآن تقييم باقي أعضاء الفريق أو إغلاق النافذة.`
+          `Rating saved for ${selectedInstructor?.name}. You can rate another instructor or close this dialog.`
         );
         if (selectedInstructor?.name && data.evaluation) {
           setExistingEvaluations((prev) => ({
@@ -537,343 +589,481 @@ export default function SessionsPage() {
   } catch {}
 
   const filteredMaterials = currentMaterials.filter((m) => {
+    const q = materialSearch.trim().toLowerCase();
+    if (q && !m.title.toLowerCase().includes(q) && !(m.url || "").toLowerCase().includes(q)) {
+      return false;
+    }
+    const t = (m.type || "").toLowerCase();
+    const title = m.title.toLowerCase();
     if (materialFilter === "ALL") return true;
-    if (materialFilter === "SLIDES") return m.type === "slides" || m.title.toLowerCase().includes("slide");
-    if (materialFilter === "VIDEO") return m.type === "video" || m.title.toLowerCase().includes("video") || m.title.toLowerCase().includes("recording");
-    if (materialFilter === "CODE") return m.type === "code" || m.title.toLowerCase().includes("code") || m.title.toLowerCase().includes("github");
-    if (materialFilter === "DATASET") return m.type === "dataset" || m.title.toLowerCase().includes("data");
-    if (materialFilter === "FOLDER") return m.type === "folder" || m.title.toLowerCase().includes("folder") || m.title.toLowerCase().includes("drive");
+    if (materialFilter === "SLIDES") return t === "slides" || title.includes("slide") || title.includes("pdf") || title.includes("ppt");
+    if (materialFilter === "VIDEO") return t === "video" || title.includes("video") || title.includes("recording");
+    if (materialFilter === "CODE") return t === "code" || title.includes("code") || title.includes("github") || title.includes("starter");
+    if (materialFilter === "DATASET") return t === "dataset" || title.includes("data");
+    if (materialFilter === "EXERCISES") return t === "exercises" || t === "other" || title.includes("exercise") || title.includes("practice") || title.includes("sheet") || title.includes("task");
+    if (materialFilter === "FOLDER") return t === "folder" || title.includes("folder") || title.includes("drive");
     return true;
   });
 
-  const getMaterialIcon = (item: MaterialItem) => {
+  const getMaterialPreviewMeta = (item: MaterialItem) => {
     const t = (item.type || "").toLowerCase();
     const title = item.title.toLowerCase();
-    if (t === "folder" || title.includes("folder") || title.includes("drive")) return FolderOpen;
-    if (t === "video" || title.includes("recording") || title.includes("video")) return Video;
-    if (t === "code" || title.includes("github") || title.includes("code")) return Code;
-    if (t === "dataset" || title.includes("data")) return Database;
-    return FileText;
+    if (t === "video" || title.includes("recording") || title.includes("video")) {
+      return {
+        icon: Video,
+        label: "Recording",
+        bg: "linear-gradient(135deg, rgba(14,165,233,0.22), rgba(13,32,53,0.92))",
+        accent: "#38bdf8",
+      };
+    }
+    if (t === "code" || title.includes("github") || title.includes("code") || title.includes("starter")) {
+      return {
+        icon: Code,
+        label: "Code",
+        bg: "linear-gradient(135deg, rgba(255,190,59,0.22), rgba(13,32,53,0.92))",
+        accent: "#ffbe3b",
+      };
+    }
+    if (t === "dataset" || title.includes("data")) {
+      return {
+        icon: Database,
+        label: "Dataset",
+        bg: "linear-gradient(135deg, rgba(20,184,166,0.22), rgba(13,32,53,0.92))",
+        accent: "#2dd4bf",
+      };
+    }
+    if (t === "exercises" || title.includes("exercise") || title.includes("practice") || title.includes("sheet")) {
+      return {
+        icon: BookOpen,
+        label: "Exercises",
+        bg: "linear-gradient(135deg, rgba(168,85,247,0.22), rgba(13,32,53,0.92))",
+        accent: "#c084fc",
+      };
+    }
+    if (t === "folder" || title.includes("folder") || title.includes("drive")) {
+      return {
+        icon: FolderOpen,
+        label: "Folder",
+        bg: "linear-gradient(135deg, rgba(6,182,212,0.22), rgba(13,32,53,0.92))",
+        accent: "#22d3ee",
+      };
+    }
+    return {
+      icon: FileText,
+      label: "Slides",
+      bg: "linear-gradient(135deg, rgba(239,68,68,0.2), rgba(13,32,53,0.92))",
+      accent: "#f87171",
+    };
   };
 
-  const filteredSessions = sessions.filter((s) =>
-    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (s.description || "").toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredSessions = sessions.filter(
+    (s) =>
+      s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (s.description || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const selectedIndex = selectedSession
+    ? sessions.findIndex((s) => s.id === selectedSession.id)
+    : -1;
+  const selectedLectureNumber = selectedIndex >= 0 ? sessions.length - selectedIndex : 0;
+
   return (
-    <div className="min-h-screen portal-ambient-bg bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
+    <div
+      className="min-h-screen flex flex-col transition-colors duration-200"
+      style={{
+        backgroundColor: "var(--sp-bg)",
+        color: "var(--sp-ink)",
+        fontFamily: "'Outfit', system-ui, sans-serif",
+      }}
+    >
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
-      <div className="flex flex-1">
-        <Sidebar userRole={user?.role} />
-
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* Clean Editorial Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#DFDBD2] dark:border-[#1B3554]">
-            <div>
-              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white">
-                Sessions &amp; Learning Materials
-              </h1>
-              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
-                Manage lecture schedules, downloadable materials, recordings, and classroom check-in.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+      <main className="flex-1 w-full min-w-0">
+        {/* Compact Panoramic Aswan Banner */}
+        <PortalBanner
+          eyebrow={`${selectedSession?.track?.name || "EELU Aswan"} · Sessions & Materials`}
+          title="Sessions & Learning Materials"
+          subtitle="Browse lectures horizontally, explore slides and recordings, and evaluate track instructors."
+          actions={
+            <>
               {isAdmin && (
                 <button
+                  type="button"
                   onClick={() => {
                     setShowAuditModal(true);
                     fetchInstructorReports();
                   }}
-                  className="px-4 py-2 rounded-full bg-[#E9AD35]/15 hover:bg-[#E9AD35]/25 text-[#9A6B0E] dark:text-[#F5C65C] border border-[#E9AD35]/40 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-[#ffbe38]/45 bg-[#071729]/60 text-[#ffbe38] hover:bg-[#ffbe38]/15 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                   title="View evaluations breakdown for instructors and lectures"
                 >
-                  <Star className="w-3.5 h-3.5" />
+                  <Star className="w-4 h-4" />
                   <span>Instructor Ratings</span>
                 </button>
               )}
               {canEdit && (
                 <button
+                  type="button"
                   onClick={() => {
                     setError(null);
                     setShowAddModal(true);
                   }}
-                  className="dark-preserve px-5 py-2 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] text-[#071526] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#ffbd38] hover:bg-[#ffd271] text-[#07162a] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Session</span>
                 </button>
               )}
+            </>
+          }
+        />
+
+        <div className="max-w-[1360px] w-[89%] mx-auto pt-7 pb-14 space-y-6">
+          {/* Student Multi-Track Chips + Compact Session Search */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {isStudent && user?.enrollments && user.enrollments.length > 1 ? (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <span className="text-xs font-semibold text-[var(--sp-muted)] flex items-center gap-1.5 whitespace-nowrap">
+                  <Layers className="w-3.5 h-3.5 text-[var(--sp-gold)]" /> Track:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTrackId("ALL")}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
+                    selectedTrackId === "ALL"
+                      ? "bg-[#ffbd38] text-[#07162a] border-[#ffbd38]"
+                      : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
+                  }`}
+                >
+                  All My Tracks ({user.enrollments.length})
+                </button>
+                {user.enrollments.map((en) => (
+                  <button
+                    key={en.track.id}
+                    type="button"
+                    onClick={() => setSelectedTrackId(en.track.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
+                      selectedTrackId === en.track.id
+                        ? "bg-[#ffbd38] text-[#07162a] border-[#ffbd38]"
+                        : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
+                    }`}
+                  >
+                    {en.track.name}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs sm:text-sm font-medium text-[var(--sp-muted)]">
+                {sessions.length} {sessions.length === 1 ? "lecture" : "lectures"} available
+              </div>
+            )}
+
+            <div className="relative w-full sm:w-72">
+              <Search className="w-4 h-4 text-[var(--sp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search lectures..."
+                aria-label="Search lectures"
+                className="w-full h-10 rounded-[10px] border pl-9 pr-3 text-sm focus:outline-none focus:border-[#ffbe3b]"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                  color: "var(--sp-ink)",
+                }}
+              />
             </div>
           </div>
 
-          {/* Student Multi-Track Quick Filter Chips */}
-          {isStudent && user?.enrollments && user.enrollments.length > 1 && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <span className="text-xs font-bold text-[#8FA4BD] flex items-center gap-1.5 whitespace-nowrap">
-                <Layers className="w-3.5 h-3.5 text-[#269CF0]" /> Filter By Track:
-              </span>
-              <button
-                onClick={() => setSelectedTrackId("ALL")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  selectedTrackId === "ALL"
-                    ? "bg-[#269CF0] text-white shadow-sm"
-                    : "bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white"
-                }`}
-              >
-                All My Tracks ({user.enrollments.length})
-              </button>
-              {user.enrollments.map((en) => (
-                <button
-                  key={en.track.id}
-                  onClick={() => setSelectedTrackId(en.track.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                    selectedTrackId === en.track.id
-                      ? "bg-[#269CF0] text-white shadow-sm"
-                      : "bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white"
-                  }`}
-                >
-                  {en.track.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* 2-Panel Workstation Layout */}
           {loading ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-28 bg-[#0D1D32] rounded-2xl animate-pulse" />
-                ))}
-              </div>
-              <div className="lg:col-span-7 h-96 bg-[#0D1D32] rounded-3xl animate-pulse" />
+            <div className="space-y-5">
+              <div className="h-16 rounded-[14px] animate-pulse" style={{ backgroundColor: "var(--sp-panel)" }} />
+              <div className="h-64 rounded-[17px] animate-pulse" style={{ backgroundColor: "var(--sp-panel)" }} />
             </div>
           ) : sessions.length === 0 ? (
-            <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-12 text-center">
-              <Calendar className="w-12 h-12 text-[#8FA4BD] mx-auto mb-3 opacity-50" />
-              <h3 className="font-bold text-base text-[#F5F7FB]">No sessions scheduled for this track yet</h3>
-              <p className="text-xs text-[#8FA4BD] mt-1 mb-4">
-                {canEdit ? "Create the first lecture and attach Drive materials." : "Check back soon for upcoming lectures."}
+            <div className="sp-box p-12 text-center">
+              <Calendar className="w-12 h-12 text-[var(--sp-muted)] mx-auto mb-3 opacity-60" />
+              <h3 className="font-bold text-base text-[var(--sp-ink)]">No sessions scheduled for this track yet</h3>
+              <p className="text-sm text-[var(--sp-muted)] mt-1 mb-5">
+                {canEdit ? "Create the first lecture and attach learning materials." : "Check back soon for upcoming lectures."}
               </p>
               {canEdit && (
                 <button
+                  type="button"
                   onClick={() => setShowAddModal(true)}
-                  className="px-4 py-2 rounded-xl bg-[#269CF0] text-white font-bold text-xs"
+                  className="sp-btn cursor-pointer"
                 >
+                  <Plus className="w-4 h-4" />
                   Create Session Now
                 </button>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              
-              {/* LEFT PANEL: Sessions Drawer List (lg:col-span-5) */}
-              <div className="lg:col-span-5 space-y-3">
-                {/* Search Bar */}
-                <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-2xl p-2.5 flex items-center gap-2">
-                  <Filter className="w-4 h-4 text-[#8FA4BD] ml-1" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Filter sessions by title or keyword..."
-                    className="w-full bg-transparent text-xs text-[#F5F7FB] placeholder-[#8FA4BD] focus:outline-none"
-                  />
-                </div>
-
-                {/* Session Cards List */}
-                <div className="space-y-2.5 max-h-[calc(100vh-18rem)] overflow-y-auto pr-1">
-                  {filteredSessions.map((session, idx) => {
+            <div className="space-y-6">
+              {/* HORIZONTAL SCROLLABLE LECTURE STRIP (Replaces Vertical Sidebar) */}
+              <div
+                className="overflow-x-auto border-b"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <div className="flex items-stretch gap-1 min-w-max">
+                  {filteredSessions.map((session) => {
+                    const realIdx = sessions.findIndex((s) => s.id === session.id);
+                    const lecNum = realIdx >= 0 ? sessions.length - realIdx : 1;
                     const isSelected = session.id === selectedSession?.id;
-                    let mCount = 0;
-                    try {
-                      if (session.materials) mCount = JSON.parse(session.materials).length;
-                    } catch {}
-
                     return (
-                      <div
+                      <button
                         key={session.id}
+                        type="button"
                         onClick={() => setSelectedSessionId(session.id)}
-                        className={`p-4 rounded-2xl border transition-all cursor-pointer relative group ${
+                        className={`relative px-5 py-3.5 text-left transition-colors cursor-pointer whitespace-nowrap max-w-[260px] ${
                           isSelected
-                            ? "bg-[#10243C] border-[#E9AD35]/60 shadow-sm"
-                            : "bg-[#0D1D32] border-[#1E3A5F] hover:border-[#269CF0]/50 hover:bg-[#0E2036]"
+                            ? "text-[var(--sp-gold)]"
+                            : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-[#48D5F5] bg-[#269CF0]/10 px-2 py-0.5 rounded-md border border-[#269CF0]/20">
-                            Lecture #{sessions.length - idx}
-                          </span>
-                          <span className="text-[10px] text-[#8FA4BD] flex items-center gap-1 font-mono">
-                            <Clock className="w-3 h-3 text-[#E5A93C]" />
-                            {session.date}
-                          </span>
-                        </div>
-
-                        <h4 className="font-black text-sm text-[#F5F7FB] line-clamp-1 group-hover:text-[#269CF0] transition-colors">
+                        <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-85">
+                          Lec {lecNum} · {session.date}
+                        </span>
+                        <span className="block text-[14.5px] font-semibold truncate mt-0.5">
                           {session.title}
-                        </h4>
-
-                        <div className="mt-2.5 pt-2 border-t border-[#1E3A5F]/70 flex items-center justify-between text-[11px] text-[#8FA4BD]">
-                          <span className="truncate max-w-[140px] text-[10px] font-bold text-[#E5A93C]">
-                            {session.track?.name || "Track"}
-                          </span>
-                          <div className="flex items-center gap-2 font-mono text-[10px]">
-                            <span>{mCount} Files</span>
-                            <span>•</span>
-                            <span className="text-emerald-400 font-bold">{session._count.attendance} Attended</span>
-                          </div>
-                        </div>
-                      </div>
+                        </span>
+                        {isSelected && (
+                          <span
+                            className="absolute left-2 right-2 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
                     );
                   })}
+                  {filteredSessions.length === 0 && (
+                    <div className="px-4 py-4 text-sm text-[var(--sp-muted)]">
+                      No lectures match &ldquo;{searchQuery}&rdquo;.
+                    </div>
+                  )}
                 </div>
               </div>
 
-              {/* RIGHT PANEL: Selected Session Workbench (lg:col-span-7) */}
+              {/* FULL-WIDTH LECTURE DETAILS & MATERIALS */}
               {selectedSession && (
-                <div className="lg:col-span-7 bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-5 sm:p-7 shadow-xl">
-                  {/* Session Workbench Header */}
-                  <div className="pb-5 mb-5 border-b border-[#1E3A5F]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[#E5A93C] bg-[#E5A93C]/10 px-2.5 py-1 rounded-full border border-[#E5A93C]/20">
-                        {selectedSession.track?.name || "OFFICIAL TRACK"}
-                      </span>
+                <div className="space-y-6">
+                  {/* Lecture Details Card (No Check-in button here; Attendance stays on /attendance) */}
+                  <section className="sp-box p-6 sm:p-8">
+                    <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5 text-[12px] font-bold uppercase tracking-[1.4px] text-[var(--sp-gold)]">
+                          <span>
+                            Lecture {String(selectedLectureNumber).padStart(2, "0")} /{" "}
+                            {String(sessions.length).padStart(2, "0")}
+                          </span>
+                          <span className="text-[var(--sp-muted)]">·</span>
+                          <span className="text-[var(--sp-muted)]">
+                            {selectedSession.track?.name || "Official Track"}
+                          </span>
+                        </div>
 
-                      <div className="flex items-center gap-2">
-                        {/* Attendance Link for Staff */}
-                        <Link
-                          href={`/attendance/${selectedSession.id}`}
-                          className="px-3 py-1.5 rounded-xl bg-[#07172A] hover:bg-[#10243C] border border-[#1E3A5F] hover:border-[#269CF0] text-[11px] font-bold text-[#48D5F5] transition-all flex items-center gap-1.5"
-                        >
-                          <QrCode className="w-3.5 h-3.5 text-[#269CF0]" />
-                          <span>Attendance & QR</span>
-                        </Link>
+                        <h2 className="mt-2 text-[clamp(1.45rem,2.5vw,2.1rem)] font-bold tracking-[-0.025em] leading-tight text-[var(--sp-ink)]">
+                          {selectedSession.title}
+                        </h2>
 
-                        {/* Rate Lecture Button for Student */}
+                        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-[var(--sp-muted)]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="w-4 h-4 text-[var(--sp-gold)]" />
+                            {selectedSession.date}
+                          </span>
+                          {selectedSession.time && (
+                            <span className="inline-flex items-center gap-1.5">
+                              <Clock className="w-4 h-4 text-[var(--sp-gold)]" />
+                              {selectedSession.time}
+                            </span>
+                          )}
+                          {selectedSession.location && (
+                            <span className="inline-flex items-center gap-1.5">
+                              <MapPin className="w-4 h-4 text-[var(--sp-gold)]" />
+                              {selectedSession.location}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Actual Assigned Instructors Row */}
+                        {selectedSession.track?.instructors && selectedSession.track.instructors.length > 0 && (
+                          <div className="mt-5 flex flex-wrap items-center gap-3">
+                            {selectedSession.track.instructors.map((inst) => (
+                              <div
+                                key={inst.id}
+                                className="inline-flex items-center gap-2.5 rounded-full border px-2.5 py-1.5 pr-4"
+                                style={{
+                                  backgroundColor: "var(--sp-bg)",
+                                  borderColor: "var(--sp-line)",
+                                }}
+                              >
+                                {inst.image ? (
+                                  <img
+                                    src={inst.image}
+                                    alt={inst.name}
+                                    className="w-8 h-8 rounded-full object-cover shrink-0"
+                                  />
+                                ) : (
+                                  <span
+                                    className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                                    style={{ backgroundColor: "var(--sp-chip)", color: "var(--sp-gold)" }}
+                                  >
+                                    {getInitials(inst.name)}
+                                  </span>
+                                )}
+                                <div className="leading-tight min-w-0">
+                                  <span className="block text-[13px] font-semibold text-[var(--sp-ink)] truncate">
+                                    {inst.name}
+                                  </span>
+                                  <span className="block text-[11px] text-[var(--sp-muted)]">
+                                    {getRoleTitle(inst.trackTeamRole)}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right Actions: Rate Instructors (Student) / Delete (Admin) */}
+                      <div className="flex items-center gap-2.5 flex-wrap shrink-0">
                         {isStudent && (
                           <button
+                            type="button"
                             onClick={() => openEvaluationModal(selectedSession)}
-                            className="px-3 py-1.5 rounded-xl bg-[#E5A93C] hover:bg-[#d4962c] text-[#07172A] text-[11px] font-black shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                            className="sp-btn cursor-pointer"
                           >
-                            <Star className="w-3.5 h-3.5 fill-current" />
-                            <span>Rate Lecture</span>
+                            <Star className="w-4 h-4 fill-current" />
+                            <span>Rate Instructors</span>
                           </button>
                         )}
-
-                        {/* Delete Session for Admin */}
                         {user?.role === "ADMIN" && (
                           <button
+                            type="button"
                             onClick={() => handleDeleteSession(selectedSession.id)}
-                            className="p-1.5 rounded-xl bg-[#07172A] hover:bg-rose-500/20 text-[#8FA4BD] hover:text-rose-400 border border-[#1E3A5F] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[10px] border text-xs font-semibold text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                            style={{ borderColor: "var(--sp-line)" }}
                             title="Delete Session"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
+                            <span className="hidden sm:inline">Delete</span>
                           </button>
                         )}
                       </div>
                     </div>
+                  </section>
 
-                    <h2 className="text-xl sm:text-2xl font-black text-[#F5F7FB] mb-3">
-                      {selectedSession.title}
-                    </h2>
-
-                    {/* Metadata Pills */}
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#8FA4BD]">
-                      <span className="flex items-center gap-1.5 bg-[#07172A] px-2.5 py-1 rounded-lg border border-[#1E3A5F]">
-                        <Calendar className="w-3.5 h-3.5 text-[#269CF0]" />
-                        {selectedSession.date}
-                      </span>
-                      {selectedSession.time && (
-                        <span className="flex items-center gap-1.5 bg-[#07172A] px-2.5 py-1 rounded-lg border border-[#1E3A5F]">
-                          <Clock className="w-3.5 h-3.5 text-[#E5A93C]" />
-                          {selectedSession.time}
-                        </span>
-                      )}
-                      {selectedSession.location && (
-                        <span className="flex items-center gap-1.5 bg-[#07172A] px-2.5 py-1 rounded-lg border border-[#1E3A5F]">
-                          <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                          {selectedSession.location}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Workbench Navigation Tabs */}
-                  <div className="flex items-center gap-2 sm:gap-3 border-b border-[#1E3A5F] pb-3 mb-5 overflow-x-auto">
+                  {/* Underline Tabs */}
+                  <div
+                    className="flex items-center gap-6 border-b overflow-x-auto"
+                    style={{ borderColor: "var(--sp-line)" }}
+                  >
                     <button
+                      type="button"
                       onClick={() => setActiveTab("materials")}
-                      className={`text-xs font-black uppercase tracking-wider px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+                      className={`relative py-3 text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
                         activeTab === "materials"
-                          ? "bg-[#269CF0] text-white shadow-md glow-blue"
-                          : "text-[#8FA4BD] hover:text-white hover:bg-[#07172A]"
+                          ? "text-[var(--sp-ink)]"
+                          : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
                       }`}
                     >
                       <FolderOpen className="w-4 h-4" />
-                      Materials & Recordings ({currentMaterials.length})
+                      <span>Learning Materials ({currentMaterials.length})</span>
+                      {activeTab === "materials" && (
+                        <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
+                      )}
                     </button>
                     <button
+                      type="button"
                       onClick={() => setActiveTab("notes")}
-                      className={`text-xs font-black uppercase tracking-wider px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+                      className={`relative py-3 text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
                         activeTab === "notes"
-                          ? "bg-[#269CF0] text-white shadow-md glow-blue"
-                          : "text-[#8FA4BD] hover:text-white hover:bg-[#07172A]"
+                          ? "text-[var(--sp-ink)]"
+                          : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
                       }`}
                     >
                       <FileText className="w-4 h-4" />
-                      Instructor Team & Agenda
+                      <span>Team &amp; Agenda</span>
+                      {activeTab === "notes" && (
+                        <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
+                      )}
                     </button>
                     {isAdmin && (
                       <button
+                        type="button"
                         onClick={() => setActiveTab("evaluations")}
-                        className={`text-xs font-black uppercase tracking-wider px-3.5 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+                        className={`relative py-3 text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
                           activeTab === "evaluations"
-                            ? "bg-[#E5A93C] text-[#07172A] shadow-md font-black"
-                            : "text-[#8FA4BD] hover:text-white hover:bg-[#07172A]"
+                            ? "text-[var(--sp-gold)]"
+                            : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
                         }`}
                       >
                         <Star className="w-4 h-4" />
-                        Instructor Evaluations Audit
+                        <span>Evaluations Audit</span>
+                        {activeTab === "evaluations" && (
+                          <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
+                        )}
                       </button>
                     )}
                   </div>
 
-                  {/* TAB 1: Materials & Video Recordings */}
+                  {/* TAB 1: Responsive Learning Materials Visual Grid */}
                   {activeTab === "materials" && (
-                    <div className="space-y-4">
-                      {/* Material Sub-Filters & Actions */}
-                      <div className="flex flex-wrap items-center justify-between gap-2.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {["ALL", "SLIDES", "VIDEO", "CODE", "DATASET"].map((filt) => (
+                    <div className="space-y-5">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        {/* Category Filters */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {[
+                            { id: "ALL", label: "All" },
+                            { id: "SLIDES", label: "Slides" },
+                            { id: "VIDEO", label: "Recordings" },
+                            { id: "CODE", label: "Code" },
+                            { id: "DATASET", label: "Datasets" },
+                            { id: "EXERCISES", label: "Exercises" },
+                          ].map((cat) => (
                             <button
-                              key={filt}
-                              onClick={() => setMaterialFilter(filt)}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase transition-all cursor-pointer ${
-                                materialFilter === filt
-                                  ? "bg-[#10243C] text-[#48D5F5] border border-[#269CF0]"
-                                  : "text-[#8FA4BD] hover:text-white bg-[#07172A] border border-[#1E3A5F]"
+                              key={cat.id}
+                              type="button"
+                              onClick={() => setMaterialFilter(cat.id)}
+                              className={`px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer border ${
+                                materialFilter === cat.id
+                                  ? "bg-[#ffbd38] text-[#07162a] border-[#ffbd38]"
+                                  : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
                               }`}
                             >
-                              {filt}
+                              {cat.label}
                             </button>
                           ))}
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          {/* Add Material Button for Instructors / Admin */}
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <div className="relative flex-1 sm:flex-none sm:w-56">
+                            <Search className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="search"
+                              value={materialSearch}
+                              onChange={(e) => setMaterialSearch(e.target.value)}
+                              placeholder="Search materials..."
+                              className="w-full h-9 rounded-[10px] border pl-8 pr-3 text-xs focus:outline-none focus:border-[#ffbe3b]"
+                              style={{
+                                backgroundColor: "var(--sp-panel)",
+                                borderColor: "var(--sp-line)",
+                                color: "var(--sp-ink)",
+                              }}
+                            />
+                          </div>
+
                           {canEdit && (
                             <button
+                              type="button"
                               onClick={() => {
                                 setMaterialError(null);
                                 setShowAddMaterialModal(true);
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white text-xs font-black shadow-md transition-all cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[10px] bg-[#ffbd38] hover:bg-[#ffd271] text-[#07162a] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <Plus className="w-3.5 h-3.5" />
-                              <span>+ Add Material</span>
+                              <span>Add Material</span>
                             </button>
                           )}
 
@@ -891,11 +1081,11 @@ export default function SessionsPage() {
                                   href={driveFolderMat.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#269CF0]/10 border border-[#269CF0]/30 hover:border-[#269CF0] text-[#48D5F5] hover:text-white text-xs font-bold transition-all shadow-sm"
-                                  title="Open Google Drive folder containing all session materials"
+                                  className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[10px] border text-xs font-semibold text-[var(--sp-gold)] hover:bg-[#ffbd38]/10 transition-colors whitespace-nowrap"
+                                  style={{ borderColor: "var(--sp-line)" }}
                                 >
-                                  <FolderOpen className="w-3.5 h-3.5 text-[#269CF0]" />
-                                  <span>Open Drive Folder</span>
+                                  <FolderOpen className="w-3.5 h-3.5" />
+                                  <span>Drive Folder</span>
                                 </a>
                               );
                             }
@@ -904,66 +1094,96 @@ export default function SessionsPage() {
                         </div>
                       </div>
 
-                      {/* Materials List */}
                       {filteredMaterials.length === 0 ? (
-                        <div className="p-8 rounded-2xl bg-[#07172A] border border-[#1E3A5F] text-center">
-                          <FolderOpen className="w-10 h-10 text-[#8FA4BD] mx-auto mb-2 opacity-50" />
-                          <p className="text-xs text-[#8FA4BD] font-medium">No materials attached under this category.</p>
+                        <div className="sp-box p-10 text-center">
+                          <FolderOpen className="w-10 h-10 text-[var(--sp-muted)] mx-auto mb-2 opacity-60" />
+                          <p className="text-sm font-semibold text-[var(--sp-ink)]">
+                            No materials found for this filter
+                          </p>
+                          <p className="text-xs text-[var(--sp-muted)] mt-1">
+                            {canEdit ? "Upload slides, code, or attach a Drive link to get started." : "Materials uploaded by your instructors will appear here."}
+                          </p>
                           {canEdit && (
                             <button
+                              type="button"
                               onClick={() => setShowAddMaterialModal(true)}
-                              className="mt-3 px-4 py-2 rounded-xl bg-[#269CF0] text-white text-xs font-bold cursor-pointer"
+                              className="mt-4 sp-btn cursor-pointer"
                             >
-                              + Add First Material
+                              <Plus className="w-4 h-4" />
+                              Add First Material
                             </button>
                           )}
                         </div>
                       ) : (
-                        <div className="space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                           {filteredMaterials.map((mat, mIdx) => {
-                            const MatIcon = getMaterialIcon(mat);
+                            const realIdx = currentMaterials.findIndex((cm) => cm === mat);
+                            const preview = getMaterialPreviewMeta(mat);
+                            const MatIcon = preview.icon;
+                            const sourceLabel = getHostOrFormatLabel(mat.url);
                             return (
-                              <div
-                                key={mIdx}
-                                className="p-3.5 rounded-2xl bg-[#07172A] border border-[#1E3A5F] hover:border-[#269CF0]/50 transition-all flex items-center justify-between gap-3 group"
+                              <article
+                                key={`${mat.url}-${mIdx}`}
+                                className="sp-box overflow-hidden flex flex-col group transition-colors hover:border-[#ffbe3b]/60"
                               >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  <div className="w-8 h-8 rounded-xl bg-[#10243C] border border-[#1E3A5F] flex items-center justify-center text-[#269CF0] flex-shrink-0">
-                                    <MatIcon className="w-4 h-4" />
-                                  </div>
-                                  <div className="min-w-0">
-                                    <h5 className="font-bold text-xs text-[#F5F7FB] truncate group-hover:text-[#48D5F5] transition-colors">
-                                      {mat.title}
-                                    </h5>
-                                    <span className="text-[10px] text-[#8FA4BD] font-mono truncate block">
-                                      {mat.url}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 flex-shrink-0">
-                                  <a
-                                    href={mat.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-3 py-1.5 rounded-xl bg-[#10243C] hover:bg-[#269CF0] text-[#48D5F5] hover:text-white text-[11px] font-black border border-[#1E3A5F] transition-all flex items-center gap-1.5"
+                                {/* Generated Fallback Thumbnail Preview */}
+                                <div
+                                  className="h-32 relative flex items-center justify-center border-b"
+                                  style={{
+                                    background: preview.bg,
+                                    borderColor: "var(--sp-line)",
+                                  }}
+                                >
+                                  <div
+                                    className="w-14 h-14 rounded-2xl flex items-center justify-center border border-white/15 bg-black/20"
+                                    style={{ color: preview.accent }}
                                   >
-                                    <span>Open Resource</span>
-                                    <ExternalLink className="w-3 h-3" />
-                                  </a>
-
-                                  {/* Delete Material Button for authorized staff */}
+                                    <MatIcon className="w-7 h-7" strokeWidth={1.75} />
+                                  </div>
+                                  <span
+                                    className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-black/40 text-white border border-white/15"
+                                  >
+                                    {preview.label}
+                                  </span>
                                   {canEdit && (
                                     <button
-                                      onClick={() => handleDeleteMaterial(mIdx, mat.title)}
-                                      className="p-1.5 rounded-xl bg-[#10243C] hover:bg-rose-500/20 text-[#8FA4BD] hover:text-rose-400 border border-[#1E3A5F] transition-colors cursor-pointer"
+                                      type="button"
+                                      onClick={() => handleDeleteMaterial(realIdx >= 0 ? realIdx : mIdx, mat.title)}
+                                      className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/40 text-white/80 hover:text-rose-400 hover:bg-black/70 transition-colors cursor-pointer"
                                       title="Delete Material"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                   )}
                                 </div>
-                              </div>
+
+                                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                                  <div className="min-w-0">
+                                    <h4 className="font-semibold text-[15px] text-[var(--sp-ink)] leading-snug line-clamp-2 group-hover:text-[var(--sp-gold)] transition-colors">
+                                      {mat.title}
+                                    </h4>
+                                    <p className="mt-1.5 text-xs text-[var(--sp-muted)] flex items-center gap-1.5">
+                                      <span>{sourceLabel}</span>
+                                      {mat.size && (
+                                        <>
+                                          <span>·</span>
+                                          <span>{mat.size}</span>
+                                        </>
+                                      )}
+                                    </p>
+                                  </div>
+
+                                  <a
+                                    href={mat.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="sp-outline w-full justify-between text-xs py-2.5"
+                                  >
+                                    <span>Open / Download</span>
+                                    <Download className="w-4 h-4 shrink-0" />
+                                  </a>
+                                </div>
+                              </article>
                             );
                           })}
                         </div>
@@ -973,47 +1193,73 @@ export default function SessionsPage() {
 
                   {/* TAB 2: Instructor Team & Notes */}
                   {activeTab === "notes" && (
-                    <div className="space-y-5">
-                      {/* Description & Agenda */}
-                      <div className="bg-[#07172A] p-4 rounded-2xl border border-[#1E3A5F]">
-                        <h4 className="text-xs font-black uppercase text-[#E5A93C] mb-1.5 flex items-center gap-1.5">
-                          <FileText className="w-3.5 h-3.5" />
-                          Lecture Outline & Agenda
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                      <div className="lg:col-span-7 sp-box p-6">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--sp-gold)] mb-3 flex items-center gap-2">
+                          <FileText className="w-4 h-4" />
+                          Lecture Outline &amp; Agenda
                         </h4>
-                        <p className="text-xs text-[#CBD5E1] leading-relaxed font-medium">
+                        <p className="text-sm text-[var(--sp-muted)] leading-relaxed whitespace-pre-line">
                           {selectedSession.description || "No specific written agenda provided for this session."}
                         </p>
                       </div>
 
-                      {/* Instructor Team of the Track */}
-                      <div>
-                        <h4 className="text-xs font-black uppercase text-[#48D5F5] mb-2 flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5" />
+                      <div className="lg:col-span-5 sp-box p-6">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--sp-gold)] mb-3 flex items-center gap-2">
+                          <Users className="w-4 h-4" />
                           Track Instructor Team
                         </h4>
                         {selectedSession.track?.instructors && selectedSession.track.instructors.length > 0 ? (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div className="space-y-2.5">
                             {selectedSession.track.instructors.map((inst) => (
                               <div
                                 key={inst.id}
-                                className="p-3 rounded-xl bg-[#07172A] border border-[#1E3A5F] flex items-center gap-2.5"
+                                className="p-3 rounded-xl border flex items-center justify-between gap-3"
+                                style={{
+                                  backgroundColor: "var(--sp-bg)",
+                                  borderColor: "var(--sp-line)",
+                                }}
                               >
-                                <div className="w-7 h-7 rounded-lg bg-[#E5A93C]/20 text-[#E5A93C] font-black text-xs flex items-center justify-center uppercase">
-                                  {inst.name.charAt(0)}
+                                <div className="flex items-center gap-3 min-w-0">
+                                  {inst.image ? (
+                                    <img
+                                      src={inst.image}
+                                      alt={inst.name}
+                                      className="w-9 h-9 rounded-full object-cover shrink-0"
+                                    />
+                                  ) : (
+                                    <span
+                                      className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                                      style={{ backgroundColor: "var(--sp-chip)", color: "var(--sp-gold)" }}
+                                    >
+                                      {getInitials(inst.name)}
+                                    </span>
+                                  )}
+                                  <div className="min-w-0">
+                                    <h6 className="font-semibold text-sm text-[var(--sp-ink)] truncate">
+                                      {inst.name}
+                                    </h6>
+                                    <span className="text-xs text-[var(--sp-muted)] block">
+                                      {getRoleTitle(inst.trackTeamRole)}
+                                    </span>
+                                  </div>
                                 </div>
-                                <div className="min-w-0">
-                                  <h6 className="font-bold text-xs text-white truncate">{inst.name}</h6>
-                                  <span className="text-[10px] text-[#E5A93C] font-semibold block">
-                                    {getRoleTitle(inst.trackTeamRole)}
-                                  </span>
-                                </div>
+                                {isStudent && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openEvaluationModal(selectedSession, inst)}
+                                    className="text-xs font-semibold text-[var(--sp-gold)] hover:underline shrink-0 cursor-pointer"
+                                  >
+                                    Rate
+                                  </button>
+                                )}
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <div className="p-3 rounded-xl bg-[#07172A] border border-[#1E3A5F] text-xs text-[#8FA4BD]">
+                          <p className="text-xs text-[var(--sp-muted)]">
                             Track instructors assigned via Admin Team Management.
-                          </div>
+                          </p>
                         )}
                       </div>
                     </div>
@@ -1021,27 +1267,28 @@ export default function SessionsPage() {
 
                   {/* TAB 3: Admin Instructor Evaluations Audit */}
                   {activeTab === "evaluations" && isAdmin && (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between pb-2 border-b border-[#1E3A5F]">
+                    <div className="sp-box p-6 space-y-4">
+                      <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: "var(--sp-line)" }}>
                         <div>
-                          <h4 className="text-sm font-black text-white flex items-center gap-2">
-                            <Star className="w-4 h-4 text-[#E5A93C] fill-current" />
-                            Instructor Academic Performance & Evaluations Audit
+                          <h4 className="text-base font-bold text-[var(--sp-ink)] flex items-center gap-2">
+                            <Star className="w-4 h-4 text-[var(--sp-gold)] fill-current" />
+                            Instructor Academic Performance &amp; Evaluations Audit
                           </h4>
-                          <span className="text-[11px] text-[#8FA4BD]">
+                          <span className="text-xs text-[var(--sp-muted)]">
                             Student feedback scores aggregated by instructor across all sessions.
                           </span>
                         </div>
                         <button
+                          type="button"
                           onClick={fetchInstructorReports}
-                          className="px-3 py-1 rounded-lg bg-[#07172A] hover:bg-[#10243C] text-[10px] font-bold text-[#48D5F5] border border-[#1E3A5F]"
+                          className="sp-outline text-xs py-1.5 px-3 cursor-pointer"
                         >
                           Refresh Scores
                         </button>
                       </div>
 
                       {loadingReports ? (
-                        <div className="p-8 text-center text-xs text-[#8FA4BD]">Loading audit reports...</div>
+                        <div className="p-8 text-center text-xs text-[var(--sp-muted)]">Loading audit reports...</div>
                       ) : (() => {
                         const relevantReports = instructorReports.filter(
                           (inst) =>
@@ -1050,7 +1297,7 @@ export default function SessionsPage() {
                         );
                         if (relevantReports.length === 0) {
                           return (
-                            <div className="p-8 text-center text-xs text-[#8FA4BD] bg-[#07172A] rounded-2xl border border-[#1E3A5F]">
+                            <div className="p-8 text-center text-xs text-[var(--sp-muted)] rounded-xl border" style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}>
                               No student evaluations submitted yet for {selectedSession?.track?.name || "this track"}.
                             </div>
                           );
@@ -1060,46 +1307,48 @@ export default function SessionsPage() {
                             {relevantReports.map((inst, idx) => (
                               <div
                                 key={idx}
-                                className="bg-[#F8F6F0] dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-2xl p-4 space-y-3"
+                                className="rounded-xl border p-4 space-y-3"
+                                style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div>
-                                    <h5 className="font-bold text-sm text-[#0F172A] dark:text-white flex items-center gap-2">
+                                    <h5 className="font-bold text-sm text-[var(--sp-ink)] flex items-center gap-2">
                                       <span>{inst.instructorName}</span>
-                                      <span className="text-[10px] font-black uppercase text-[#C88A1A] dark:text-[#E5A93C] bg-[#E5A93C]/10 px-2 py-0.5 rounded border border-[#E5A93C]/20">
+                                      <span className="text-[10px] font-bold uppercase text-[var(--sp-gold)] px-2 py-0.5 rounded border border-[#ffbe3b]/30 bg-[#ffbe3b]/10">
                                         {inst.instructorRole}
                                       </span>
                                     </h5>
-                                    <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD]">{inst.trackName}</span>
+                                    <span className="text-xs text-[var(--sp-muted)]">{inst.trackName}</span>
                                   </div>
 
-                                  <div className="flex items-center gap-3 font-mono text-xs text-[#0F172A] dark:text-[#F5F7FB]">
-                                    <span className="bg-white dark:bg-[#10243C] px-2.5 py-1 rounded-lg border border-[#E2D7C3] dark:border-[#1E3A5F]">
-                                      Clarity: <strong className="text-[#C88A1A] dark:text-[#E5A93C]">★ {inst.avgClarity}</strong>
+                                  <div className="flex items-center gap-2.5 flex-wrap font-mono text-xs text-[var(--sp-ink)]">
+                                    <span className="px-2.5 py-1 rounded-lg border" style={{ backgroundColor: "var(--sp-panel)", borderColor: "var(--sp-line)" }}>
+                                      Clarity: <strong className="text-[var(--sp-gold)]">★ {inst.avgClarity}</strong>
                                     </span>
-                                    <span className="bg-white dark:bg-[#10243C] px-2.5 py-1 rounded-lg border border-[#E2D7C3] dark:border-[#1E3A5F]">
-                                      Materials: <strong className="text-[#1D6FB8] dark:text-[#269CF0]">★ {inst.avgMaterial}</strong>
+                                    <span className="px-2.5 py-1 rounded-lg border" style={{ backgroundColor: "var(--sp-panel)", borderColor: "var(--sp-line)" }}>
+                                      Examples: <strong className="text-[#38bdf8]">★ {inst.avgMaterial}</strong>
                                     </span>
-                                    <span className="bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-bold">
+                                    <span className="bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold">
                                       Overall: ★ {inst.avgOverall} ({inst.totalReviews} reviews)
                                     </span>
                                   </div>
                                 </div>
 
                                 {inst.feedbacks && inst.feedbacks.length > 0 && (
-                                  <div className="space-y-1.5 pt-2 border-t border-[#E2D7C3] dark:border-[#1E3A5F]/50">
-                                    <span className="text-[10px] font-bold text-[#64748B] dark:text-[#8FA4BD] uppercase block">
+                                  <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: "var(--sp-line)" }}>
+                                    <span className="text-[10px] font-bold text-[var(--sp-muted)] uppercase block">
                                       Student Comments ({inst.feedbacks.length})
                                     </span>
-                                    <div className="space-y-1 max-h-32 overflow-y-auto">
+                                    <div className="space-y-1.5 max-h-36 overflow-y-auto">
                                       {inst.feedbacks.map((fb: any, fIdx: number) => (
                                         <div
                                           key={fIdx}
-                                          className="p-2 rounded-lg bg-white dark:bg-[#0D1D32] border border-[#E2D7C3] dark:border-[#1E3A5F]/60 text-[11px] text-slate-700 dark:text-[#CBD5E1]"
+                                          className="p-2.5 rounded-lg border text-xs text-[var(--sp-ink)]"
+                                          style={{ backgroundColor: "var(--sp-panel)", borderColor: "var(--sp-line)" }}
                                         >
-                                          <p>"{fb.comment}"</p>
-                                          <span className="text-[9px] text-[#64748B] dark:text-[#8FA4BD] mt-0.5 block">
-                                            {fb.studentName || "Student"} • {fb.sessionTitle} • {fb.date}
+                                          <p className="whitespace-pre-line">{fb.comment}</p>
+                                          <span className="text-[10px] text-[var(--sp-muted)] mt-1 block">
+                                            {fb.studentName || "Student"} · {fb.sessionTitle} · {fb.date}
                                           </span>
                                         </div>
                                       ))}
@@ -1117,8 +1366,8 @@ export default function SessionsPage() {
               )}
             </div>
           )}
-        </main>
-      </div>
+        </div>
+      </main>
 
       {/* Add Single Material Modal (On Existing Session) */}
       {showAddMaterialModal && (
@@ -1254,7 +1503,8 @@ export default function SessionsPage() {
                   <option value="slides">Slides / Presentation (PDF/PPT)</option>
                   <option value="video">Video Recording / Tutorial</option>
                   <option value="code">Code Repository / GitHub / ZIP</option>
-                  <option value="dataset">Document / Notes / Image</option>
+                  <option value="dataset">Dataset / Data File</option>
+                  <option value="exercises">Exercises / Practice Sheet</option>
                   <option value="other">Other Academic Material</option>
                 </select>
               </div>
@@ -1464,175 +1714,208 @@ export default function SessionsPage() {
         </div>
       )}
 
-      {/* Student Lecture Rating Modal */}
+      {/* Student Rate Instructors Modal (Independent 4-Criteria Evaluation) */}
       {evalSession && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl relative">
-            <h3 className="text-lg font-black text-white mb-1 flex items-center gap-2">
-              <Star className="w-5 h-5 text-[#E5A93C] fill-current" />
-              Rate Lecture & Specific Instructor
-            </h3>
-            <p className="text-xs text-[#8FA4BD] mb-4">
-              Lecture: <strong className="text-[#48D5F5]">{evalSession.title}</strong>
-            </p>
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEvalSession(null);
+          }}
+        >
+          <div
+            className="w-full max-w-lg rounded-[18px] border p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b" style={{ borderColor: "var(--sp-line)" }}>
+              <div>
+                <h3 className="text-lg font-bold text-[var(--sp-ink)] flex items-center gap-2">
+                  <Star className="w-5 h-5 text-[var(--sp-gold)] fill-current" />
+                  Rate Instructors
+                </h3>
+                <p className="text-xs text-[var(--sp-muted)] mt-0.5">
+                  {evalSession.title} · {evalSession.track?.name || "Track"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEvalSession(null)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
             {evalSuccess && (
-              <div className="mb-4 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{evalSuccess}</span>
               </div>
             )}
 
             {evalError && (
-              <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{evalError}</span>
               </div>
             )}
 
             <form onSubmit={handleSaveEvaluation} className="space-y-4 text-xs">
+              {/* Instructor Selector */}
               <div>
-                <label className="block font-bold text-[#8FA4BD] mb-1">
-                  Select Instructor / Team Member to Rate *
+                <label className="block font-semibold text-[var(--sp-muted)] mb-2">
+                  Select Instructor to Evaluate *
                 </label>
                 {evalSession.track?.instructors && evalSession.track.instructors.length > 0 ? (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     {evalSession.track.instructors.map((inst) => {
                       const roleTitle = getRoleTitle(inst.trackTeamRole);
                       const isChosen = selectedInstructor?.name === inst.name;
                       const hasEvaluated = !!existingEvaluations[inst.name];
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={inst.id}
-                          onClick={() => selectInstructorToRate(inst.name, roleTitle)}
-                          className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                            isChosen
-                              ? "bg-[#10243C] border-[#E5A93C] text-white"
-                              : "bg-[#07172A] border-[#1E3A5F] text-[#8FA4BD] hover:border-slate-500"
-                          }`}
+                          onClick={() => selectInstructorToRate(inst.name, roleTitle, inst.image)}
+                          className="w-full p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-colors text-left"
+                          style={{
+                            backgroundColor: isChosen ? "var(--sp-chip)" : "var(--sp-bg)",
+                            borderColor: isChosen ? "#ffbe3b" : "var(--sp-line)",
+                          }}
                         >
-                          <div className="flex items-center gap-2">
-                            <span className={`w-2 h-2 rounded-full ${isChosen ? "bg-[#E5A93C]" : "bg-slate-600"}`} />
-                            <span className="font-bold text-xs text-white">{inst.name}</span>
-                            {hasEvaluated && (
-                              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                                تم التقييم ✓
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {inst.image ? (
+                              <img src={inst.image} alt={inst.name} className="w-8 h-8 rounded-full object-cover shrink-0" />
+                            ) : (
+                              <span
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                                style={{ backgroundColor: "var(--sp-panel)", color: "var(--sp-gold)" }}
+                              >
+                                {getInitials(inst.name)}
                               </span>
                             )}
+                            <div className="min-w-0">
+                              <span className="font-semibold text-sm text-[var(--sp-ink)] block truncate">
+                                {inst.name}
+                              </span>
+                              <span className="text-[11px] text-[var(--sp-muted)]">{roleTitle}</span>
+                            </div>
                           </div>
-                          <span className="text-[10px] font-black text-[#E5A93C] uppercase">
-                            {roleTitle}
-                          </span>
-                        </div>
+                          {hasEvaluated && (
+                            <span className="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/25 shrink-0">
+                              Rated ✓
+                            </span>
+                          )}
+                        </button>
                       );
                     })}
                   </div>
                 ) : (
-                  <input
-                    type="text"
-                    value={selectedInstructor?.name || "Assigned Track Instructor"}
-                    disabled
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white"
-                  />
+                  <p className="p-3 rounded-xl border text-[var(--sp-muted)]" style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}>
+                    {selectedInstructor?.name || "Assigned Track Instructor"}
+                  </p>
                 )}
               </div>
 
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Explanation Quality & Clarity (1 to 5 Stars)
+              {/* Selected Instructor Summary Header */}
+              {selectedInstructor && (
+                <div
+                  className="p-3 rounded-xl border flex items-center gap-3"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                >
+                  {selectedInstructor.image ? (
+                    <img src={selectedInstructor.image} alt={selectedInstructor.name} className="w-10 h-10 rounded-full object-cover shrink-0" />
+                  ) : (
+                    <span
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                      style={{ backgroundColor: "#ffbd38", color: "#07162a" }}
+                    >
+                      {getInitials(selectedInstructor.name)}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[var(--sp-ink)] truncate">
+                      {selectedInstructor.name}
+                    </p>
+                    <p className="text-[11px] text-[var(--sp-gold)] font-medium">
+                      {selectedInstructor.role}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Four 5-Star Rating Criteria */}
+              {[
+                { label: "Explanation clarity", value: clarityRating, setter: setClarityRating },
+                { label: "Student interaction", value: interactionRating, setter: setInteractionRating },
+                { label: "Practical examples", value: examplesRating, setter: setExamplesRating },
+                { label: "Answering questions", value: questionsRating, setter: setQuestionsRating },
+              ].map((criterion) => (
+                <div key={criterion.label} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label className="font-semibold text-[13px] text-[var(--sp-ink)]">
+                    {criterion.label}
                   </label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         type="button"
                         key={star}
-                        onClick={() => setClarityRating(star)}
-                        className={`p-2 rounded-xl border text-xs font-black transition-all ${
-                          clarityRating >= star
-                            ? "bg-[#E5A93C] text-[#07172A] border-[#E5A93C]"
-                            : "bg-[#07172A] text-[#8FA4BD] border-[#1E3A5F]"
-                        }`}
+                        onClick={() => criterion.setter(star)}
+                        aria-label={`${criterion.label}: ${star} of 5 stars`}
+                        className="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer"
+                        style={
+                          criterion.value >= star
+                            ? { backgroundColor: "#ffbd38", color: "#07162a", borderColor: "#ffbd38" }
+                            : { backgroundColor: "var(--sp-bg)", color: "var(--sp-muted)", borderColor: "var(--sp-line)" }
+                        }
                       >
-                        ★ {star}
+                        <Star className={`w-4 h-4 ${criterion.value >= star ? "fill-current" : ""}`} />
                       </button>
                     ))}
                   </div>
                 </div>
+              ))}
 
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Lecture Materials & Resources (1 to 5 Stars)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        onClick={() => setMaterialRating(star)}
-                        className={`p-2 rounded-xl border text-xs font-black transition-all ${
-                          materialRating >= star
-                            ? "bg-[#269CF0] text-white border-[#269CF0]"
-                            : "bg-[#07172A] text-[#8FA4BD] border-[#1E3A5F]"
-                        }`}
-                      >
-                        ★ {star}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              {/* Optional Comment */}
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1.5">
+                  Comment (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Share constructive feedback for this instructor..."
+                  value={feedbackText}
+                  onChange={(e) => setFeedbackText(e.target.value)}
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe3b] resize-none"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
 
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Overall Experience
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        onClick={() => setOverallRating(star)}
-                        className={`p-2 rounded-xl border text-xs font-black transition-all ${
-                          overallRating >= star
-                            ? "bg-emerald-500 text-white border-emerald-500"
-                            : "bg-[#07172A] text-[#8FA4BD] border-[#1E3A5F]"
-                        }`}
-                      >
-                        ★ {star}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Constructive Feedback & Notes (Optional)
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Provide constructive feedback for the selected instructor..."
-                    value={feedbackText}
-                    onChange={(e) => setFeedbackText(e.target.value)}
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0] resize-none"
-                  />
-                </div>
-
-                <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#1E3A5F]">
-                  <button
-                    type="button"
-                    onClick={() => setEvalSession(null)}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-[#8FA4BD] hover:text-white"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingEval}
-                    className="px-5 py-2 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white text-xs font-black shadow-md cursor-pointer disabled:opacity-50"
-                  >
-                    {savingEval ? "Submitting..." : "Submit Rating"}
-                  </button>
-                </div>
-              </form>
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t" style={{ borderColor: "var(--sp-line)" }}>
+                <button
+                  type="button"
+                  onClick={() => setEvalSession(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEval}
+                  className="sp-btn text-xs py-2.5 px-5 cursor-pointer disabled:opacity-50"
+                >
+                  {savingEval ? "Submitting..." : existingEvaluations[selectedInstructor?.name || ""] ? "Update Rating" : "Submit Rating"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

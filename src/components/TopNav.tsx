@@ -107,6 +107,9 @@ export default function TopNav({
   // Profile Menu Popover
   const [profileOpen, setProfileOpen] = useState(false);
 
+  // Mobile Overflow "More" Drawer
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+
   // Account Settings Modal (Phone & Password)
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [phone, setPhone] = useState("");
@@ -847,12 +850,12 @@ export default function TopNav({
             </div>
           )}
 
-          {/* Mobile Fixed Bottom Navigation Bar (5 Tabs, Matches Reference) */}
+          {/* Mobile Fixed Bottom Navigation Bar (4 Primary Tabs + More Sheet for overflow) */}
           <nav
             aria-label="Mobile Portal Navigation"
             className="sm:hidden fixed bottom-0 left-0 right-0 z-50 student-bottom-nav grid grid-cols-5 px-1 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] no-print"
           >
-            {navItems.slice(0, 5).map((item) => {
+            {navItems.slice(0, 4).map((item) => {
               const Icon = item.icon;
               return (
                 <Link
@@ -869,7 +872,171 @@ export default function TopNav({
                 </Link>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setMobileMoreOpen(true)}
+              aria-label="More destinations"
+              className={`flex flex-col items-center justify-center gap-1 py-0.5 text-[10.5px] transition-colors cursor-pointer ${
+                mobileMoreOpen || navItems.slice(4).some((i) => i.isActive)
+                  ? "text-[var(--sp-gold)] font-semibold"
+                  : "text-[var(--sp-muted)] font-medium"
+              }`}
+            >
+              <Menu className="w-[20px] h-[20px]" strokeWidth={1.85} />
+              <span className="leading-none">More</span>
+            </button>
           </nav>
+
+          {/* Mobile "More" Overflow Sheet (Preserves all role-authorized destinations) */}
+          {mobileMoreOpen && (
+            <div
+              className="sm:hidden fixed inset-0 z-[60] bg-black/65 backdrop-blur-[2px] flex items-end"
+              onClick={() => setMobileMoreOpen(false)}
+            >
+              <div
+                className="w-full rounded-t-[22px] border-t p-5 pb-[calc(24px+env(safe-area-inset-bottom))] max-h-[82vh] overflow-y-auto"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                  color: "var(--sp-ink)",
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between pb-3 mb-3 border-b" style={{ borderColor: "var(--sp-line)" }}>
+                  <span className="text-base font-bold">More destinations</span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMoreOpen(false)}
+                    aria-label="Close menu"
+                    className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="space-y-1 text-sm">
+                  {navItems.slice(4).map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMoreOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                      >
+                        <Icon className="w-4 h-4 text-[var(--sp-gold)]" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                  <Link
+                    href="/announcements"
+                    onClick={() => setMobileMoreOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                  >
+                    <Megaphone className="w-4 h-4 text-[var(--sp-gold)]" />
+                    <span>Announcements</span>
+                  </Link>
+                  <Link
+                    href="/certificates"
+                    onClick={() => setMobileMoreOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                  >
+                    <GraduationCap className="w-4 h-4 text-[var(--sp-gold)]" />
+                    <span>{isStudent ? "My Certificates" : "Certificates Hub"}</span>
+                  </Link>
+                  <Link
+                    href="/report"
+                    onClick={() => setMobileMoreOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                  >
+                    <FileText className="w-4 h-4 text-[var(--sp-gold)]" />
+                    <span>{isStudent ? "Academic Transcript" : "Reports & Export"}</span>
+                  </Link>
+                  {!isStudent && (
+                    <Link
+                      href="/halls"
+                      onClick={() => setMobileMoreOpen(false)}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                    >
+                      <Calendar className="w-4 h-4 text-[var(--sp-gold)]" />
+                      <span>Halls &amp; Timetables</span>
+                    </Link>
+                  )}
+                  {isExec && (
+                    <Link
+                      href="/admin/students"
+                      onClick={() => setMobileMoreOpen(false)}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                    >
+                      <Shield className="w-4 h-4 text-[var(--sp-gold)]" />
+                      <span>Student Admissions</span>
+                    </Link>
+                  )}
+                  {isAdmin && (
+                    <>
+                      <Link
+                        href="/admin/teams"
+                        onClick={() => setMobileMoreOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                      >
+                        <Users className="w-4 h-4 text-[var(--sp-gold)]" />
+                        <span>Teams Structure</span>
+                      </Link>
+                      <Link
+                        href="/admin/tracks"
+                        onClick={() => setMobileMoreOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                      >
+                        <Layers className="w-4 h-4 text-[var(--sp-gold)]" />
+                        <span>Manage Tracks</span>
+                      </Link>
+                      <Link
+                        href="/admin/leadership"
+                        onClick={() => setMobileMoreOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                      >
+                        <Trophy className="w-4 h-4 text-[var(--sp-gold)]" />
+                        <span>Leadership Board</span>
+                      </Link>
+                    </>
+                  )}
+                  <Link
+                    href="/"
+                    onClick={() => setMobileMoreOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                  >
+                    <Globe className="w-4 h-4 text-[var(--sp-muted)]" />
+                    <span>Main Website</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMoreOpen(false);
+                      setSettingsModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)] cursor-pointer text-left"
+                  >
+                    <Settings className="w-4 h-4 text-[var(--sp-muted)]" />
+                    <span>Account Settings</span>
+                  </button>
+                  <div className="pt-2 mt-2 border-t" style={{ borderColor: "var(--sp-line)" }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMoreOpen(false);
+                        handleLogout();
+                      }}
+                      className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 font-semibold cursor-pointer"
+                    >
+                      <span>Sign out</span>
+                      <LogOut className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         
 
       {/* Account Settings & Credentials Modal */}

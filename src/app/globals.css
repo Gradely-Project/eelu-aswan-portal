@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --background: #071526;
+  --background: #061321;
   --foreground: #f5f7fa;
   --surface-elevated: #0c1f38;
   --surface-card: #0c1f38;
@@ -164,7 +164,7 @@ html.light-mode main .text-\[\#8FA4BD\] {
 
 /* Light Mode Global Stylesheet - Warm Institutional Off-White & Navy Palette */
 html.light-mode {
-  --background: #F7F6F2;
+  --background: #f2f6fa;
   --foreground: #071526;
   --surface-elevated: #FFFFFF;
   --surface-card: #FFFFFF;
@@ -352,25 +352,33 @@ html.light-mode .fixed .text-\[\#8FA4BD\] {
   color: #64748B !important;
 }
 
-/* Student Portal Unified Design System (Applied ONLY when logged in as STUDENT) */
+/* Student Portal Unified Design System (Applied across all authenticated roles) */
 html.student-mode,
 html.student-mode body {
   font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   background-color: var(--sp-bg) !important;
+  background-image: none !important;
   color: var(--sp-ink) !important;
 }
 
-html.student-mode .min-h-screen:not(.dark-preserve) {
+html.student-mode .min-h-screen:not(.dark-preserve),
+html.student-mode.light-mode .min-h-screen:not(.dark-preserve) {
   background-color: var(--sp-bg) !important;
+  background-image: none !important;
   color: var(--sp-ink) !important;
+}
+
+html.student-mode .portal-ambient-bg {
+  background-image: none !important;
+  animation: none !important;
 }
 
 html.student-mode main {
-  background-color: var(--sp-bg) !important;
+  background-color: transparent !important;
   color: var(--sp-ink) !important;
 }
 
-/* Align all student sub-pages to the exact 1360px / 89% reference container grid */
+/* Align all internal sub-pages to the exact 1360px / 89% reference container grid */
 html.student-mode main.max-w-7xl,
 html.student-mode main.max-w-6xl,
 html.student-mode main.max-w-5xl {
@@ -499,6 +507,87 @@ html.light-mode main .sp-hero .sp-hero-eyebrow {
 html.light-mode .sp-hero .sp-hero-muted,
 html.light-mode main .sp-hero .sp-hero-muted {
   color: #d9e5f3 !important;
+}
+
+/* Compact Internal Page Header Banner (Matches UI_Reference .banner) */
+.sp-banner {
+  background:
+    linear-gradient(90deg, #071729 35%, #071729dd 48%, rgba(7, 23, 41, 0.25) 85%),
+    url('/redesign/nile.webp') right 53% / 62% auto no-repeat !important;
+  background-color: #071729 !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  .sp-banner {
+    background:
+      linear-gradient(90deg, rgba(7, 23, 41, 0.94) 0%, rgba(7, 23, 41, 0.78) 55%, rgba(7, 23, 41, 0.45) 100%),
+      url('/redesign/nile.webp') right center / cover no-repeat !important;
+  }
+}
+
+html.light-mode .sp-banner,
+html.light-mode main .sp-banner {
+  color: #ffffff !important;
+}
+
+html.light-mode .sp-banner h1,
+html.light-mode main .sp-banner h1 {
+  color: #ffffff !important;
+}
+
+html.light-mode .sp-banner .sp-banner-eyebrow,
+html.light-mode main .sp-banner .sp-banner-eyebrow {
+  color: #ffc24b !important;
+}
+
+html.light-mode .sp-banner p,
+html.light-mode main .sp-banner p {
+  color: #d4dfef !important;
+}
+
+/* Unified Reference Component Helpers */
+.sp-box {
+  background-color: var(--sp-panel);
+  border: 1px solid var(--sp-line);
+  border-radius: 17px;
+  color: var(--sp-ink);
+}
+
+.sp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background-color: #ffbd38;
+  color: #081829;
+  font-weight: 600;
+  font-size: 0.92rem;
+  transition: background-color 0.16s ease;
+}
+.sp-btn:hover {
+  background-color: #ffd271;
+  color: #061321;
+}
+
+.sp-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--sp-line);
+  color: var(--sp-ink);
+  font-weight: 550;
+  font-size: 0.92rem;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.sp-outline:hover {
+  border-color: var(--sp-gold);
+  color: var(--sp-gold);
 }
 
 /* Student Portal Horizontal Header & Mobile Bottom Nav */

@@ -929,6 +929,66 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* 04.5 — BRANCH SUPERVISOR CARD (Directly above footer) */}
+      <section className="w-full bg-[#F8F6F0] dark:bg-[#061526] pb-12 sm:pb-16 transition-colors duration-200">
+        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
+          <div
+            className="dark-preserve relative overflow-hidden rounded-[18px] border border-slate-400/20 shadow-[0_14px_38px_-14px_rgba(3,12,24,0.55)] min-h-[156px] sm:h-[172px] flex items-center"
+            style={{ backgroundColor: "#051629" }}
+          >
+            {/* Right-side Aswan Nile artwork blended seamlessly into deep navy */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0"
+              style={{
+                backgroundImage: "url('/redesign/nile.webp')",
+                backgroundRepeat: "no-repeat",
+                backgroundPosition: "right 58%",
+                backgroundSize: "auto 135%",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 hidden sm:block"
+              style={{
+                background:
+                  "linear-gradient(90deg, #051629 0%, #051629 44%, rgba(5, 22, 41, 0.78) 58%, rgba(5, 22, 41, 0.18) 78%, rgba(5, 22, 41, 0) 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 sm:hidden"
+              style={{
+                background:
+                  "linear-gradient(90deg, #051629 0%, rgba(5, 22, 41, 0.9) 55%, rgba(5, 22, 41, 0.5) 100%)",
+              }}
+            />
+
+            {/* Foreground content (real editable HTML text) */}
+            <div className="relative z-10 flex items-center gap-5 sm:gap-7 px-6 py-6 sm:px-10">
+              <div
+                aria-hidden="true"
+                className="w-16 h-16 sm:w-[82px] sm:h-[82px] rounded-full border-2 border-[#FFBE38] flex items-center justify-center text-[#FFBE38] shrink-0 bg-[#051629]/45"
+              >
+                <GraduationCap className="w-8 h-8 sm:w-10 sm:h-10" strokeWidth={1.7} />
+              </div>
+
+              <div className="min-w-0">
+                <span className="block text-[11px] sm:text-[13px] font-bold uppercase tracking-[0.18em] text-[#FFBE38]">
+                  BRANCH SUPERVISOR
+                </span>
+                <h3 className="mt-1 text-xl sm:text-[28px] lg:text-[32px] font-extrabold tracking-tight text-white leading-tight">
+                  Eng. Abdelrahman Mahmoud
+                </h3>
+                <p className="mt-1 text-sm sm:text-[18px] font-medium text-[#9CC0E6]">
+                  Teaching Assistant
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 05 — MINIMAL INTEGRATED FOOTER (03_Leadership.png) */}
       <footer className="mt-auto w-full bg-[#F1ECE1] dark:bg-[#061526] text-[#475569] dark:text-[#D5DFEB] transition-colors duration-200">
         <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
