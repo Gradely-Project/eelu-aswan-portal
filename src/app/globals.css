@@ -32,6 +32,57 @@ body {
   text-align: left;
 }
 
+/* Unified Institutional Heading Typography (Matches Homepage & /login) */
+h1, h2, h3, h4 {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Unified Internal Portal Table & Input Polish */
+main table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+main th {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+/* Light Mode Surface Clarity across all internal pages */
+html.light-mode main .bg-\[\#0D1D32\],
+html.light-mode main .bg-\[\#10243C\],
+html.light-mode main .bg-\[\#0C1F38\] {
+  background-color: #FFFFFF !important;
+  border-color: #DFDBD2 !important;
+  color: #071526 !important;
+  box-shadow: 0 1px 3px rgba(7, 21, 38, 0.05);
+}
+
+html.light-mode main .bg-\[\#07172A\] {
+  background-color: #F7F6F2 !important;
+  border-color: #DFDBD2 !important;
+  color: #071526 !important;
+}
+
+html.light-mode main .text-\[\#F5F7FB\],
+html.light-mode main .text-white {
+  color: #071526 !important;
+}
+
+html.light-mode main .dark-preserve,
+html.light-mode main .dark-preserve * {
+  color: inherit;
+}
+
+html.light-mode main .dark-preserve .text-white {
+  color: #FFFFFF !important;
+}
+
+html.light-mode main .text-\[\#8FA4BD\] {
+  color: #5C6B7D !important;
+}
+
 /* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

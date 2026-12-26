@@ -252,7 +252,7 @@ export default function ReportExportSuitePage() {
   const coreInstructors = track?.instructors.filter((i) => i.trackTeamRole === "CORE_TEAM") || [];
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen portal-ambient-bg bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
       <TopNav />
 
       <div className="flex flex-1">
