@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import TopNav from "@/components/TopNav";
-import Sidebar from "@/components/Sidebar";
+import PortalBanner from "@/components/PortalBanner";
 import Link from "next/link";
 import {
   FileCheck2,
   Clock,
   ExternalLink,
   Plus,
-  Users,
-  CheckCircle,
+  CheckCircle2,
   AlertCircle,
   Lock,
   Unlock,
@@ -19,6 +18,14 @@ import {
   FolderOpen,
   ShieldCheck,
   Layers,
+  Search,
+  ArrowUpDown,
+  X,
+  Send,
+  Edit2,
+  CalendarClock,
+  Award,
+  MessageSquare,
 } from "lucide-react";
 
 interface TaskItem {
@@ -66,17 +73,18 @@ interface UserData {
   enrollments?: Array<{ trackId: string; track: { id: string; name: string } }>;
 }
 
+type StudentTaskStatus = "TO_SUBMIT" | "SUBMITTED" | "GRADED" | "MISSED";
+type StudentFilter = "ALL" | StudentTaskStatus;
+type StaffFilter = "ALL" | "OPEN" | "CLOSED";
+
 const toLocalInputDateTime = (isoOrDate: string | Date) => {
   if (!isoOrDate) return "";
   const d = new Date(isoOrDate);
   if (isNaN(d.getTime())) return "";
   const pad = (n: number) => n.toString().padStart(2, "0");
-  const year = d.getFullYear();
-  const month = pad(d.getMonth() + 1);
-  const day = pad(d.getDate());
-  const hours = pad(d.getHours());
-  const minutes = pad(d.getMinutes());
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
 };
 
 const localInputToISO = (val: string) => {
@@ -85,12 +93,52 @@ const localInputToISO = (val: string) => {
   return isNaN(d.getTime()) ? val : d.toISOString();
 };
 
+const getStudentTaskStatus = (task: TaskItem): StudentTaskStatus => {
+  const sub = task.mySubmission;
+  if (sub && sub.score !== null && sub.score !== undefined) return "GRADED";
+  if (sub) return "SUBMITTED";
+  if (task.isSubmissionLocked) return "MISSED";
+  return "TO_SUBMIT";
+};
+
+const formatDueDate = (iso: string) => {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return { date: iso, time: "" };
+  return {
+    date: d.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    }),
+    time: d.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }),
+  };
+};
+
 export default function TasksPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [selectedTrackId, setSelectedTrackId] = useState<string>("ALL");
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Filters, Search & Sort
+  const [studentFilter, setStudentFilter] = useState<StudentFilter>("ALL");
+  const [staffFilter, setStaffFilter] = useState<StaffFilter>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("DESC");
+
+  // Assignment Details & Student Submission Modal
+  const [detailTask, setDetailTask] = useState<TaskItem | null>(null);
+  const [solutionLink, setSolutionLink] = useState("");
+  const [submittingSolution, setSubmittingSolution] = useState(false);
+  const [submissionMsg, setSubmissionMsg] = useState<{
+    text: string;
+    isError: boolean;
+  } | null>(null);
 
   // Add Task Modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -148,9 +196,11 @@ export default function TasksPage() {
   const fetchTasks = async (trkId: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/tasks?trackId=${trkId}`);
+      const res = await fetch(`/api/tasks?trackId=${trkId}`, { cache: "no-store" });
       const data = await res.json();
-      setTasks(data.tasks || []);
+      const list: TaskItem[] = data.tasks || [];
+      setTasks(list);
+      setDetailTask((prev) => (prev ? list.find((t) => t.id === prev.id) || null : null));
     } catch (e) {
       console.error(e);
     } finally {
@@ -162,10 +212,102 @@ export default function TasksPage() {
     fetchTasks(selectedTrackId);
   }, [selectedTrackId]);
 
+  const isStudent = user?.role === "STUDENT";
   const canEdit =
     user?.role === "ADMIN" ||
     user?.role === "CHAIR_PERSON" ||
-    (user?.role === "INSTRUCTOR" && (selectedTrackId === "ALL" || user?.assignedTrackId === selectedTrackId));
+    (user?.role === "INSTRUCTOR" &&
+      (selectedTrackId === "ALL" || user?.assignedTrackId === selectedTrackId));
+
+  // Real-time counts for dynamic filter tabs
+  const studentCounts = useMemo(() => {
+    const counts = { ALL: tasks.length, TO_SUBMIT: 0, SUBMITTED: 0, GRADED: 0, MISSED: 0 };
+    for (const t of tasks) {
+      const st = getStudentTaskStatus(t);
+      counts[st] += 1;
+    }
+    return counts;
+  }, [tasks]);
+
+  const staffCounts = useMemo(() => {
+    const counts = { ALL: tasks.length, OPEN: 0, CLOSED: 0 };
+    for (const t of tasks) {
+      if (t.isSubmissionLocked) counts.CLOSED += 1;
+      else counts.OPEN += 1;
+    }
+    return counts;
+  }, [tasks]);
+
+  // Filtered + Searched + Sorted Tasks
+  const visibleTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return [...tasks]
+      .filter((t) => {
+        if (isStudent) {
+          if (studentFilter !== "ALL" && getStudentTaskStatus(t) !== studentFilter) return false;
+        } else {
+          if (staffFilter === "OPEN" && t.isSubmissionLocked) return false;
+          if (staffFilter === "CLOSED" && !t.isSubmissionLocked) return false;
+        }
+        if (q) {
+          const hitTitle = t.title.toLowerCase().includes(q);
+          const hitDesc = (t.description || "").toLowerCase().includes(q);
+          const hitTrack = (t.track?.name || "").toLowerCase().includes(q);
+          if (!hitTitle && !hitDesc && !hitTrack) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const ta = new Date(a.deadline).getTime() || 0;
+        const tb = new Date(b.deadline).getTime() || 0;
+        return sortOrder === "ASC" ? ta - tb : tb - ta;
+      });
+  }, [tasks, isStudent, studentFilter, staffFilter, searchQuery, sortOrder]);
+
+  const openTaskDetails = (task: TaskItem) => {
+    setDetailTask(task);
+    setSolutionLink(task.mySubmission?.solutionLink || "");
+    setSubmissionMsg(null);
+  };
+
+  const handleSubmitSolution = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detailTask || !solutionLink.trim()) return;
+    setSubmittingSolution(true);
+    setSubmissionMsg(null);
+    try {
+      const res = await fetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskId: detailTask.id,
+          solutionLink: solutionLink.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSubmissionMsg({
+          text: detailTask.mySubmission
+            ? "Submission link updated successfully."
+            : "Google Drive solution submitted successfully.",
+          isError: false,
+        });
+        await fetchTasks(selectedTrackId);
+      } else {
+        setSubmissionMsg({
+          text: data.error || "Failed to submit assignment.",
+          isError: true,
+        });
+      }
+    } catch {
+      setSubmissionMsg({
+        text: "Network error. Please try again.",
+        isError: true,
+      });
+    } finally {
+      setSubmittingSolution(false);
+    }
+  };
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -255,6 +397,7 @@ export default function TasksPage() {
       const res = await fetch(`/api/tasks/${taskId}`, { method: "DELETE" });
       if (res.ok) {
         setTasks((prev) => prev.filter((t) => t.id !== taskId));
+        if (detailTask?.id === taskId) setDetailTask(null);
       } else {
         alert("Failed to delete task.");
       }
@@ -294,7 +437,7 @@ export default function TasksPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        setTasks((prev) => prev.map((t) => (t.id === editTask.id ? { ...t, ...data.task } : t)));
+        await fetchTasks(selectedTrackId);
         setEditTask(null);
       } else {
         alert(data.error || "Failed to update task.");
@@ -309,7 +452,6 @@ export default function TasksPage() {
   const openExceptionModal = async (task: TaskItem) => {
     setExceptionTask(task);
     setExceptionStudentId("");
-    // Default extension: 3 days after original deadline (or now if past)
     const baseDate = new Date(task.deadline) > new Date() ? new Date(task.deadline) : new Date();
     const extDate = new Date(baseDate.getTime() + 3 * 24 * 60 * 60 * 1000);
     const offset = extDate.getTimezoneOffset() * 60000;
@@ -369,10 +511,8 @@ export default function TasksPage() {
       });
 
       if (res.ok) {
-        setTasks((prev) =>
-          prev.map((t) => (t.id === exceptionTask.id ? { ...t, exceptions: JSON.stringify(updated) } : t))
-        );
-        alert(`تم تمديد موعد التسليم بنجاح للطالب: ${student.name}`);
+        await fetchTasks(selectedTrackId);
+        alert(`Deadline extended for student: ${student.name}`);
         setExceptionTask(null);
         setExceptionStudentId("");
       } else {
@@ -385,62 +525,160 @@ export default function TasksPage() {
     }
   };
 
+  const activeTrackLabel = useMemo(() => {
+    if (selectedTrackId !== "ALL") {
+      const found =
+        tracks.find((t) => t.id === selectedTrackId)?.name ||
+        user?.enrollments?.find((e) => e.track.id === selectedTrackId)?.track.name;
+      if (found) return found;
+    }
+    if (isStudent && user?.enrollments?.length === 1) {
+      return user.enrollments[0].track.name;
+    }
+    return "EELU ASWAN";
+  }, [selectedTrackId, tracks, user, isStudent]);
+
+  const renderStudentStatusPill = (status: StudentTaskStatus) => {
+    if (status === "TO_SUBMIT") {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border border-[#ffbe38]/40 bg-[#ffbe38]/14 text-[#946000] dark:text-[#ffbe38]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#ffbe38]" />
+          To Submit
+        </span>
+      );
+    }
+    if (status === "SUBMITTED") {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border border-sky-400/40 bg-sky-500/14 text-sky-700 dark:text-sky-300">
+          <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+          Submitted
+        </span>
+      );
+    }
+    if (status === "GRADED") {
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border border-emerald-400/40 bg-emerald-500/14 text-emerald-700 dark:text-emerald-300">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          Graded
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border border-rose-400/40 bg-rose-500/14 text-rose-700 dark:text-rose-300">
+        <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+        Missed
+      </span>
+    );
+  };
+
+  const renderStudentActionButton = (task: TaskItem, status: StudentTaskStatus) => {
+    if (status === "TO_SUBMIT") {
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            openTaskDetails(task);
+          }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd068] px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+          style={{ color: "#07162a" }}
+        >
+          <span>Submit Link</span>
+        </button>
+      );
+    }
+    if (status === "SUBMITTED") {
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            openTaskDetails(task);
+          }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-sky-400/45 bg-sky-500/12 hover:bg-sky-500/22 text-sky-700 dark:text-sky-300 px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <span>View Submission</span>
+        </button>
+      );
+    }
+    if (status === "GRADED") {
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            openTaskDetails(task);
+          }}
+          className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-emerald-400/45 bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <span>View Feedback</span>
+        </button>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          openTaskDetails(task);
+        }}
+        className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+      >
+        <span>View Details</span>
+      </button>
+    );
+  };
+
   return (
-    <div className="min-h-screen portal-ambient-bg bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
+    <div
+      className="min-h-screen flex flex-col transition-colors duration-200"
+      style={{
+        backgroundColor: "var(--sp-bg)",
+        color: "var(--sp-ink)",
+        fontFamily: "'Outfit', system-ui, sans-serif",
+      }}
+    >
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
-      <div className="flex flex-1">
-        <Sidebar userRole={user?.role} />
+      <main className="flex-1 w-full min-w-0">
+        {/* Shared Compact Panoramic Aswan Banner (Reused from /sessions) */}
+        <PortalBanner
+          eyebrow={activeTrackLabel}
+          title={
+            <>
+              Tasks &amp;{" "}
+              <span className="sp-banner-gold text-[#ffbe38]">Assignments</span>
+            </>
+          }
+        />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#DFDBD2] dark:border-[#1B3554]">
-            <div>
-              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white">
-                Tasks &amp; Assignments
-              </h1>
-              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
-                Manage practical assignments, submission deadlines, and student grading.
-              </p>
-            </div>
-
-            {canEdit && (
-              <button
-                onClick={() => {
-                  setError(null);
-                  setShowAddModal(true);
-                }}
-                className="dark-preserve px-5 py-2 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] text-[#071526] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Create Task</span>
-              </button>
-            )}
-          </div>
-
-          {/* Student Multi-Track Quick Filter Chips */}
-          {user?.role === "STUDENT" && user?.enrollments && user.enrollments.length > 1 && (
+        <div className="max-w-[1360px] w-[89%] mx-auto pt-5 pb-14 space-y-5">
+          {/* Student Multi-Track Filter Chips (only when enrolled in >1 track) */}
+          {isStudent && user?.enrollments && user.enrollments.length > 1 && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <span className="text-xs font-bold text-[#8FA4BD] flex items-center gap-1.5 whitespace-nowrap">
-                <Layers className="w-3.5 h-3.5 text-emerald-400" /> Filter By Track:
+              <span className="text-xs font-semibold text-[var(--sp-muted)] flex items-center gap-1.5 whitespace-nowrap">
+                <Layers className="w-3.5 h-3.5 text-[var(--sp-gold)]" /> Track:
               </span>
               <button
+                type="button"
                 onClick={() => setSelectedTrackId("ALL")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
                   selectedTrackId === "ALL"
-                    ? "bg-[#269CF0] text-white shadow-sm"
-                    : "bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white"
+                    ? "bg-[#ffbe38] text-[#07162a] border-[#ffbe38]"
+                    : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
                 }`}
               >
-                All My Tracks ({user.enrollments.length})
+                All Tracks ({user.enrollments.length})
               </button>
               {user.enrollments.map((en) => (
                 <button
                   key={en.track.id}
+                  type="button"
                   onClick={() => setSelectedTrackId(en.track.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                  className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
                     selectedTrackId === en.track.id
-                      ? "bg-[#269CF0] text-white shadow-sm"
-                      : "bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white"
+                      ? "bg-[#ffbe38] text-[#07162a] border-[#ffbe38]"
+                      : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
                   }`}
                 >
                   {en.track.name}
@@ -449,558 +687,1316 @@ export default function TasksPage() {
             </div>
           )}
 
-          {/* Tasks Grid */}
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-60 bg-[#0D1D32] rounded-3xl animate-pulse" />
-              ))}
+          {/* Filter Tabs + Search + Deadline Sort + Authorized Create Button */}
+          <div
+            className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b pb-3"
+            style={{ borderColor: "var(--sp-line)" }}
+          >
+            {/* Dynamic Status Filter Tabs with Real Counts */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+              {isStudent
+                ? (
+                    [
+                      { id: "ALL", label: "All Tasks", count: studentCounts.ALL },
+                      { id: "TO_SUBMIT", label: "To Submit", count: studentCounts.TO_SUBMIT },
+                      { id: "SUBMITTED", label: "Submitted", count: studentCounts.SUBMITTED },
+                      { id: "GRADED", label: "Graded", count: studentCounts.GRADED },
+                      { id: "MISSED", label: "Missed", count: studentCounts.MISSED },
+                    ] as const
+                  ).map((tab) => {
+                    const active = studentFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setStudentFilter(tab.id)}
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-[13.5px] font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
+                          active
+                            ? "bg-[#ffbe38] text-[#07162a] border-[#ffbe38]"
+                            : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[11px] leading-none font-bold ${
+                            active
+                              ? "bg-[#07162a]/15 text-[#07162a]"
+                              : "bg-[var(--sp-chip)] text-[var(--sp-ink)]"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })
+                : (
+                    [
+                      { id: "ALL", label: "All Tasks", count: staffCounts.ALL },
+                      { id: "OPEN", label: "Open", count: staffCounts.OPEN },
+                      { id: "CLOSED", label: "Closed", count: staffCounts.CLOSED },
+                    ] as const
+                  ).map((tab) => {
+                    const active = staffFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setStaffFilter(tab.id)}
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-[13.5px] font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
+                          active
+                            ? "bg-[#ffbe38] text-[#07162a] border-[#ffbe38]"
+                            : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[11px] leading-none font-bold ${
+                            active
+                              ? "bg-[#07162a]/15 text-[#07162a]"
+                              : "bg-[var(--sp-chip)] text-[var(--sp-ink)]"
+                          }`}
+                        >
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
             </div>
-          ) : tasks.length === 0 ? (
-            <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-12 text-center">
-              <FileCheck2 className="w-12 h-12 text-[#8FA4BD] mx-auto mb-3 opacity-50" />
-              <h3 className="font-bold text-base text-[#F5F7FB]">No active tasks found</h3>
-              <p className="text-xs text-[#8FA4BD] mt-1 mb-4">
-                {canEdit ? "Publish the first assignment for students." : "Assignments will appear once published by instructors."}
-              </p>
+
+            {/* Search + Deadline Sort + Create Task (for authorized staff) */}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="relative flex-1 sm:flex-none sm:w-60">
+                <Search className="w-4 h-4 text-[var(--sp-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search assignments..."
+                  aria-label="Search assignments"
+                  className="w-full h-10 rounded-full border pl-10 pr-4 text-sm focus:outline-none focus:border-[#ffbe38]"
+                  style={{
+                    backgroundColor: "var(--sp-panel)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSortOrder((prev) => (prev === "ASC" ? "DESC" : "ASC"))}
+                title="Sort by deadline"
+                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full border text-xs font-semibold text-[var(--sp-ink)] hover:border-[#ffbe38] transition-colors cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <ArrowUpDown className="w-3.5 h-3.5 text-[var(--sp-gold)]" />
+                <span>{sortOrder === "ASC" ? "Earliest Due" : "Latest Due"}</span>
+              </button>
+
               {canEdit && (
                 <button
-                  onClick={() => setShowAddModal(true)}
-                  className="px-4 py-2 rounded-xl bg-[#269CF0] text-white font-bold text-xs"
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setShowAddModal(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#0ea5e9] hover:bg-[#0284c7] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+                  style={{ color: "#FFFFFF" }}
                 >
+                  <Plus className="w-4 h-4" />
+                  <span>Create Task</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Assignments Table (Desktop) + Compact Stacked Rows (Mobile) */}
+          {loading ? (
+            <div className="sp-box p-6 space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="h-14 rounded-xl animate-pulse"
+                  style={{ backgroundColor: "var(--sp-chip)" }}
+                />
+              ))}
+            </div>
+          ) : visibleTasks.length === 0 ? (
+            <div className="sp-box p-12 text-center">
+              <FileCheck2 className="w-11 h-11 text-[var(--sp-muted)] mx-auto mb-3 opacity-60" />
+              <h3 className="font-bold text-base text-[var(--sp-ink)]">
+                {tasks.length === 0 ? "No assignments published yet" : "No matching assignments"}
+              </h3>
+              <p className="text-sm text-[var(--sp-muted)] mt-1 mb-5">
+                {tasks.length === 0
+                  ? canEdit
+                    ? "Publish the first assignment for your track students."
+                    : "Assignments will appear here once published by your instructors."
+                  : "Try adjusting your status filter or search query."}
+              </p>
+              {tasks.length === 0 && canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="sp-btn cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
                   Create Task Now
                 </button>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {tasks.map((task) => {
-                const deadlineDate = new Date(task.deadline);
+            <div className="sp-box overflow-hidden">
+              {/* DESKTOP TABLE (md+) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      className="border-b text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--sp-muted)]"
+                      style={{
+                        borderColor: "var(--sp-line)",
+                        backgroundColor: "var(--sp-bg)",
+                      }}
+                    >
+                      <th className="py-3.5 pl-6 pr-4">Assignment</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Due Date</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Score</th>
+                      <th className="py-3.5 pl-4 pr-6 text-right whitespace-nowrap">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y" style={{ borderColor: "var(--sp-line)" }}>
+                    {visibleTasks.map((task) => {
+                      const due = formatDueDate(task.deadline);
+                      const studentStatus = getStudentTaskStatus(task);
 
-                return (
-                  <div
-                    key={task.id}
-                    className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-7 shadow-sm hover:border-[#269CF0] transition-all flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2">
-                          {task.isSubmissionLocked ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1">
-                              <Lock className="w-3 h-3" />
-                              LOCKED (DEADLINE CLOSED)
+                      return (
+                        <tr
+                          key={task.id}
+                          onClick={() => openTaskDetails(task)}
+                          className="group cursor-pointer transition-colors hover:bg-[#ffbe38]/[0.04]"
+                          style={{ borderColor: "var(--sp-line)" }}
+                        >
+                          {/* Column 1: Assignment */}
+                          <td className="py-4 pl-6 pr-4 max-w-[380px]">
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[15px] text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors truncate">
+                                {task.title}
+                              </p>
+                              <div className="mt-1 flex items-center gap-2 text-xs text-[var(--sp-muted)]">
+                                {task.track?.name && (
+                                  <span className="font-medium text-[var(--sp-gold)]/90">
+                                    {task.track.name}
+                                  </span>
+                                )}
+                                {task.materialsLink && (
+                                  <>
+                                    {task.track?.name && <span>·</span>}
+                                    <span className="inline-flex items-center gap-1">
+                                      <FolderOpen className="w-3 h-3" />
+                                      Starter kit
+                                    </span>
+                                  </>
+                                )}
+                                {!isStudent && (user?.role === "ADMIN" || user?.role === "CHAIR_PERSON") && task.createdByName && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="truncate">By {task.createdByName}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+
+                          {/* Column 2: Due Date */}
+                          <td className="py-4 px-4 whitespace-nowrap">
+                            <span className="block text-[13.5px] font-medium text-[var(--sp-ink)]">
+                              {due.date}
                             </span>
-                          ) : (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                              <Unlock className="w-3 h-3" />
-                              SUBMISSIONS OPEN
+                            <span className="block text-xs text-[var(--sp-muted)] mt-0.5">
+                              {due.time}
                             </span>
-                          )}
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#269CF0]/20 text-[#48D5F5] border border-[#269CF0]/30">
-                            {task.maxScore} PTS
-                          </span>
-                        </div>
-                      </div>
+                          </td>
 
-                      <h3 className="text-lg font-black text-[#F5F7FB] mb-2">{task.title}</h3>
-                      <p className="text-xs text-[#8FA4BD] mb-4 line-clamp-3 leading-relaxed">
-                        {task.description}
-                      </p>
-
-                      <div className="bg-[#07172A] p-3 rounded-2xl border border-[#1E3A5F] mb-4 space-y-1.5 text-xs text-[#8FA4BD]">
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-rose-400" />
-                          <span className="font-bold text-[#F5F7FB]">Deadline:</span>
-                          <span className="font-mono">
-                            {deadlineDate.toLocaleString("en-US", {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                              hour12: true,
-                            })}
-                          </span>
-                        </div>
-                        {task.materialsLink && (
-                          <div className="flex items-center gap-1.5 pt-1">
-                            <FolderOpen className="w-3.5 h-3.5 text-[#269CF0]" />
-                            <a
-                              href={task.materialsLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-[#48D5F5] hover:underline font-bold inline-flex items-center gap-1"
-                            >
-                              Open Task Guide / Starter Kit
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Admin & Chair visibility: Who created this task */}
-                      {(user?.role === "ADMIN" || user?.role === "CHAIR_PERSON") && (task.createdByName || task.createdByRole) && (
-                        <div className="mb-4 px-3.5 py-2 rounded-2xl bg-[#07172A] border border-[#1E3A5F] flex items-center justify-between text-xs">
-                          <span className="text-[#8FA4BD] font-medium">Added By:</span>
-                          <div className="flex items-center gap-1.5 font-bold">
-                            <span className="text-[#F5F7FB]">👤 {task.createdByName}</span>
-                            <span className="px-2 py-0.5 rounded text-[10px] bg-[#E5A93C]/20 text-[#E5A93C] border border-[#E5A93C]/30 uppercase">
-                              {task.createdByRole}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Student view banner */}
-                      {user?.role === "STUDENT" && (
-                        <div className="mb-4 p-3 rounded-xl border text-xs">
-                          {task.mySubmission ? (
-                            <div className="flex items-center justify-between text-emerald-400 bg-emerald-500/10 border-emerald-500/30 p-2 rounded-lg">
-                              <span className="font-bold flex items-center gap-1.5">
-                                <CheckCircle className="w-4 h-4" />
-                                Solution Submitted
+                          {/* Column 3: Status */}
+                          <td className="py-4 px-4 whitespace-nowrap">
+                            {isStudent ? (
+                              renderStudentStatusPill(studentStatus)
+                            ) : task.isSubmissionLocked ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border border-rose-400/40 bg-rose-500/14 text-rose-700 dark:text-rose-300">
+                                <Lock className="w-3 h-3" />
+                                Closed
                               </span>
-                              {task.mySubmission.score !== null ? (
-                                <span className="font-black bg-emerald-500/20 px-2 py-0.5 rounded text-emerald-300">
-                                  Score: {task.mySubmission.score} / {task.maxScore}
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border border-emerald-400/40 bg-emerald-500/14 text-emerald-700 dark:text-emerald-300">
+                                <Unlock className="w-3 h-3" />
+                                Open
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Column 4: Score */}
+                          <td className="py-4 px-4 whitespace-nowrap font-mono text-[13.5px]">
+                            {isStudent ? (
+                              task.mySubmission?.score !== null &&
+                              task.mySubmission?.score !== undefined ? (
+                                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                  {task.mySubmission.score} / {task.maxScore}
                                 </span>
                               ) : (
-                                <span className="text-[#8FA4BD] text-[10px]">Pending Grading</span>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="text-amber-400 bg-[#E5A93C]/10 border-[#E5A93C]/30 p-2 rounded-lg flex items-center justify-between font-bold">
-                              <span>Not submitted yet</span>
-                              {task.isSubmissionLocked && <span className="text-rose-400">Deadline Missed</span>}
-                            </div>
+                                <span className="text-[var(--sp-muted)]">
+                                  — / {task.maxScore}
+                                </span>
+                              )
+                            ) : (
+                              <div>
+                                <span className="font-bold text-[var(--sp-ink)]">
+                                  {task.maxScore} pts
+                                </span>
+                                <span className="block text-[11.5px] text-[var(--sp-muted)] font-sans">
+                                  {task._count.submissions} submitted
+                                </span>
+                              </div>
+                            )}
+                          </td>
+
+                          {/* Column 5: Action */}
+                          <td
+                            className="py-4 pl-4 pr-6 text-right whitespace-nowrap"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {isStudent ? (
+                              renderStudentActionButton(task, studentStatus)
+                            ) : canEdit ? (
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEdit(task)}
+                                  title="Edit task"
+                                  className="p-2 rounded-lg border text-[var(--sp-muted)] hover:text-[var(--sp-ink)] hover:border-[#ffbe38] transition-colors cursor-pointer"
+                                  style={{ borderColor: "var(--sp-line)" }}
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openExceptionModal(task)}
+                                  title="Grant student deadline exception"
+                                  className="p-2 rounded-lg border text-[var(--sp-gold)] hover:border-[#ffbe38] transition-colors cursor-pointer"
+                                  style={{ borderColor: "var(--sp-line)" }}
+                                >
+                                  <ShieldCheck className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setExtendModalTask(task);
+                                    setNewDeadline("");
+                                  }}
+                                  title="Extend general deadline"
+                                  className="p-2 rounded-lg border text-[var(--sp-muted)] hover:text-[var(--sp-ink)] hover:border-[#ffbe38] transition-colors cursor-pointer"
+                                  style={{ borderColor: "var(--sp-line)" }}
+                                >
+                                  <CalendarClock className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTask(task.id, task.title)}
+                                  title="Delete task"
+                                  className="p-2 rounded-lg border text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                  style={{ borderColor: "var(--sp-line)" }}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                                <Link
+                                  href={`/tasks/${task.id}`}
+                                  className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd068] px-3.5 py-2 text-xs font-bold transition-colors"
+                                  style={{ color: "#07162a" }}
+                                >
+                                  <span>Grade ({task._count.submissions})</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </Link>
+                              </div>
+                            ) : (
+                              <Link
+                                href={`/tasks/${task.id}`}
+                                className="sp-outline text-xs py-2 px-3.5"
+                              >
+                                View
+                              </Link>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* MOBILE COMPACT STACKED ROWS (< md) */}
+              <div className="md:hidden divide-y" style={{ borderColor: "var(--sp-line)" }}>
+                {visibleTasks.map((task) => {
+                  const due = formatDueDate(task.deadline);
+                  const studentStatus = getStudentTaskStatus(task);
+
+                  return (
+                    <div
+                      key={task.id}
+                      onClick={() => openTaskDetails(task)}
+                      className="p-4 space-y-3 cursor-pointer"
+                      style={{ borderColor: "var(--sp-line)" }}
+                    >
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-[15px] text-[var(--sp-ink)] leading-snug">
+                            {task.title}
+                          </h4>
+                          {task.track?.name && (
+                            <span className="text-xs text-[var(--sp-gold)] font-medium block mt-0.5">
+                              {task.track.name}
+                            </span>
                           )}
                         </div>
-                      )}
-                    </div>
+                        <div className="shrink-0">
+                          {isStudent ? (
+                            renderStudentStatusPill(studentStatus)
+                          ) : task.isSubmissionLocked ? (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-rose-500/14 text-rose-600 dark:text-rose-300 border border-rose-400/35">
+                              Closed
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-500/14 text-emerald-600 dark:text-emerald-300 border border-emerald-400/35">
+                              Open
+                            </span>
+                          )}
+                        </div>
+                      </div>
 
-                    <div className="pt-4 border-t border-[#1E3A5F] flex items-center justify-between">
-                      {canEdit ? (
-                        <>
-                          <span className="text-xs text-[#8FA4BD] font-bold">
-                            {task._count.submissions} Submissions
-                          </span>
-                          <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center justify-between text-xs text-[var(--sp-muted)]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5" />
+                          {due.date} · {due.time}
+                        </span>
+                        <span className="font-mono font-semibold text-[var(--sp-ink)]">
+                          {isStudent
+                            ? task.mySubmission?.score !== null &&
+                              task.mySubmission?.score !== undefined
+                              ? `${task.mySubmission.score} / ${task.maxScore}`
+                              : `— / ${task.maxScore}`
+                            : `${task.maxScore} pts · ${task._count.submissions} subs`}
+                        </span>
+                      </div>
+
+                      <div
+                        className="pt-2 flex items-center justify-end gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {isStudent ? (
+                          renderStudentActionButton(task, studentStatus)
+                        ) : canEdit ? (
+                          <>
                             <button
-                              onClick={() => {
-                                setExtendModalTask(task);
-                                setNewDeadline("");
-                              }}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#07172A] hover:bg-[#10243C] text-[#8FA4BD] hover:text-white font-bold text-xs border border-[#1E3A5F]"
-                              title="Extend general deadline"
+                              type="button"
+                              onClick={() => openTaskDetails(task)}
+                              className="sp-outline text-xs py-1.5 px-3 cursor-pointer"
                             >
-                              Extend
-                            </button>
-                            <button
-                              onClick={() => openExceptionModal(task)}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#07172A] hover:bg-[#10243C] text-[#E5A93C] font-bold text-xs border border-[#E5A93C]/30 cursor-pointer"
-                              title="Grant exception to specific student"
-                            >
-                              Exception
-                            </button>
-                            <button
-                              onClick={() => handleOpenEdit(task)}
-                              className="px-2.5 py-1.5 rounded-xl bg-[#07172A] hover:bg-[#10243C] text-[#48D5F5] font-bold text-xs border border-[#269CF0]/30"
-                              title="Edit task title, description & score"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleDeleteTask(task.id, task.title)}
-                              className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs border border-rose-500/30"
-                              title="Delete task"
-                            >
-                              Delete
+                              Manage
                             </button>
                             <Link
                               href={`/tasks/${task.id}`}
-                              className="px-3.5 py-1.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5"
+                              className="inline-flex items-center gap-1 rounded-[10px] bg-[#ffbe38] px-3.5 py-1.5 text-xs font-bold"
+                              style={{ color: "#07162a" }}
                             >
                               Grade ({task._count.submissions})
                               <ArrowRight className="w-3.5 h-3.5" />
                             </Link>
-                          </div>
-                        </>
-                      ) : (
-                        <Link
-                          href={`/tasks/${task.id}`}
-                          className={`w-full py-2.5 rounded-xl font-black text-xs text-center transition-all ${
-                            task.mySubmission
-                              ? "bg-[#07172A] text-[#F5F7FB] border border-[#1E3A5F] hover:bg-[#10243C]"
-                              : task.isSubmissionLocked
-                              ? "bg-[#07172A] text-[#8FA4BD] border border-[#1E3A5F] cursor-not-allowed"
-                              : "bg-[#269CF0] hover:bg-[#1E82CB] text-white"
-                          }`}
-                        >
-                          {task.mySubmission ? "Review My Submission" : "Submit Google Drive Solution →"}
-                        </Link>
-                      )}
+                          </>
+                        ) : (
+                          <Link
+                            href={`/tasks/${task.id}`}
+                            className="sp-outline text-xs py-1.5 px-3"
+                          >
+                            View
+                          </Link>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           )}
+        </div>
+      </main>
 
-          {/* Add Task Modal */}
-          {showAddModal && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
-                <h3 className="text-xl font-black text-[#F5F7FB] mb-2 flex items-center gap-2">
-                  <FileCheck2 className="w-5 h-5 text-[#269CF0]" />
-                  Create New Track Assignment
+      {/* ASSIGNMENT DETAIL, SUBMISSION & FEEDBACK MODAL */}
+      {detailTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDetailTask(null);
+          }}
+        >
+          <div
+            className="w-full max-w-xl rounded-[18px] border p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            {/* Header */}
+            <div
+              className="flex items-start justify-between gap-3 pb-4 border-b"
+              style={{ borderColor: "var(--sp-line)" }}
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  {detailTask.track?.name && (
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--sp-gold)]">
+                      {detailTask.track.name}
+                    </span>
+                  )}
+                  <span className="text-xs text-[var(--sp-muted)]">·</span>
+                  <span className="text-xs font-mono font-semibold text-[var(--sp-muted)]">
+                    Max {detailTask.maxScore} pts
+                  </span>
+                  {isStudent && renderStudentStatusPill(getStudentTaskStatus(detailTask))}
+                </div>
+                <h3 className="text-xl font-bold text-[var(--sp-ink)] leading-snug">
+                  {detailTask.title}
                 </h3>
+                <p className="text-xs text-[var(--sp-muted)] mt-1.5 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[var(--sp-gold)]" />
+                  <span>
+                    Due {formatDueDate(detailTask.deadline).date} at{" "}
+                    {formatDueDate(detailTask.deadline).time}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailTask(null)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-                {error && (
-                  <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold">
-                    {error}
+            {/* Full Description & Requirements */}
+            <div className="mt-4 space-y-4">
+              <div>
+                <h4 className="text-[11.5px] font-bold uppercase tracking-wider text-[var(--sp-muted)] mb-1.5">
+                  Description &amp; Requirements
+                </h4>
+                <div
+                  className="rounded-xl border p-4 text-sm leading-relaxed whitespace-pre-line"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                >
+                  {detailTask.description}
+                </div>
+              </div>
+
+              {/* Starter Kit / Attachment */}
+              {detailTask.materialsLink && (
+                <a
+                  href={detailTask.materialsLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3 hover:border-[#ffbe38] transition-colors"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                  }}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <FolderOpen className="w-4 h-4 text-[var(--sp-gold)] shrink-0" />
+                    <span className="text-sm font-semibold text-[var(--sp-ink)] truncate">
+                      Task Starter Kit &amp; Reference Materials
+                    </span>
+                  </div>
+                  <ExternalLink className="w-4 h-4 text-[var(--sp-gold)] shrink-0" />
+                </a>
+              )}
+
+              {/* Admin/Chair Author Attribution */}
+              {(user?.role === "ADMIN" || user?.role === "CHAIR_PERSON") &&
+                (detailTask.createdByName || detailTask.createdByRole) && (
+                  <div
+                    className="flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                    }}
+                  >
+                    <span className="text-[var(--sp-muted)]">Created by</span>
+                    <span className="font-semibold text-[var(--sp-ink)]">
+                      {detailTask.createdByName}{" "}
+                      {detailTask.createdByRole ? `(${detailTask.createdByRole})` : ""}
+                    </span>
                   </div>
                 )}
 
-                <form onSubmit={handleCreateTask} className="space-y-4 text-xs">
-                  {!user?.assignedTrackId && (
-                    <div>
-                      <label className="block font-bold text-[#8FA4BD] mb-1">Target Track *</label>
-                      <select
-                        value={targetTrackId}
-                        onChange={(e) => setTargetTrackId(e.target.value)}
-                        required
-                        className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
+              {/* STUDENT SECTION: Graded Feedback, Submission Details, or Drive Submit Form */}
+              {isStudent && (
+                <div className="space-y-4 pt-2 border-t" style={{ borderColor: "var(--sp-line)" }}>
+                  {detailTask.mySubmission?.score !== null &&
+                    detailTask.mySubmission?.score !== undefined && (
+                      <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                            <Award className="w-4 h-4" />
+                            Graded Result
+                          </span>
+                          <span className="font-mono text-base font-extrabold text-emerald-700 dark:text-emerald-300">
+                            {detailTask.mySubmission.score} / {detailTask.maxScore}
+                          </span>
+                        </div>
+                        {detailTask.mySubmission.feedback && (
+                          <div className="pt-2 border-t border-emerald-500/20 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                            <MessageSquare className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <p className="leading-relaxed whitespace-pre-line">
+                              {detailTask.mySubmission.feedback}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                  {detailTask.mySubmission && (
+                    <div
+                      className="rounded-xl border p-3.5 text-xs space-y-1.5"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-[var(--sp-muted)]">
+                          Submitted Solution Link
+                        </span>
+                        <span className="text-[11px] text-[var(--sp-muted)]">
+                          {new Date(detailTask.mySubmission.submittedAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <a
+                        href={detailTask.mySubmission.solutionLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sky-600 dark:text-sky-400 hover:underline font-medium break-all inline-flex items-center gap-1"
                       >
-                        {tracks.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name}
-                          </option>
-                        ))}
-                      </select>
+                        <span>{detailTask.mySubmission.solutionLink}</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      </a>
                     </div>
                   )}
 
-                  <div>
-                    <label className="block font-bold text-[#8FA4BD] mb-1">Task Title *</label>
-                    <input
-                      type="text"
-                      required
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. Project 1: Responsive E-Commerce Landing Page"
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#8FA4BD] mb-1">Description & Deliverables *</label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Specify requirements, technologies, and what students must include in their Drive upload..."
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0] resize-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-[#8FA4BD] mb-1">Max Score *</label>
-                      <input
-                        type="number"
-                        min={1}
-                        required
-                        value={maxScore}
-                        onChange={(e) => setMaxScore(Number(e.target.value))}
-                        className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-[#8FA4BD] mb-1">Deadline Date & Time *</label>
-                      <input
-                        type="datetime-local"
-                        required
-                        value={deadline}
-                        onChange={(e) => setDeadline(e.target.value)}
-                        className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#8FA4BD] mb-1">
-                      Starter Kit / Template Link (Google Drive / GitHub)
-                    </label>
-                    <input
-                      type="url"
-                      value={materialsLink}
-                      onChange={(e) => setMaterialsLink(e.target.value)}
-                      placeholder="https://drive.google.com/..."
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                    />
-                  </div>
-
-                  <div className="pt-4 border-t border-[#1E3A5F] flex justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddModal(false)}
-                      className="px-4 py-2 rounded-xl text-[#8FA4BD] hover:text-white font-bold"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="px-6 py-2 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-bold"
-                    >
-                      {submitting ? "Publishing..." : "Publish Task"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Extend Deadline Modal */}
-          {extendModalTask && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl">
-                <h3 className="text-xl font-black text-[#F5F7FB] mb-2">Reopen / Extend Deadline</h3>
-                <p className="text-xs text-[#8FA4BD] mb-4">Task: {extendModalTask.title}</p>
-                <form onSubmit={handleExtendDeadline} className="space-y-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-[#8FA4BD] mb-1">New Deadline *</label>
-                    <input
-                      type="datetime-local"
-                      required
-                      value={newDeadline}
-                      onChange={(e) => setNewDeadline(e.target.value)}
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                    />
-                  </div>
-                  <div className="pt-4 border-t border-[#1E3A5F] flex justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setExtendModalTask(null)}
-                      className="px-4 py-2 rounded-xl text-[#8FA4BD] hover:text-white font-bold"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                    >
-                      Save & Unlock Submissions
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Edit Task Modal */}
-          {editTask && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
-                <h3 className="text-xl font-black text-[#F5F7FB] mb-2 flex items-center gap-2">
-                  <FileCheck2 className="w-5 h-5 text-[#269CF0]" />
-                  Edit Task Details
-                </h3>
-                <p className="text-xs text-[#8FA4BD] mb-4">Update assignment content, score or deadline.</p>
-
-                <form onSubmit={handleSaveEditTask} className="space-y-4 text-xs">
-                  <div>
-                    <label className="block font-bold text-[#8FA4BD] mb-1">Task Title *</label>
-                    <input
-                      type="text"
-                      required
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#8FA4BD] mb-1">Description & Deliverables *</label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0] resize-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block font-bold text-[#8FA4BD] mb-1">Max Score *</label>
-                      <input
-                        type="number"
-                        min={1}
-                        required
-                        value={editMaxScore}
-                        onChange={(e) => setEditMaxScore(Number(e.target.value))}
-                        className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-[#8FA4BD] mb-1">Deadline Date & Time *</label>
-                      <input
-                        type="datetime-local"
-                        required
-                        value={editDeadline}
-                        onChange={(e) => setEditDeadline(e.target.value)}
-                        className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-[#8FA4BD] mb-1">
-                      Starter Kit / Template Link (Google Drive / GitHub)
-                    </label>
-                    <input
-                      type="url"
-                      value={editMaterialsLink}
-                      onChange={(e) => setEditMaterialsLink(e.target.value)}
-                      placeholder="https://drive.google.com/..."
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                    />
-                  </div>
-
-                  <div className="pt-4 border-t border-[#1E3A5F] flex justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setEditTask(null)}
-                      className="px-4 py-2 rounded-xl text-[#8FA4BD] hover:text-white font-bold"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={savingEdit}
-                      className="px-6 py-2 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-bold"
-                    >
-                      {savingEdit ? "Saving..." : "Save Changes"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Student Exception Modal */}
-          {exceptionTask && (
-            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-10 h-10 rounded-2xl bg-[#E5A93C]/20 text-[#E5A93C] border border-[#E5A93C]/30 flex items-center justify-center">
-                    <ShieldCheck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-black text-[#F5F7FB]">Grant Student Extension</h3>
-                    <span className="text-xs text-[#8FA4BD]">Individual Deadline Exemption</span>
-                  </div>
-                </div>
-
-                <p className="text-xs text-[#8FA4BD] mb-4">
-                  Allow an enrolled student to submit after the main deadline for:{" "}
-                  <strong className="text-white">{exceptionTask.title}</strong>
-                </p>
-
-                {exceptionTask.exceptions && (
-                  <div className="mb-4 p-3 bg-[#07172A] rounded-xl border border-[#1E3A5F] text-xs">
-                    <span className="text-[#8FA4BD] block mb-1 font-bold">Existing Exemptions Granted:</span>
-                    <div className="space-y-1 max-h-24 overflow-y-auto">
-                      {(() => {
-                        try {
-                          const parsed = JSON.parse(exceptionTask.exceptions);
-                          if (Array.isArray(parsed)) {
-                            return parsed.map((ex: any, idx: number) => (
-                              <div key={idx} className="flex justify-between items-center text-[11px] text-[#CBD5E1]">
-                                <span>{typeof ex === "string" ? ex : ex?.studentName || ex?.studentEmail}</span>
-                                {typeof ex === "object" && ex?.until && (
-                                  <span className="text-emerald-400 font-mono text-[10px]">
-                                    until {new Date(ex.until).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                  </span>
-                                )}
-                              </div>
-                            ));
-                          }
-                        } catch {}
-                        return <span className="text-[#8FA4BD]">{exceptionTask.exceptions}</span>;
-                      })()}
-                    </div>
-                  </div>
-                )}
-
-                {loadingTrackStudents ? (
-                  <div className="p-8 text-center text-xs text-[#8FA4BD]">Loading enrolled students in track...</div>
-                ) : trackStudentsForException.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-amber-400 bg-amber-500/10 rounded-2xl border border-amber-500/20">
-                    No approved students found enrolled in this track yet.
-                  </div>
-                ) : (
-                  <form onSubmit={handleSaveException} className="space-y-4 text-xs">
-                    <div>
-                      <label className="block font-bold text-[#8FA4BD] mb-1">
-                        Select Enrolled Student *
-                      </label>
-                      <select
-                        required
-                        value={exceptionStudentId}
-                        onChange={(e) => setExceptionStudentId(e.target.value)}
-                        className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#E5A93C] cursor-pointer"
-                      >
-                        {trackStudentsForException.map((st) => (
-                          <option key={st.id} value={st.id}>
-                            {st.name} — ({st.email})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block font-bold text-[#8FA4BD] mb-1">
-                        Extended Deadline (Date & Time) *
-                      </label>
-                      <input
-                        type="datetime-local"
-                        required
-                        value={exceptionUntil}
-                        onChange={(e) => setExceptionUntil(e.target.value)}
-                        className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#E5A93C]"
-                      >
-                      </input>
-                      <span className="text-[10px] text-[#8FA4BD] mt-1 block">
-                        Submissions will remain unlocked for this student until this exact date & time.
+                  {detailTask.isSubmissionLocked ? (
+                    <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-2">
+                      <Lock className="w-4 h-4 shrink-0" />
+                      <span>
+                        Submissions are closed for this assignment. Contact your track instructor if you need an extension.
                       </span>
                     </div>
+                  ) : (
+                    <form onSubmit={handleSubmitSolution} className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--sp-muted)] mb-1.5">
+                          Google Drive / Repository Solution Link *
+                        </label>
+                        <input
+                          type="url"
+                          required
+                          placeholder="https://drive.google.com/..."
+                          value={solutionLink}
+                          onChange={(e) => setSolutionLink(e.target.value)}
+                          className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#ffbe38]"
+                          style={{
+                            backgroundColor: "var(--sp-bg)",
+                            borderColor: "var(--sp-line)",
+                            color: "var(--sp-ink)",
+                          }}
+                        />
+                      </div>
 
-                    <div className="pt-3 border-t border-[#1E3A5F] flex justify-end gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setExceptionTask(null)}
-                        className="px-4 py-2 rounded-xl text-[#8FA4BD] hover:text-white font-bold cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={savingException}
-                        className="px-5 py-2.5 rounded-xl bg-[#E5A93C] hover:bg-[#D4982B] text-[#050D1A] font-black cursor-pointer shadow-md disabled:opacity-50"
-                      >
-                        {savingException ? "Granting..." : "Grant Extension"}
-                      </button>
-                    </div>
-                  </form>
-                )}
+                      {submissionMsg && (
+                        <div
+                          className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+                            submissionMsg.isError
+                              ? "bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400"
+                              : "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
+                          }`}
+                        >
+                          {submissionMsg.isError ? (
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>{submissionMsg.text}</span>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <Link
+                          href={`/tasks/${detailTask.id}`}
+                          className="text-xs font-semibold text-[var(--sp-gold)] hover:underline"
+                        >
+                          Open full assignment page
+                        </Link>
+                        <button
+                          type="submit"
+                          disabled={submittingSolution || !solutionLink.trim()}
+                          className="inline-flex items-center gap-2 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd068] disabled:opacity-50 px-5 py-2.5 text-xs font-bold transition-colors cursor-pointer"
+                          style={{ color: "#07162a" }}
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>
+                            {submittingSolution
+                              ? "Submitting..."
+                              : detailTask.mySubmission
+                              ? "Update Link"
+                              : "Submit Link"}
+                          </span>
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              {/* STAFF MANAGEMENT ACTIONS INSIDE MODAL */}
+              {canEdit && (
+                <div
+                  className="pt-4 border-t flex flex-wrap items-center justify-between gap-2"
+                  style={{ borderColor: "var(--sp-line)" }}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const t = detailTask;
+                        setDetailTask(null);
+                        handleOpenEdit(t);
+                      }}
+                      className="sp-outline text-xs py-2 px-3 cursor-pointer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const t = detailTask;
+                        setDetailTask(null);
+                        setExtendModalTask(t);
+                        setNewDeadline("");
+                      }}
+                      className="sp-outline text-xs py-2 px-3 cursor-pointer"
+                    >
+                      <CalendarClock className="w-3.5 h-3.5" />
+                      Extend
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const t = detailTask;
+                        setDetailTask(null);
+                        openExceptionModal(t);
+                      }}
+                      className="sp-outline text-xs py-2 px-3 cursor-pointer"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-[var(--sp-gold)]" />
+                      Exception
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleTaskClosed(detailTask)}
+                      className="sp-outline text-xs py-2 px-3 cursor-pointer"
+                    >
+                      {detailTask.isClosed ? (
+                        <>
+                          <Unlock className="w-3.5 h-3.5" /> Unlock
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3.5 h-3.5" /> Close
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTask(detailTask.id, detailTask.title)}
+                      className="inline-flex items-center gap-1.5 rounded-[10px] border border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 px-3 py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete
+                    </button>
+                  </div>
+
+                  <Link
+                    href={`/tasks/${detailTask.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd068] px-4 py-2 text-xs font-bold"
+                    style={{ color: "#07162a" }}
+                  >
+                    <span>Review &amp; Grade ({detailTask._count.submissions})</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Task Modal */}
+      {showAddModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddModal(false);
+          }}
+        >
+          <div
+            className="w-full max-w-xl rounded-[18px] border p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-[var(--sp-ink)] flex items-center gap-2">
+                <FileCheck2 className="w-5 h-5 text-[var(--sp-gold)]" />
+                Create New Track Assignment
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 text-xs font-bold">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateTask} className="space-y-4 text-xs">
+              {!user?.assignedTrackId && (
+                <div>
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                    Target Track *
+                  </label>
+                  <select
+                    value={targetTrackId}
+                    onChange={(e) => setTargetTrackId(e.target.value)}
+                    required
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  >
+                    {tracks.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                  Task Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Project 1: Responsive E-Commerce Landing Page"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                  Description &amp; Deliverables *
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Specify requirements, technologies, and deliverables..."
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38] resize-none"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                    Max Score *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={maxScore}
+                    onChange={(e) => setMaxScore(Number(e.target.value))}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                    Deadline Date &amp; Time *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                  Starter Kit / Template Link (Google Drive / GitHub)
+                </label>
+                <input
+                  type="url"
+                  value={materialsLink}
+                  onChange={(e) => setMaterialsLink(e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div
+                className="pt-4 border-t flex justify-end gap-3"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl text-[var(--sp-muted)] hover:text-[var(--sp-ink)] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="sp-btn text-xs py-2.5 px-5 cursor-pointer disabled:opacity-50"
+                >
+                  {submitting ? "Publishing..." : "Publish Task"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Extend Deadline Modal */}
+      {extendModalTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setExtendModalTask(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[18px] border p-6 sm:p-7 shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <h3 className="text-lg font-bold text-[var(--sp-ink)] mb-1">
+              Reopen / Extend Deadline
+            </h3>
+            <p className="text-xs text-[var(--sp-muted)] mb-4">Task: {extendModalTask.title}</p>
+            <form onSubmit={handleExtendDeadline} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                  New Deadline *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={newDeadline}
+                  onChange={(e) => setNewDeadline(e.target.value)}
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+              <div
+                className="pt-4 border-t flex justify-end gap-3"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setExtendModalTask(null)}
+                  className="px-4 py-2 rounded-xl text-[var(--sp-muted)] hover:text-[var(--sp-ink)] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold cursor-pointer"
+                  style={{ color: "#FFFFFF" }}
+                >
+                  Save &amp; Unlock
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Task Modal */}
+      {editTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditTask(null);
+          }}
+        >
+          <div
+            className="w-full max-w-xl rounded-[18px] border p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <h3 className="text-lg font-bold text-[var(--sp-ink)] mb-1 flex items-center gap-2">
+              <FileCheck2 className="w-5 h-5 text-[var(--sp-gold)]" />
+              Edit Task Details
+            </h3>
+            <p className="text-xs text-[var(--sp-muted)] mb-4">
+              Update assignment content, score, or deadline.
+            </p>
+
+            <form onSubmit={handleSaveEditTask} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                  Task Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                  Description &amp; Deliverables *
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38] resize-none"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                    Max Score *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={editMaxScore}
+                    onChange={(e) => setEditMaxScore(Number(e.target.value))}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                    Deadline Date &amp; Time *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={editDeadline}
+                    onChange={(e) => setEditDeadline(e.target.value)}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                  Starter Kit / Template Link (Google Drive / GitHub)
+                </label>
+                <input
+                  type="url"
+                  value={editMaterialsLink}
+                  onChange={(e) => setEditMaterialsLink(e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div
+                className="pt-4 border-t flex justify-end gap-3"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setEditTask(null)}
+                  className="px-4 py-2 rounded-xl text-[var(--sp-muted)] hover:text-[var(--sp-ink)] font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="sp-btn text-xs py-2.5 px-5 cursor-pointer disabled:opacity-50"
+                >
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Student Exception Modal */}
+      {exceptionTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setExceptionTask(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[18px] border p-6 sm:p-7 shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div className="flex items-center gap-2.5 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-[#ffbe38]/15 text-[var(--sp-gold)] border border-[#ffbe38]/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-[var(--sp-ink)]">
+                  Grant Student Extension
+                </h3>
+                <span className="text-xs text-[var(--sp-muted)]">
+                  Individual Deadline Exemption
+                </span>
               </div>
             </div>
-          )}
-        </main>
-      </div>
+
+            <p className="text-xs text-[var(--sp-muted)] mb-4">
+              Allow an enrolled student to submit after the main deadline for:{" "}
+              <strong className="text-[var(--sp-ink)]">{exceptionTask.title}</strong>
+            </p>
+
+            {exceptionTask.exceptions && (
+              <div
+                className="mb-4 p-3 rounded-xl border text-xs"
+                style={{
+                  backgroundColor: "var(--sp-bg)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <span className="text-[var(--sp-muted)] block mb-1 font-semibold">
+                  Existing Exemptions Granted:
+                </span>
+                <div className="space-y-1 max-h-24 overflow-y-auto">
+                  {(() => {
+                    try {
+                      const parsed = JSON.parse(exceptionTask.exceptions);
+                      if (Array.isArray(parsed)) {
+                        return parsed.map((ex: any, idx: number) => (
+                          <div
+                            key={idx}
+                            className="flex justify-between items-center text-[11px]"
+                          >
+                            <span>
+                              {typeof ex === "string" ? ex : ex?.studentName || ex?.studentEmail}
+                            </span>
+                            {typeof ex === "object" && ex?.until && (
+                              <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[10px]">
+                                until{" "}
+                                {new Date(ex.until).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        ));
+                      }
+                    } catch {}
+                    return <span className="text-[var(--sp-muted)]">{exceptionTask.exceptions}</span>;
+                  })()}
+                </div>
+              </div>
+            )}
+
+            {loadingTrackStudents ? (
+              <div className="p-8 text-center text-xs text-[var(--sp-muted)]">
+                Loading enrolled students in track...
+              </div>
+            ) : trackStudentsForException.length === 0 ? (
+              <div className="p-6 text-center text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                No approved students found enrolled in this track yet.
+              </div>
+            ) : (
+              <form onSubmit={handleSaveException} className="space-y-4 text-xs">
+                <div>
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                    Select Enrolled Student *
+                  </label>
+                  <select
+                    required
+                    value={exceptionStudentId}
+                    onChange={(e) => setExceptionStudentId(e.target.value)}
+                    className="w-full rounded-xl border px-3 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38] cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  >
+                    {trackStudentsForException.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name} — ({st.email})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1">
+                    Extended Deadline (Date &amp; Time) *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={exceptionUntil}
+                    onChange={(e) => setExceptionUntil(e.target.value)}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  />
+                  <span className="text-[10.5px] text-[var(--sp-muted)] mt-1 block">
+                    Submissions remain unlocked for this student until this exact date &amp; time.
+                  </span>
+                </div>
+
+                <div
+                  className="pt-3 border-t flex justify-end gap-3"
+                  style={{ borderColor: "var(--sp-line)" }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExceptionTask(null)}
+                    className="px-4 py-2 rounded-xl text-[var(--sp-muted)] hover:text-[var(--sp-ink)] font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingException}
+                    className="sp-btn text-xs py-2.5 px-5 cursor-pointer disabled:opacity-50"
+                  >
+                    {savingException ? "Granting..." : "Grant Extension"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
