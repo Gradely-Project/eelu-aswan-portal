@@ -41,6 +41,7 @@ html.light-mode {
 }
 
 html, body {
+  width: 100%;
   overflow-x: clip;
   max-width: 100vw;
 }
@@ -378,16 +379,25 @@ html.student-mode main {
   color: var(--sp-ink) !important;
 }
 
-/* Align all internal sub-pages to the exact 1360px / 89% reference container grid */
+/* Align all internal sub-pages to the centered 1440px reference container grid with fluid gutters */
+.portal-shell-container {
+  max-width: 1440px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(16px, 4vw, 48px);
+  padding-right: clamp(16px, 4vw, 48px);
+}
+
 html.student-mode main.max-w-7xl,
 html.student-mode main.max-w-6xl,
 html.student-mode main.max-w-5xl {
-  max-width: 1360px !important;
-  width: 89% !important;
+  max-width: 1440px !important;
+  width: 100% !important;
   margin-left: auto !important;
   margin-right: auto !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+  padding-left: clamp(16px, 4vw, 48px) !important;
+  padding-right: clamp(16px, 4vw, 48px) !important;
   padding-top: 2rem !important;
 }
 
@@ -398,7 +408,9 @@ html.student-mode main.max-w-5xl {
   html.student-mode main.max-w-7xl,
   html.student-mode main.max-w-6xl,
   html.student-mode main.max-w-5xl {
-    width: 92% !important;
+    width: 100% !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
     padding-top: 1.25rem !important;
   }
 }
@@ -466,19 +478,38 @@ html.student-mode.light-mode main .text-\[\#8FA4BD\]:not(.sp-hero):not(.sp-hero 
   color: #48617b !important;
 }
 
-/* Protect Student Hero Banner background & typography in BOTH Light and Dark modes */
+/* Protect Student Hero Banner background & typography in BOTH Light and Dark modes.
+   Centers artwork within 1440px container so wide/zoomed viewports never stretch image past right rail. */
 .sp-hero {
+  position: relative;
+  overflow: hidden;
+  background-color: #061321 !important;
+}
+.sp-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 1440px;
+  margin: 0 auto;
   background:
-    linear-gradient(90deg, #061321 0%, #061321e8 34%, #06132166 64%, #0613211a 100%),
-    url('/redesign/nile.webp') right 52% / cover no-repeat !important;
-  background-color: #081a30 !important;
+    linear-gradient(90deg, #061321 0%, #061321e8 34%, #06132166 64%, rgba(6, 19, 33, 0.08) 92%, #061321 100%),
+    url('/redesign/nile.webp') right 52% / cover no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+.sp-hero > * {
+  position: relative;
+  z-index: 1;
 }
 
 @media (max-width: 768px) {
-  .sp-hero {
+  .sp-hero::before {
     background:
       linear-gradient(180deg, rgba(6, 19, 33, 0.84) 0%, rgba(6, 19, 33, 0.72) 55%, rgba(6, 19, 33, 0.92) 100%),
-      url('/redesign/nile.webp') 72% 50% / cover no-repeat !important;
+      url('/redesign/nile.webp') 72% 50% / cover no-repeat;
   }
 }
 
@@ -509,20 +540,46 @@ html.light-mode main .sp-hero .sp-hero-muted {
   color: #d9e5f3 !important;
 }
 
-/* Compact Internal Page Header Banner (Matches Reference Bright Aswan Panorama) */
+/* Compact Internal Page Header Banner (Matches Reference Bright Aswan Panorama, aligned to 1440px rail) */
 .sp-banner {
-  background:
-    linear-gradient(90deg, #061321 0%, #061321f2 24%, #061321a8 38%, rgba(6, 19, 33, 0.16) 56%, rgba(6, 19, 33, 0.04) 80%, transparent 100%),
-    url('/redesign/nile.webp') right 46% / 74% auto no-repeat !important;
+  position: relative;
+  overflow: hidden;
   background-color: #061321 !important;
   color: #ffffff !important;
 }
+.sp-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 1440px;
+  margin: 0 auto;
+  background:
+    linear-gradient(90deg, #061321 0%, #061321f2 24%, #061321a8 38%, rgba(6, 19, 33, 0.16) 58%, rgba(6, 19, 33, 0.04) 88%, #061321 100%),
+    url('/redesign/nile.webp') right 46% / 76% auto no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+.sp-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 1460px) {
+  .sp-banner::before {
+    background:
+      linear-gradient(90deg, #061321 0%, #061321f2 24%, #061321a8 38%, rgba(6, 19, 33, 0.16) 58%, rgba(6, 19, 33, 0.04) 84%, transparent 100%),
+      url('/redesign/nile.webp') right 46% / 76% auto no-repeat;
+  }
+}
 
 @media (max-width: 900px) {
-  .sp-banner {
+  .sp-banner::before {
     background:
       linear-gradient(90deg, rgba(6, 19, 33, 0.94) 0%, rgba(6, 19, 33, 0.72) 48%, rgba(6, 19, 33, 0.25) 100%),
-      url('/redesign/nile.webp') right 48% / cover no-repeat !important;
+      url('/redesign/nile.webp') right 48% / cover no-repeat;
   }
 }
 
@@ -551,7 +608,7 @@ html.light-mode main .sp-banner p {
   color: #d4dfef !important;
 }
 
-/* Attendance Adaptive Banner (Dark Navy Sunset in Dark Mode / Luminous Warm Daylight in Light Mode) */
+/* Adaptive Panorama Banner (Dark Navy Sunset in Dark Mode / Luminous Warm Daylight in Light Mode, aligned to 1440px rail) */
 .att-banner {
   position: relative;
   overflow: hidden;
@@ -560,26 +617,49 @@ html.light-mode main .sp-banner p {
 }
 .att-banner-img {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 1440px;
+  margin: 0 auto;
   background-image: url('/redesign/nile.webp');
   background-repeat: no-repeat;
   background-position: right 48%;
-  background-size: 74% auto;
+  background-size: 76% auto;
   pointer-events: none;
 }
 .att-banner-overlay {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 1440px;
+  margin: 0 auto;
   background: linear-gradient(
     90deg,
     #061321 0%,
     #061321f2 25%,
     #061321aa 40%,
     rgba(6, 19, 33, 0.18) 58%,
-    rgba(6, 19, 33, 0.04) 80%,
-    transparent 100%
+    rgba(6, 19, 33, 0.04) 88%,
+    #061321 100%
   );
   pointer-events: none;
+}
+@media (max-width: 1460px) {
+  .att-banner-overlay {
+    background: linear-gradient(
+      90deg,
+      #061321 0%,
+      #061321f2 25%,
+      #061321aa 40%,
+      rgba(6, 19, 33, 0.18) 58%,
+      rgba(6, 19, 33, 0.04) 82%,
+      transparent 100%
+    );
+  }
 }
 @media (max-width: 900px) {
   .att-banner-img {
@@ -605,8 +685,21 @@ html.light-mode .att-banner-overlay {
     rgba(250, 246, 238, 0.96) 26%,
     rgba(250, 246, 238, 0.78) 42%,
     rgba(250, 246, 238, 0.22) 60%,
-    rgba(250, 246, 238, 0.0) 82%
+    rgba(250, 246, 238, 0.0) 86%,
+    #faf6ee 100%
   );
+}
+@media (max-width: 1460px) {
+  html.light-mode .att-banner-overlay {
+    background: linear-gradient(
+      90deg,
+      #faf6ee 0%,
+      rgba(250, 246, 238, 0.96) 26%,
+      rgba(250, 246, 238, 0.78) 42%,
+      rgba(250, 246, 238, 0.22) 60%,
+      rgba(250, 246, 238, 0.0) 82%
+    );
+  }
 }
 @media (max-width: 900px) {
   html.light-mode .att-banner-overlay {

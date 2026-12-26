@@ -25,7 +25,7 @@ export default function PortalBanner({
       className="sp-banner w-full border-b no-print"
       style={{ borderColor: "var(--sp-line)" }}
     >
-      <div className="max-w-[1360px] w-[89%] mx-auto py-5 sm:py-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div className="portal-shell-container py-5 sm:py-6 min-h-[144px] sm:min-h-[168px] flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="min-w-0">
           <div className="sp-banner-eyebrow inline-flex items-center gap-2 text-[11.5px] sm:text-[12.5px] font-bold uppercase tracking-[1.8px] text-[#ffc24b]">
             <GraduationCap className="w-[18px] h-[18px] shrink-0" strokeWidth={1.9} />

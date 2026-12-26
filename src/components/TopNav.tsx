@@ -444,7 +444,7 @@ export default function TopNav({
         },
       ];
     }
-    if (isExec && pathname?.startsWith("/admin")) {
+    if (isExec && pathname?.startsWith("/admin") && !pathname?.startsWith("/admin/students")) {
       return [
         {
           label: "Admissions",
@@ -489,8 +489,8 @@ export default function TopNav({
   return (
     <>
       
-          <header className="student-topbar sticky top-0 z-40 h-[76px] sm:h-[84px] no-print select-none transition-colors duration-200">
-            <div className="max-w-[1360px] w-[89%] mx-auto h-full flex items-center justify-between gap-4">
+          <header className="student-topbar w-full sticky top-0 z-40 h-[76px] sm:h-[84px] no-print select-none transition-colors duration-200">
+            <div className="portal-shell-container h-full flex items-center justify-between gap-3 sm:gap-4">
               {/* Brand: Official EELU Aswan Logo + Divider + Title */}
               <Link href="/dashboard" className="flex items-center gap-3.5 group shrink-0">
                 <div className="w-[42px] h-[42px] sm:w-[44px] sm:h-[44px] rounded-[11px] bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
@@ -562,11 +562,18 @@ export default function TopNav({
                 )}
 
                 {isExec && tracks.length > 0 && onTrackChange && (
-                  <div className="relative hidden xl:block">
+                  <div className="relative hidden md:block">
                     <select
+                      aria-label="Filter by track"
                       value={selectedTrackId || "ALL"}
-                      onChange={(e) => onTrackChange(e.target.value)}
-                      className="appearance-none bg-[var(--sp-panel)] border border-[var(--sp-line)] hover:border-[var(--sp-gold)] text-[var(--sp-ink)] font-medium text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        try {
+                          sessionStorage.setItem("eelu_staff_track_filter", nextVal);
+                        } catch {}
+                        onTrackChange(nextVal);
+                      }}
+                      className="appearance-none bg-[var(--sp-panel)] border border-[var(--sp-line)] hover:border-[var(--sp-gold)] text-[var(--sp-ink)] font-medium text-[13px] min-h-[38px] py-1.5 pl-3.5 pr-8 rounded-[10px] focus:outline-none focus:border-[var(--sp-gold)] cursor-pointer transition-colors"
                     >
                       <option value="ALL">All Tracks</option>
                       {tracks.map((t) => (
@@ -575,7 +582,7 @@ export default function TopNav({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute right-2 top-2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 )}
 
@@ -828,7 +835,7 @@ export default function TopNav({
                 borderColor: "var(--sp-line)",
               }}
             >
-              <div className="max-w-[1360px] w-[89%] mx-auto py-3 flex items-center gap-2 overflow-x-auto">
+              <div className="portal-shell-container py-3 flex items-center gap-2 overflow-x-auto">
                 {subTabs.map((tab) => (
                   <Link
                     key={tab.href}

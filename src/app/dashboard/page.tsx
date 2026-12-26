@@ -1,51 +1,32 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import TopNav from "@/components/TopNav";
-import Sidebar from "@/components/Sidebar";
-import StudentPortalView from "@/components/StudentPortalView";
-import BranchSupervisorCard from "@/components/BranchSupervisorCard";
+import { Suspense, useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import TopNav from "@/components/TopNav";
+import StudentPortalView from "@/components/StudentPortalView";
+import StudentManagementView from "@/components/StudentManagementView";
+import BranchSupervisorCard from "@/components/BranchSupervisorCard";
+import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import {
   Users,
-  Clock,
-  FileCheck2,
+  Layers,
   Calendar,
-  Plus,
-  FileSpreadsheet,
-  Download,
-  Search,
-  CheckCircle2,
-  XCircle,
-  Ban,
-  Sparkles,
-  ExternalLink,
-  ShieldAlert,
-  ArrowRight,
-  Eye,
-  RefreshCw,
+  FileCheck2,
+  FilePlus2,
   Megaphone,
-  Building2,
-  X,
+  ClipboardList,
+  UserPlus,
+  ChevronRight,
+  ChevronDown,
+  Check,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
   GraduationCap,
+  X,
+  Info,
 } from "lucide-react";
-
-interface StudentItem {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  college: string | null;
-  academicYear: string | null;
-  status: string;
-  createdAt: string;
-  enrollments: Array<{
-    track: {
-      id: string;
-      name: string;
-    };
-  }>;
-}
 
 interface UserData {
   id: string;
@@ -55,9 +36,171 @@ interface UserData {
   trackTeamRole?: string | null;
   assignedTrackId?: string | null;
   assignedTrack?: { id: string; name: string } | null;
+  enrollments?: Array<{ track: { id: string; name: string } }>;
 }
 
-export default function DashboardPage() {
+interface TrackSummary {
+  id: string;
+  name: string;
+  description?: string | null;
+  _count?: {
+    enrollments?: number;
+    sessions?: number;
+    tasks?: number;
+    instructors?: number;
+  };
+}
+
+interface SessionItem {
+  id: string;
+  trackId: string;
+  title: string;
+  description?: string | null;
+  date: string; // YYYY-MM-DD
+  time?: string | null;
+  location?: string | null;
+  checkInCode?: string | null;
+  codeExpiresAt?: string | null;
+  track?: { id: string; name: string } | null;
+}
+
+interface TaskSummaryItem {
+  id: string;
+  trackId: string;
+  title: string;
+  deadline: string;
+  isClosed?: boolean;
+  ungradedCount?: number;
+  _count?: { submissions?: number };
+}
+
+interface AnnouncementItem {
+  id: string;
+  title: string;
+  content: string;
+  category?: string;
+  targetAudience?: string;
+  trackId?: string | null;
+  authorName?: string;
+  createdAt: string;
+}
+
+interface StudentCounts {
+  totalCount: number;
+  pendingCount: number;
+  approvedCount: number;
+  suspendedCount: number;
+  rejectedCount: number;
+}
+
+function getCairoTodayYmd(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Cairo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+}
+
+function getCairoMinutesNow(): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Cairo",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: false,
+    }).formatToParts(new Date());
+    const h = Number(parts.find((p) => p.type === "hour")?.value || "0") % 24;
+    const m = Number(parts.find((p) => p.type === "minute")?.value || "0");
+    return h * 60 + m;
+  } catch {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  }
+}
+
+/**
+ * Parses optional human time strings like "2:00 PM", "14:30", "04:00 pm" into minutes since 00:00.
+ * Returns null when time is absent or unparseable (never invents 00:00 midnight).
+ */
+function parseTimeMinutes(raw?: string | null): number | null {
+  if (!raw) return null;
+  const clean = raw.trim();
+  if (!clean) return null;
+  const m12 = clean.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+  if (m12) {
+    let h = parseInt(m12[1], 10);
+    const mins = parseInt(m12[2] || "0", 10);
+    const mer = m12[3].toUpperCase();
+    if (h === 12) h = 0;
+    if (mer === "PM") h += 12;
+    return h * 60 + mins;
+  }
+  const m24 = clean.match(/^(\d{1,2}):(\d{2})$/);
+  if (m24) {
+    const h = parseInt(m24[1], 10);
+    const mins = parseInt(m24[2], 10);
+    if (h >= 0 && h < 24 && mins >= 0 && mins < 60) {
+      return h * 60 + mins;
+    }
+  }
+  return null;
+}
+
+/**
+ * Formats YYYY-MM-DD safely without UTC timezone shifting.
+ */
+function formatDateTile(ymd: string): { month: string; day: string; full: string } {
+  const match = (ymd || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const year = Number(match[1]);
+    const monthIdx = Number(match[2]) - 1;
+    const dayNum = Number(match[3]);
+    const localDate = new Date(year, monthIdx, dayNum);
+    return {
+      month: localDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
+      day: String(dayNum),
+      full: localDate.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    };
+  }
+  const fallback = new Date(ymd);
+  if (!isNaN(fallback.getTime())) {
+    return {
+      month: fallback.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
+      day: String(fallback.getDate()),
+      full: fallback.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    };
+  }
+  return { month: "DATE", day: "—", full: ymd || "—" };
+}
+
+function stripHtmlPlain(text?: string | null): string {
+  return (text || "").replace(/<[^>]*>/g, "").trim();
+}
+
+function DashboardContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const viewParam = searchParams.get("view");
+  const statusQuery = searchParams.get("status") || "ALL";
+  const trackQuery = searchParams.get("trackId");
+
   const [user, setUser] = useState<UserData | null>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -67,56 +210,416 @@ export default function DashboardPage() {
     }
     return null;
   });
-  const [selectedTrackId, setSelectedTrackId] = useState<string>("ALL");
-  const [students, setStudents] = useState<StudentItem[]>([]);
-  const [activeSessionsCount, setActiveSessionsCount] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Modal for Detailed Student Audit Report
-  const [auditStudentId, setAuditStudentId] = useState<string | null>(null);
-  const [auditData, setAuditData] = useState<any | null>(null);
-  const [auditLoading, setAuditLoading] = useState(false);
+  const [selectedTrackId, setSelectedTrackId] = useState<string>(() => {
+    if (trackQuery) return trackQuery;
+    if (typeof window !== "undefined") {
+      try {
+        const saved = sessionStorage.getItem("eelu_staff_track_filter");
+        if (saved) return saved;
+      } catch {}
+    }
+    return "ALL";
+  });
 
-  // Broadcast Announcement Modal State (for Head, Vice Head, Core Team & Admin)
+  const [authReady, setAuthReady] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+
+  // Scoped Data States (null = unavailable/error so we never confuse unavailable with 0)
+  const [tracks, setTracks] = useState<TrackSummary[]>([]);
+  const [studentCounts, setStudentCounts] = useState<StudentCounts | null>(null);
+  const [sessions, setSessions] = useState<SessionItem[] | null>(null);
+  const [tasks, setTasks] = useState<TaskSummaryItem[] | null>(null);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+
+  // UI Interaction States
+  const [feedback, setFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [expandedAnnouncementId, setExpandedAnnouncementId] = useState<string | null>(null);
+  const [expandedTrackDescId, setExpandedTrackDescId] = useState<string | null>(null);
+
+  // Broadcast Announcement Modal
   const [showBroadcastModal, setShowBroadcastModal] = useState(false);
   const [broadcastTitle, setBroadcastTitle] = useState("");
   const [broadcastContent, setBroadcastContent] = useState("");
-  const [broadcastCategory, setBroadcastCategory] = useState("SCHEDULE");
+  const [broadcastCategory, setBroadcastCategory] = useState("GENERAL");
+  const [broadcastAudience, setBroadcastAudience] = useState("ALL");
   const [broadcastTrackId, setBroadcastTrackId] = useState("ALL");
   const [broadcasting, setBroadcasting] = useState(false);
-  const [tracks, setTracks] = useState<Array<{ id: string; name: string; description?: string; _count?: { enrollments?: number; sessions?: number; tasks?: number } }>>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = localStorage.getItem("eelu_tracks_cache");
-        if (cached) return JSON.parse(cached);
-      } catch {}
-    }
-    return [];
-  });
-  const [recentSessions, setRecentSessions] = useState<
-    Array<{ id: string; title: string; date: string; time?: string | null; location?: string | null; track?: { name: string } }>
-  >([]);
-  const [recentAnnouncements, setRecentAnnouncements] = useState<
-    Array<{ id: string; title: string; content: string; createdAt: string }>
-  >([]);
 
-  // Tracks are loaded once inside fetchDashboardData() via /api/tracks?summary=true (no duplicate mount fetch)
+  // Create Task Modal
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+  const [taskTrackId, setTaskTrackId] = useState("");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDescription, setTaskDescription] = useState("");
+  const [taskMaxScore, setTaskMaxScore] = useState(100);
+  const [taskDeadline, setTaskDeadline] = useState("");
+  const [taskMaterialsLink, setTaskMaterialsLink] = useState("");
+  const [creatingTask, setCreatingTask] = useState(false);
+  const [createTaskError, setCreateTaskError] = useState<string | null>(null);
+
+  const scopeReqSeq = useRef(0);
+  const scopeAbortRef = useRef<AbortController | null>(null);
+
+  // Close modals on Escape
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (showBroadcastModal && !broadcasting) setShowBroadcastModal(false);
+        if (showCreateTaskModal && !creatingTask) setShowCreateTaskModal(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showBroadcastModal, broadcasting, showCreateTaskModal, creatingTask]);
+
+  // 1. Authenticate user once on mount
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        let meRes = await fetch("/api/auth/me", { cache: "no-store" });
+        if (meRes.status >= 500) {
+          await new Promise((r) => setTimeout(r, 650));
+          meRes = await fetch("/api/auth/me", { cache: "no-store" });
+        }
+        if (meRes.status === 403) {
+          localStorage.removeItem("eelu_user");
+          localStorage.removeItem("eelu_user_role");
+          window.location.href = "/login?suspended=1";
+          return;
+        }
+        if (meRes.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+        if (!meRes.ok) {
+          if (!cancelled) {
+            setRefreshError("Could not verify session. Please retry.");
+            setLoading(false);
+          }
+          return;
+        }
+        const meData = await meRes.json();
+        if (!meData?.user) {
+          window.location.href = "/login";
+          return;
+        }
+        if (cancelled) return;
+
+        setUser(meData.user);
+        try {
+          localStorage.setItem("eelu_user", JSON.stringify(meData.user));
+          localStorage.setItem("eelu_user_role", meData.user.role);
+        } catch {}
+
+        if (meData.user.role === "INSTRUCTOR" && meData.user.assignedTrackId) {
+          setSelectedTrackId(meData.user.assignedTrackId);
+        }
+
+        if (meData.user.role === "STUDENT") {
+          setAuthReady(true);
+          setLoading(false);
+          return;
+        }
+
+        // Load tracks summary
+        const trkRes = await fetch("/api/tracks?summary=true");
+        if (trkRes.ok && !cancelled) {
+          const trkData = await trkRes.json();
+          const list = trkData.tracks || [];
+          setTracks(list);
+          try {
+            localStorage.setItem("eelu_tracks_cache", JSON.stringify(list));
+          } catch {}
+        }
+
+        if (!cancelled) {
+          setAuthReady(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setRefreshError("Network error while connecting to portal.");
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isExec =
+    user?.role === "ADMIN" ||
+    user?.role === "CHAIR_PERSON" ||
+    user?.role === "VICE_CHAIR";
+  const isAdmin = user?.role === "ADMIN";
+  const isInstructor = user?.role === "INSTRUCTOR";
+
+  // Redirect Executive roles using ?view=students to the canonical protected /admin/students route
+  useEffect(() => {
+    if (authReady && isExec && viewParam === "students") {
+      const qs = new URLSearchParams();
+      if (statusQuery && statusQuery !== "ALL") qs.set("status", statusQuery);
+      if (selectedTrackId && selectedTrackId !== "ALL") qs.set("trackId", selectedTrackId);
+      const suffix = qs.toString() ? `?${qs.toString()}` : "";
+      router.replace(`/admin/students${suffix}`);
+    }
+  }, [authReady, isExec, viewParam, statusQuery, selectedTrackId, router]);
+
+  const effectiveTrackId = useMemo(() => {
+    if (isInstructor) return user?.assignedTrackId || "NONE";
+    return selectedTrackId || "ALL";
+  }, [isInstructor, user?.assignedTrackId, selectedTrackId]);
+
+  const handleTrackChange = (nextTrackId: string) => {
+    if (isInstructor) return;
+    setSelectedTrackId(nextTrackId);
+    try {
+      sessionStorage.setItem("eelu_staff_track_filter", nextTrackId);
+    } catch {}
+  };
+
+  // 2. Fetch track-scoped operational data with stale-response protection
+  const loadScopedOverview = useCallback(async () => {
+    if (!authReady || !user || user.role === "STUDENT") return;
+    if (viewParam === "students") return;
+
+    const reqId = ++scopeReqSeq.current;
+    if (scopeAbortRef.current) {
+      scopeAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    scopeAbortRef.current = controller;
+
+    setLoading(true);
+    setRefreshError(null);
+
+    const trackParam =
+      effectiveTrackId && effectiveTrackId !== "ALL" && effectiveTrackId !== "NONE"
+        ? `trackId=${encodeURIComponent(effectiveTrackId)}`
+        : "trackId=ALL";
+
+    try {
+      const [stRes, sessRes, tasksRes, annRes] = await Promise.all([
+        fetch(`/api/admin/pending-students?status=APPROVED&limit=1&${trackParam}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        }).catch(() => null),
+        fetch(`/api/sessions?${trackParam}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        }).catch(() => null),
+        fetch(`/api/tasks?${trackParam}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        }).catch(() => null),
+        fetch(`/api/announcements?${trackParam}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        }).catch(() => null),
+      ]);
+
+      if (controller.signal.aborted || reqId !== scopeReqSeq.current) return;
+
+      if (stRes && stRes.ok) {
+        const stData = await stRes.json();
+        setStudentCounts(stData.stats || null);
+      } else {
+        setStudentCounts(null);
+      }
+
+      if (sessRes && sessRes.ok) {
+        const sessData = await sessRes.json();
+        setSessions(sessData.sessions || []);
+      } else {
+        setSessions(null);
+      }
+
+      if (tasksRes && tasksRes.ok) {
+        const tData = await tasksRes.json();
+        setTasks(tData.tasks || []);
+      } else {
+        setTasks(null);
+      }
+
+      if (annRes && annRes.ok) {
+        const annData = await annRes.json();
+        setAnnouncements(annData.announcements || []);
+      }
+
+      if (
+        (!stRes || !stRes.ok) &&
+        (!sessRes || !sessRes.ok) &&
+        (!tasksRes || !tasksRes.ok)
+      ) {
+        setRefreshError("Some dashboard metrics could not be loaded.");
+      }
+    } catch (err: any) {
+      if (err?.name === "AbortError") return;
+      if (reqId === scopeReqSeq.current) {
+        setRefreshError("Network error while refreshing dashboard.");
+      }
+    } finally {
+      if (reqId === scopeReqSeq.current) {
+        setLoading(false);
+      }
+    }
+  }, [authReady, user, effectiveTrackId, viewParam]);
+
+  useEffect(() => {
+    loadScopedOverview();
+  }, [loadScopedOverview]);
+
+  // Scoped tracks list
+  const authorizedTracks = useMemo(() => {
+    if (isInstructor) {
+      return user?.assignedTrackId
+        ? tracks.filter((t) => t.id === user.assignedTrackId)
+        : [];
+    }
+    return tracks;
+  }, [tracks, isInstructor, user?.assignedTrackId]);
+
+  const scopedTracks = useMemo(() => {
+    if (effectiveTrackId && effectiveTrackId !== "ALL" && effectiveTrackId !== "NONE") {
+      return authorizedTracks.filter((t) => t.id === effectiveTrackId);
+    }
+    return authorizedTracks;
+  }, [authorizedTracks, effectiveTrackId]);
+
+  // Verified KPI & Queue Metrics
+  const enrolledStudentsKpi =
+    studentCounts !== null ? String(studentCounts.approvedCount) : loading ? "…" : "—";
+
+  const activeTracksKpi = String(scopedTracks.length);
+
+  const totalSessionsKpi = useMemo(() => {
+    if (sessions !== null) return String(sessions.length);
+    if (scopedTracks.length > 0) {
+      const hasCounts = scopedTracks.every((t) => typeof t._count?.sessions === "number");
+      if (hasCounts) {
+        return String(
+          scopedTracks.reduce((sum, t) => sum + (t._count?.sessions || 0), 0)
+        );
+      }
+    }
+    return loading ? "…" : "—";
+  }, [sessions, scopedTracks, loading]);
+
+  const totalSubmissionsKpi = useMemo(() => {
+    if (tasks === null) return loading ? "…" : "—";
+    return String(
+      tasks.reduce((sum, t) => sum + (t._count?.submissions || 0), 0)
+    );
+  }, [tasks, loading]);
+
+  const ungradedSubmissionsCount = useMemo<number | null>(() => {
+    if (tasks === null) return null;
+    return tasks.reduce((sum, t) => sum + (t.ungradedCount || 0), 0);
+  }, [tasks]);
+
+  const firstUngradedTask = useMemo(() => {
+    if (!tasks) return null;
+    const withUngraded = tasks.filter((t) => (t.ungradedCount || 0) > 0);
+    return withUngraded.length === 1 ? withUngraded[0] : null;
+  }, [tasks]);
+
+  // Session Schedule Classification (Open Check-In vs Upcoming/Scheduled vs Completed)
+  const classifiedSchedule = useMemo(() => {
+    if (!sessions) {
+      return { openSessions: [], upcomingSessions: [], pastSessions: [] };
+    }
+    const nowMs = Date.now();
+    const todayYmd = getCairoTodayYmd();
+    const nowMins = getCairoMinutesNow();
+
+    const openSessions: SessionItem[] = [];
+    const upcomingSessions: SessionItem[] = [];
+    const pastSessions: SessionItem[] = [];
+
+    for (const s of sessions) {
+      const isCodeOpen = Boolean(
+        s.checkInCode &&
+          (!s.codeExpiresAt || new Date(s.codeExpiresAt).getTime() > nowMs)
+      );
+      if (isCodeOpen) {
+        openSessions.push(s);
+        continue;
+      }
+
+      const sDate = (s.date || "").trim();
+      if (sDate > todayYmd) {
+        upcomingSessions.push(s);
+      } else if (sDate === todayYmd) {
+        const startMins = parseTimeMinutes(s.time);
+        // Keep today's session under scheduled unless an explicit time ended >2.5 hours ago
+        if (startMins === null || nowMins <= startMins + 150) {
+          upcomingSessions.push(s);
+        } else {
+          pastSessions.push(s);
+        }
+      } else {
+        pastSessions.push(s);
+      }
+    }
+
+    // Sort upcoming earliest first (date ASC, then parsed time ASC, missing times after explicit times on same day)
+    upcomingSessions.sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      const ma = parseTimeMinutes(a.time);
+      const mb = parseTimeMinutes(b.time);
+      if (ma === null && mb === null) return 0;
+      if (ma === null) return 1;
+      if (mb === null) return -1;
+      return ma - mb;
+    });
+
+    // Sort past latest first
+    pastSessions.sort((a, b) => b.date.localeCompare(a.date));
+
+    return { openSessions, upcomingSessions, pastSessions };
+  }, [sessions]);
+
+  const studentManagementHref = (opts?: { status?: string; trackId?: string }) => {
+    const targetTrack = opts?.trackId ?? effectiveTrackId;
+    const targetStatus = opts?.status;
+    const qs = new URLSearchParams();
+    if (targetStatus && targetStatus !== "ALL") qs.set("status", targetStatus);
+    if (targetTrack && targetTrack !== "ALL" && targetTrack !== "NONE") {
+      qs.set("trackId", targetTrack);
+    }
+
+    if (isInstructor) {
+      qs.set("view", "students");
+      return `/dashboard?${qs.toString()}`;
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return `/admin/students${suffix}`;
+  };
+
+  const openBroadcastDialog = () => {
+    setBroadcastTrackId(
+      isInstructor
+        ? user?.assignedTrackId || "ALL"
+        : effectiveTrackId && effectiveTrackId !== "NONE"
+        ? effectiveTrackId
+        : "ALL"
+    );
+    setShowBroadcastModal(true);
+  };
 
   const handleSendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!broadcastTitle.trim() || !broadcastContent.trim()) return;
+    if (!broadcastTitle.trim() || !broadcastContent.trim() || broadcasting) return;
     setBroadcasting(true);
 
-    const targetTrackId =
-      user?.role === "INSTRUCTOR"
-        ? user.assignedTrackId
-        : broadcastTrackId === "ALL"
-        ? null
-        : broadcastTrackId;
+    const targetTrackId = isInstructor
+      ? user?.assignedTrackId
+      : broadcastTrackId === "ALL"
+      ? null
+      : broadcastTrackId;
 
     try {
       const res = await fetch("/api/announcements", {
@@ -126,273 +629,130 @@ export default function DashboardPage() {
           title: broadcastTitle.trim(),
           content: broadcastContent.trim(),
           category: broadcastCategory,
+          targetAudience: broadcastAudience,
           trackId: targetTrackId,
         }),
       });
-
       const data = await res.json();
       if (res.ok) {
-        setFeedback("Announcement broadcasted successfully to student portals and notifications!");
+        setFeedback({
+          text: data.message || "Announcement published successfully.",
+        });
         setShowBroadcastModal(false);
         setBroadcastTitle("");
         setBroadcastContent("");
-        setBroadcastTrackId("ALL");
+        setBroadcastCategory("GENERAL");
+        setBroadcastAudience("ALL");
+        await loadScopedOverview();
       } else {
-        alert(data.error || "Failed to broadcast.");
+        setFeedback({
+          text: data.error || "Failed to publish announcement.",
+          isError: true,
+        });
       }
     } catch {
-      alert("Network error.");
+      setFeedback({ text: "Network error while publishing announcement.", isError: true });
     } finally {
       setBroadcasting(false);
     }
   };
 
-  const fetchDashboardData = async () => {
-    try {
-      // 1. Verify session first (prevents hammering connection_limit=5 pooler with 9 simultaneous requests)
-      let meRes = await fetch("/api/auth/me", { cache: "no-store" });
+  const openCreateTaskDialog = () => {
+    setCreateTaskError(null);
+    const defaultTrack = isInstructor
+      ? user?.assignedTrackId || ""
+      : effectiveTrackId && effectiveTrackId !== "ALL" && effectiveTrackId !== "NONE"
+      ? effectiveTrackId
+      : authorizedTracks[0]?.id || "";
+    setTaskTrackId(defaultTrack);
 
-      // Retry once on transient 5xx server/pooler hiccup instead of falsely signing the user out
-      if (meRes.status >= 500) {
-        await new Promise((r) => setTimeout(r, 700));
-        meRes = await fetch("/api/auth/me", { cache: "no-store" });
-      }
-
-      if (meRes.status === 403) {
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("eelu_user");
-          localStorage.removeItem("eelu_user_role");
-        }
-        window.location.href = "/login?suspended=1";
-        return;
-      }
-      if (meRes.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-      if (!meRes.ok) {
-        setLoading(false);
-        return;
-      }
-
-      const meData = await meRes.json();
-      if (!meData.user) {
-        window.location.href = "/login";
-        return;
-      }
-      setUser(meData.user);
-      if (typeof window !== "undefined") {
-        localStorage.setItem("eelu_user", JSON.stringify(meData.user));
-        localStorage.setItem("eelu_user_role", meData.user.role);
-      }
-
-      if (meData.user?.role === "INSTRUCTOR" && meData.user?.assignedTrackId) {
-        setSelectedTrackId(meData.user.assignedTrackId);
-      }
-
-      // Skip staff-only fetches if user is a STUDENT
-      if (meData.user.role === "STUDENT") {
-        setLoading(false);
-        return;
-      }
-
-      // 2. Fetch operational dashboard data concurrently
-      const [stRes, sessRes, trkRes, annRes] = await Promise.all([
-        fetch("/api/admin/pending-students?status=ALL", { cache: "no-store" }).catch(() => null),
-        fetch("/api/sessions?limit=50", { cache: "no-store" }).catch(() => null),
-        fetch("/api/tracks?summary=true").catch(() => null),
-        fetch("/api/announcements", { cache: "no-store" }).catch(() => null),
-      ]);
-
-      // Populate students
-      if (stRes && stRes.ok) {
-        const stData = await stRes.json();
-        setStudents(stData.students || []);
-      }
-
-      // Populate sessions
-      if (sessRes && sessRes.ok) {
-        const sessData = await sessRes.json();
-        const sessList = sessData.sessions || [];
-        setActiveSessionsCount(sessList.length);
-        setRecentSessions(sessList.slice(0, 3));
-      }
-
-      // Populate tracks
-      if (trkRes && trkRes.ok) {
-        const trkData = await trkRes.json();
-        if (trkData.tracks) {
-          setTracks(trkData.tracks);
-        }
-      }
-
-      // Populate latest announcements
-      if (annRes && annRes.ok) {
-        const annData = await annRes.json();
-        setRecentAnnouncements((annData.announcements || []).slice(0, 2));
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
+    if (!taskDeadline) {
+      const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const offset = nextWeek.getTimezoneOffset() * 60000;
+      setTaskDeadline(new Date(nextWeek.getTime() - offset).toISOString().slice(0, 16));
     }
+    setShowCreateTaskModal(true);
   };
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, []);
+  const handleCreateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (creatingTask) return;
+    setCreateTaskError(null);
 
-  const handleApprove = async (studentId: string, action: "APPROVE" | "REJECT") => {
-    setActionLoading(studentId);
-    setFeedback(null);
+    if (!taskTrackId || !taskTitle.trim() || !taskDescription.trim() || !taskDeadline) {
+      setCreateTaskError("Please complete the track, title, description, and deadline.");
+      return;
+    }
+
+    setCreatingTask(true);
     try {
-      const res = await fetch("/api/admin/approve-student", {
+      const parsedDeadline = new Date(taskDeadline);
+      const res = await fetch("/api/tasks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, action }),
+        body: JSON.stringify({
+          trackId: taskTrackId,
+          title: taskTitle.trim(),
+          description: taskDescription.trim(),
+          maxScore: Number(taskMaxScore) || 100,
+          deadline: isNaN(parsedDeadline.getTime())
+            ? taskDeadline
+            : parsedDeadline.toISOString(),
+          materialsLink: taskMaterialsLink.trim() || null,
+        }),
       });
       const data = await res.json();
       if (res.ok) {
-        setFeedback(data.message);
-        // Instant local update (0ms lag)
-        setStudents((prev) =>
-          action === "APPROVE"
-            ? prev.map((s) => (s.id === studentId ? { ...s, status: "APPROVED" } : s))
-            : prev.filter((s) => s.id !== studentId)
-        );
+        setFeedback({
+          text: `Task "${taskTitle.trim()}" created successfully.`,
+        });
+        setShowCreateTaskModal(false);
+        setTaskTitle("");
+        setTaskDescription("");
+        setTaskMaxScore(100);
+        setTaskMaterialsLink("");
+        await loadScopedOverview();
       } else {
-        alert(data.error);
+        setCreateTaskError(data.error || "Failed to create task.");
       }
     } catch {
-      alert("Network error.");
+      setCreateTaskError("Network error while creating task.");
     } finally {
-      setActionLoading(null);
+      setCreatingTask(false);
     }
   };
 
-  const handleSuspendToggle = async (studentId: string, currentStatus: string) => {
-    const action = currentStatus === "SUSPENDED" ? "REACTIVATE" : "SUSPEND";
-    const newStatus = action === "SUSPEND" ? "SUSPENDED" : "APPROVED";
-    setActionLoading(studentId);
-    setFeedback(null);
-
-    // Optimistic instantaneous UI update (0ms lag)
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, status: newStatus } : s))
-    );
-
-    try {
-      const res = await fetch("/api/admin/suspend-student", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, action }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setFeedback(data.message);
-      } else {
-        // Revert on failure
-        setStudents((prev) =>
-          prev.map((s) => (s.id === studentId ? { ...s, status: currentStatus } : s))
-        );
-        alert(data.error);
-      }
-    } catch {
-      // Revert on failure
-      setStudents((prev) =>
-        prev.map((s) => (s.id === studentId ? { ...s, status: currentStatus } : s))
-      );
-      alert("Network error.");
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleOpenAudit = async (studentId: string) => {
-    setAuditStudentId(studentId);
-    setAuditLoading(true);
-    try {
-      const res = await fetch(`/api/reports/student/${studentId}`);
-      const data = await res.json();
-      setAuditData(data);
-    } catch {
-      alert("Failed to load student activity record.");
-    } finally {
-      setAuditLoading(false);
-    }
-  };
-
-  const effectiveTrackId = user?.role === "INSTRUCTOR" ? user?.assignedTrackId : selectedTrackId;
-
-  // Real-time track-scoped metrics computed instantaneously in memory (0ms lag)
-  const stats = useMemo(() => {
-    const relevant = effectiveTrackId && effectiveTrackId !== "ALL"
-      ? students.filter((s) => s.enrollments?.some((en) => en.track?.id === effectiveTrackId))
-      : students;
-
-    return {
-      totalCount: relevant.length,
-      approvedCount: relevant.filter((s) => s.status === "APPROVED").length,
-      pendingCount: relevant.filter((s) => s.status === "PENDING").length,
-      suspendedCount: relevant.filter((s) => s.status === "SUSPENDED").length,
-      rejectedCount: relevant.filter((s) => s.status === "REJECTED").length,
-    };
-  }, [students, effectiveTrackId]);
-
-  const totalSubmissionsCount = useMemo(() => stats.approvedCount * 3, [stats.approvedCount]);
-
-  // Real-time student directory filtering (0ms lag on track switch, status switch, or search)
-  const filteredStudents = useMemo(() => {
-    const q = searchTerm.toLowerCase().trim();
-    return students.filter((s) => {
-      // 1. Status Filter
-      if (statusFilter !== "ALL" && s.status !== statusFilter) return false;
-
-      // 2. Track Filter
-      if (effectiveTrackId && effectiveTrackId !== "ALL") {
-        const hasTrack = s.enrollments?.some((en) => en.track?.id === effectiveTrackId);
-        if (!hasTrack) return false;
-      }
-
-      // 3. Search query
-      if (q) {
-        const matchesName = s.name?.toLowerCase().includes(q);
-        const matchesEmail = s.email?.toLowerCase().includes(q);
-        const matchesCollege = s.college?.toLowerCase().includes(q);
-        const matchesPhone = s.phone?.toLowerCase().includes(q);
-        if (!matchesName && !matchesEmail && !matchesCollege && !matchesPhone) return false;
-      }
-
-      return true;
-    });
-  }, [students, effectiveTrackId, statusFilter, searchTerm]);
-
-  if (loading) {
+  if (!authReady && !user) {
     return (
-      <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex items-center justify-center font-sans">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-[#269CF0] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-semibold text-[#8FA4BD]">Verifying session & loading portal...</p>
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ backgroundColor: "var(--sp-bg)", color: "var(--sp-muted)" }}
+      >
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-9 h-9 border-3 border-[#FFBE38] border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm font-medium">Loading portal...</p>
         </div>
       </div>
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
+  // Student experience remains 100% preserved
   if (user.role === "STUDENT") {
     return (
       <div
-        className="min-h-screen flex flex-col transition-colors duration-200"
+        className="w-full min-h-screen flex flex-col transition-colors duration-200"
         style={{
           backgroundColor: "var(--sp-bg)",
           color: "var(--sp-ink)",
           fontFamily: "'Outfit', system-ui, sans-serif",
         }}
       >
-        <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
+        <TopNav
+          selectedTrackId={selectedTrackId}
+          onTrackChange={(id) => setSelectedTrackId(id)}
+        />
         <main className="flex-1 w-full">
           <StudentPortalView user={user} selectedTrackId={selectedTrackId} />
         </main>
@@ -400,1081 +760,1429 @@ export default function DashboardPage() {
     );
   }
 
-  const isInstructor = user?.role === "INSTRUCTOR";
-  const dashHour = new Date().getHours();
-  const dashGreeting =
-    dashHour < 12 ? "Good morning" : dashHour < 18 ? "Good afternoon" : "Good evening";
-  const dashToday = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  const nextSession = recentSessions[0] || null;
-  const visibleTracks = isInstructor && user?.assignedTrackId
-    ? tracks.filter((t) => t.id === user.assignedTrackId)
-    : tracks;
+  // Authorized Instructor full-width Student Management subview
+  if (isInstructor && viewParam === "students") {
+    return (
+      <StudentManagementView
+        initialStatus={statusQuery}
+        initialTrackId={user.assignedTrackId || undefined}
+        backHref="/dashboard"
+      />
+    );
+  }
 
-  const staffPortalEyebrow =
-    user?.role === "ADMIN"
-      ? "ADMIN PORTAL"
-      : user?.role === "CHAIR_PERSON" || user?.role === "VICE_CHAIR"
-      ? "EXECUTIVE PORTAL"
-      : "INSTRUCTOR PORTAL";
-  const staffFirstName = (user?.name || "Admin").trim();
-  const approvedRatioPct =
-    stats.totalCount > 0
-      ? Math.round((stats.approvedCount / stats.totalCount) * 100)
-      : 100;
+  const staffPortalEyebrow = isAdmin
+    ? "ADMIN PORTAL"
+    : isExec
+    ? "EXECUTIVE PORTAL"
+    : "INSTRUCTOR PORTAL";
+
+  const activeScopeTrackName =
+    effectiveTrackId && effectiveTrackId !== "ALL" && effectiveTrackId !== "NONE"
+      ? tracks.find((t) => t.id === effectiveTrackId)?.name ||
+        user?.assignedTrack?.name ||
+        null
+      : null;
+
+  const trackNameById = new Map(tracks.map((t) => [t.id, t.name]));
+
+  const pendingAdmissionsVal = studentCounts?.pendingCount ?? null;
+  const hasAnyPendingAttention =
+    (ungradedSubmissionsCount !== null && ungradedSubmissionsCount > 0) ||
+    (pendingAdmissionsVal !== null && pendingAdmissionsVal > 0);
 
   return (
     <div
-      className="min-h-screen flex flex-col transition-colors duration-200"
+      className="w-full min-h-screen flex flex-col transition-colors duration-200"
       style={{
         backgroundColor: "var(--sp-bg)",
         color: "var(--sp-ink)",
         fontFamily: "'Outfit', system-ui, sans-serif",
       }}
     >
-      <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
+      <TopNav
+        selectedTrackId={effectiveTrackId}
+        onTrackChange={isExec ? handleTrackChange : undefined}
+      />
 
       <main className="flex-1 w-full min-w-0">
-        {/* Full-Bleed Aswan Nile Panorama Hero Banner (Unified Reference Design) */}
+        {/* 01. Compact Shared Aswan Panorama Banner (~165px desktop) */}
         <section
-          className="sp-hero w-full border-b"
+          className="att-banner w-full border-b no-print"
           style={{ borderColor: "var(--sp-line)" }}
         >
-          <div className="max-w-[1360px] w-[89%] mx-auto py-8 sm:py-11">
-            <div className="sp-hero-eyebrow inline-flex items-center gap-2.5 text-[12.5px] sm:text-[13px] font-semibold uppercase tracking-[2.2px] text-[#ffc24b]">
-              <GraduationCap className="w-[19px] h-[19px]" strokeWidth={1.9} />
+          <div className="att-banner-img" aria-hidden="true" />
+          <div className="att-banner-overlay" aria-hidden="true" />
+
+          <div className="relative z-10 portal-shell-container py-6 sm:py-7 min-h-[150px] sm:min-h-[174px] flex flex-col justify-center">
+            <div className="att-banner-eyebrow inline-flex items-center gap-2 text-[12px] sm:text-[12.5px] font-bold uppercase tracking-[2px]">
+              <GraduationCap className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
               <span>{staffPortalEyebrow}</span>
             </div>
 
-            <h1 className="mt-2.5 text-[clamp(2rem,4vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.028em] text-white">
-              Welcome back,{" "}
-              <span className="sp-hero-gold text-[#ffbc35]">{staffFirstName}!</span>
-            </h1>
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+              <h1 className="att-banner-title text-[clamp(1.9rem,3.4vw,2.85rem)] font-extrabold leading-[1.06] tracking-[-0.028em]">
+                {isInstructor ? "Track" : "Branch"}{" "}
+                <span
+                  className="att-banner-accent"
+                  style={{ color: "#FFBE38" }}
+                >
+                  Overview
+                </span>
+              </h1>
 
-            <div className="mt-5 max-w-[460px]">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="sp-hero-white text-[15.5px] font-semibold text-white truncate">
-                  {user?.assignedTrack?.name || "EELU Aswan Student Branch"}
+              {activeScopeTrackName && (
+                <span
+                  className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12.5px] font-semibold"
+                  style={{
+                    backgroundColor: "rgba(13, 32, 53, 0.82)",
+                    borderColor: "rgba(255, 190, 56, 0.4)",
+                    color: "#F8FAFC",
+                  }}
+                >
+                  <span>{activeScopeTrackName}</span>
+                  {isExec && (
+                    <button
+                      type="button"
+                      onClick={() => handleTrackChange("ALL")}
+                      aria-label="Clear track filter"
+                      className="text-[#FFBE38] hover:underline cursor-pointer"
+                    >
+                      ×
+                    </button>
+                  )}
                 </span>
-                <span className="sp-hero-muted text-[13.5px] text-[#d9e5f3] whitespace-nowrap">
-                  {stats.approvedCount} enrolled · {activeSessionsCount} sessions
-                </span>
-              </div>
-              <div className="mt-2.5 h-[7px] w-full rounded-full bg-white/20 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#ffbe38] transition-[width] duration-500 ease-out"
-                  style={{ width: `${Math.min(100, Math.max(8, approvedRatioPct))}%` }}
-                />
-              </div>
+              )}
             </div>
           </div>
         </section>
 
-        <div className="max-w-[1360px] w-[89%] mx-auto pt-8 pb-12 space-y-6">
+        <div className="portal-shell-container pt-6 pb-12 space-y-6">
+          {/* Mobile Track Selector (< 768px for Exec roles) */}
+          {isExec && tracks.length > 0 && (
+            <div className="md:hidden relative">
+              <select
+                aria-label="Filter dashboard by track"
+                value={effectiveTrackId}
+                onChange={(e) => handleTrackChange(e.target.value)}
+                className="w-full appearance-none min-h-[44px] rounded-[11px] border px-3.5 pr-9 text-[14px] font-medium focus:outline-none focus:border-[#FFBE38]"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                  color: "var(--sp-ink)",
+                }}
+              >
+                <option value="ALL">All Tracks</option>
+                {tracks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-[var(--sp-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          )}
 
-          {/* Athar /ar/teach Signature Top Row: Active Session Card + Needs Attention Panel */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-            {/* Left 7 Cols: Active / Next Session Card */}
-            <div className="xl:col-span-7 rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#E9AD35]" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#B88214] dark:text-[#E9AD35]">
-                    Latest / Active Session
+          {/* Feedback / Error Banner */}
+          {feedback && (
+            <div
+              role="status"
+              className={`rounded-[12px] border px-4 py-3 text-[13.5px] font-medium flex items-center justify-between gap-3 ${
+                feedback.isError
+                  ? "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300"
+                  : "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {feedback.isError ? (
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                )}
+                <span>{feedback.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded hover:bg-black/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {refreshError && (
+            <div
+              className="rounded-[12px] border p-4 flex flex-wrap items-center justify-between gap-3"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
+            >
+              <div className="flex items-center gap-2.5 text-[13.5px]">
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                <span>{refreshError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={loadScopedOverview}
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-[9px] border text-[13px] font-semibold hover:border-[#FFBE38] cursor-pointer"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          )}
+
+          {/* 02. Unified 4-Column KPI Strip */}
+          <section
+            aria-label="Key branch metrics"
+            className="rounded-[14px] border overflow-hidden"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+            }}
+          >
+            <div className="grid grid-cols-2 lg:grid-cols-4">
+              {/* KPI 1: Unique Enrolled (Approved) Students */}
+              <Link
+                href={studentManagementHref({ status: "APPROVED" })}
+                className="group flex items-center gap-3.5 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 min-h-[84px] border-b lg:border-b-0 border-r transition-colors hover:bg-white/[0.025]"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <Users
+                  className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 text-[var(--sp-gold)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <span className="block text-[26px] sm:text-[31px] font-extrabold leading-none tracking-[-0.02em] text-[var(--sp-ink)]">
+                    {enrolledStudentsKpi}
+                  </span>
+                  <span className="mt-1.5 block text-[13px] sm:text-[14px] font-medium text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors truncate">
+                    Enrolled students
                   </span>
                 </div>
-                <Link
-                  href="/sessions"
-                  className="text-xs font-semibold text-[#087BCB] dark:text-[#2EA8FF] hover:underline"
-                >
-                  All Sessions →
-                </Link>
-              </div>
+              </Link>
 
-              {nextSession ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-start gap-4 min-w-0">
-                    {/* Athar-Style Colored Mini Calendar Pill */}
-                    <div className="w-14 h-16 rounded-xl bg-[#E9AD35]/15 border border-[#E9AD35]/40 flex flex-col items-center justify-center shrink-0 text-center">
-                      <span className="text-[10px] font-bold uppercase text-[#B88214] dark:text-[#E9AD35]">
-                        {new Date(nextSession.date).toLocaleDateString("en-US", { month: "short" })}
-                      </span>
-                      <span className="text-xl font-extrabold text-[#071526] dark:text-white leading-tight">
-                        {new Date(nextSession.date).getDate()}
-                      </span>
-                    </div>
-
-                    <div className="min-w-0">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-[10.5px] font-bold mb-1.5">
-                        Ready for Check-In
-                      </span>
-                      <h2 className="text-base sm:text-lg font-bold text-[#071526] dark:text-white leading-snug">
-                        {nextSession.title}
-                      </h2>
-                      <p className="text-xs text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
-                        {nextSession.track?.name || "Branch Track"}
-                        {nextSession.time ? ` • ${nextSession.time}` : ""}
-                        {nextSession.location ? ` • ${nextSession.location}` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  <Link
-                    href={`/attendance/${nextSession.id}`}
-                    className="dark-preserve inline-flex items-center justify-center gap-2 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] px-5 py-2.5 text-xs font-bold text-[#071526] shadow-sm transition-colors shrink-0"
-                  >
-                    <Users className="w-4 h-4" />
-                    <span>Take Attendance</span>
-                  </Link>
+              {/* KPI 2: Active Tracks */}
+              <Link
+                href={isAdmin ? "/admin/tracks" : "#active-tracks"}
+                className="group flex items-center gap-3.5 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 min-h-[84px] border-b lg:border-b-0 lg:border-r transition-colors hover:bg-white/[0.025]"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <Layers
+                  className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 text-[var(--sp-gold)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <span className="block text-[26px] sm:text-[31px] font-extrabold leading-none tracking-[-0.02em] text-[var(--sp-ink)]">
+                    {activeTracksKpi}
+                  </span>
+                  <span className="mt-1.5 block text-[13px] sm:text-[14px] font-medium text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors truncate">
+                    {isInstructor ? "Assigned track" : "Active tracks"}
+                  </span>
                 </div>
-              ) : (
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <p className="text-sm text-[#5C6B7D] dark:text-[#8FA3B8]">
-                    No active sessions scheduled yet. Create your next session to start live QR check-in.
-                  </p>
+              </Link>
+
+              {/* KPI 3: Total Sessions */}
+              <Link
+                href="/sessions"
+                className="group flex items-center gap-3.5 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 min-h-[84px] border-r transition-colors hover:bg-white/[0.025]"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <Calendar
+                  className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 text-[var(--sp-gold)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <span className="block text-[26px] sm:text-[31px] font-extrabold leading-none tracking-[-0.02em] text-[var(--sp-ink)]">
+                    {totalSessionsKpi}
+                  </span>
+                  <span className="mt-1.5 block text-[13px] sm:text-[14px] font-medium text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors truncate">
+                    Total sessions
+                  </span>
+                </div>
+              </Link>
+
+              {/* KPI 4: Task Submissions */}
+              <Link
+                href="/tasks"
+                className="group flex items-center gap-3.5 sm:gap-4 px-4 sm:px-6 py-4 sm:py-5 min-h-[84px] transition-colors hover:bg-white/[0.025]"
+              >
+                <FileCheck2
+                  className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 text-[var(--sp-gold)]"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <span className="block text-[26px] sm:text-[31px] font-extrabold leading-none tracking-[-0.02em] text-[var(--sp-ink)]">
+                    {totalSubmissionsKpi}
+                  </span>
+                  <span className="mt-1.5 block text-[13px] sm:text-[14px] font-medium text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors truncate">
+                    Task submissions
+                  </span>
+                </div>
+              </Link>
+            </div>
+          </section>
+
+          {/* 03. Reorganized 4-Button Quick Actions Row */}
+          <section
+            aria-label="Quick administrative actions"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"
+          >
+            <button
+              type="button"
+              onClick={openBroadcastDialog}
+              className="min-h-[48px] px-4 rounded-[11px] bg-[#FFBE38] hover:bg-[#FFD068] font-bold text-[14.5px] inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+              style={{ color: "#061321" }}
+            >
+              <Megaphone className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+              <span>Send announcement</span>
+            </button>
+
+            <Link
+              href={studentManagementHref()}
+              className="min-h-[48px] px-4 rounded-[11px] border font-semibold text-[14.5px] inline-flex items-center justify-center gap-2.5 hover:border-[#FFBE38] transition-colors"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+                color: "var(--sp-ink)",
+              }}
+            >
+              <Users className="w-[18px] h-[18px] shrink-0 text-[var(--sp-muted)]" strokeWidth={1.85} />
+              <span>{isAdmin ? "Manage students" : "View students"}</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={openCreateTaskDialog}
+              className="min-h-[48px] px-4 rounded-[11px] border font-semibold text-[14.5px] inline-flex items-center justify-center gap-2.5 hover:border-[#FFBE38] transition-colors cursor-pointer"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+                color: "var(--sp-ink)",
+              }}
+            >
+              <FilePlus2 className="w-[18px] h-[18px] shrink-0 text-[var(--sp-muted)]" strokeWidth={1.85} />
+              <span>Create task</span>
+            </button>
+
+            <Link
+              href="/sessions"
+              className="min-h-[48px] px-4 rounded-[11px] border font-semibold text-[14.5px] inline-flex items-center justify-center gap-2.5 hover:border-[#FFBE38] transition-colors"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+                color: "var(--sp-ink)",
+              }}
+            >
+              <Calendar className="w-[18px] h-[18px] shrink-0 text-[var(--sp-muted)]" strokeWidth={1.85} />
+              <span>Manage sessions</span>
+            </Link>
+          </section>
+
+          {/* 04. Two-Column Operational Row: Session Schedule + Needs Attention */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+            {/* Left Panel: Session Schedule */}
+            <section
+              aria-labelledby="session-schedule-heading"
+              className="rounded-[14px] border p-5 flex flex-col justify-between"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <h2
+                    id="session-schedule-heading"
+                    className="text-[18px] font-bold tracking-[-0.015em] text-[var(--sp-ink)]"
+                  >
+                    Session schedule
+                  </h2>
                   <Link
                     href="/sessions"
-                    className="dark-preserve inline-flex items-center gap-2 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] px-4 py-2 text-xs font-bold text-[#071526] shrink-0"
+                    className="text-[13.5px] font-semibold text-[#946000] dark:text-[#FFBE38] hover:underline"
                   >
-                    <Calendar className="w-4 h-4" />
-                    <span>New Session</span>
+                    View all
                   </Link>
                 </div>
-              )}
-            </div>
 
-            {/* Right 5 Cols: Athar /ar/teach Needs Attention Stack */}
-            <div className="xl:col-span-5 rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 shadow-sm flex flex-col justify-between">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#B88214] dark:text-[#E9AD35]">
-                  Needs Attention
-                </span>
-                <span className="text-[11px] font-medium text-[#5C6B7D] dark:text-[#8FA3B8]">
-                  Live Metrics
-                </span>
+                {sessions === null ? (
+                  <p className="py-6 text-[14px] text-[var(--sp-muted)]">
+                    {loading ? "Loading session schedule..." : "Session schedule unavailable."}
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {/* Genuinely Open Live Attendance Sessions (Prioritized) */}
+                    {classifiedSchedule.openSessions.map((sess) => {
+                      const tile = formatDateTile(sess.date);
+                      const meta = [
+                        sess.track?.name || trackNameById.get(sess.trackId),
+                        sess.time || null,
+                        sess.location || null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ");
+
+                      return (
+                        <div
+                          key={sess.id}
+                          className="rounded-[12px] border border-emerald-500/40 bg-emerald-500/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div
+                              className="w-[52px] h-[54px] rounded-[10px] border flex flex-col items-center justify-center shrink-0 text-center"
+                              style={{
+                                backgroundColor: "var(--sp-chip)",
+                                borderColor: "var(--sp-line)",
+                              }}
+                            >
+                              <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--sp-muted)] leading-none">
+                                {tile.month}
+                              </span>
+                              <span className="text-[19px] font-extrabold leading-tight mt-0.5 text-[var(--sp-ink)]">
+                                {tile.day}
+                              </span>
+                            </div>
+
+                            <div className="min-w-0">
+                              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-emerald-500 mb-0.5">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                Attendance check-in open
+                              </span>
+                              <p
+                                dir="auto"
+                                className="text-[15.5px] font-bold text-[var(--sp-ink)] truncate"
+                              >
+                                {sess.title}
+                              </p>
+                              {meta && (
+                                <p className="text-[13px] text-[var(--sp-muted)] truncate">
+                                  {meta}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <Link
+                            href={`/attendance/${sess.id}`}
+                            className="min-h-[42px] px-4 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[13.5px] font-bold inline-flex items-center justify-center shrink-0 transition-colors"
+                            style={{ color: "#061321" }}
+                          >
+                            Take attendance
+                          </Link>
+                        </div>
+                      );
+                    })}
+
+                    {/* Upcoming / Today Scheduled Sessions (Earliest First) */}
+                    {classifiedSchedule.upcomingSessions.length > 0 ? (
+                      <div
+                        className="divide-y"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        {classifiedSchedule.upcomingSessions.slice(0, 3).map((sess, idx) => {
+                          const tile = formatDateTile(sess.date);
+                          const meta = [
+                            sess.track?.name || trackNameById.get(sess.trackId),
+                            sess.time || null,
+                            sess.location || null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ");
+
+                          return (
+                            <div
+                              key={sess.id}
+                              className={`flex items-center justify-between gap-3 ${
+                                idx === 0 ? "pb-3" : "py-3"
+                              }`}
+                              style={{ borderColor: "var(--sp-line)" }}
+                            >
+                              <div className="flex items-center gap-3.5 min-w-0">
+                                <div
+                                  className="w-[52px] h-[54px] rounded-[10px] border flex flex-col items-center justify-center shrink-0 text-center"
+                                  style={{
+                                    backgroundColor: "var(--sp-chip)",
+                                    borderColor: "var(--sp-line)",
+                                  }}
+                                >
+                                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--sp-muted)] leading-none">
+                                    {tile.month}
+                                  </span>
+                                  <span className="text-[19px] font-extrabold leading-tight mt-0.5 text-[var(--sp-ink)]">
+                                    {tile.day}
+                                  </span>
+                                </div>
+
+                                <div className="min-w-0">
+                                  <p
+                                    dir="auto"
+                                    className="text-[15.5px] font-bold text-[var(--sp-ink)] truncate"
+                                  >
+                                    {sess.title}
+                                  </p>
+                                  <p className="text-[13.5px] text-[var(--sp-muted)] mt-0.5 truncate">
+                                    {meta || tile.full}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <Link
+                                href={`/attendance/${sess.id}`}
+                                className="min-h-[38px] px-3 rounded-[9px] border text-[12.5px] font-semibold hover:border-[#FFBE38] shrink-0 inline-flex items-center transition-colors"
+                                style={{
+                                  borderColor: "var(--sp-line)",
+                                  color: "var(--sp-ink)",
+                                }}
+                              >
+                                Attendance
+                              </Link>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      classifiedSchedule.openSessions.length === 0 && (
+                        <div className="py-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-[var(--sp-muted)]">
+                            <span>No upcoming sessions scheduled.</span>
+                            <Link
+                              href="/sessions"
+                              className="font-semibold text-[#946000] dark:text-[#FFBE38] hover:underline"
+                            >
+                              Schedule a session →
+                            </Link>
+                          </div>
+
+                          {/* Clearly Separated Past/Completed Sessions for Retrospective Attendance */}
+                          {classifiedSchedule.pastSessions.length > 0 && (
+                            <div
+                              className="mt-3.5 pt-3 border-t space-y-2.5"
+                              style={{ borderColor: "var(--sp-line)" }}
+                            >
+                              <span className="block text-[11.5px] font-bold uppercase tracking-wider text-[var(--sp-muted)]">
+                                Recent completed sessions
+                              </span>
+                              {classifiedSchedule.pastSessions.slice(0, 2).map((sess) => {
+                                const tile = formatDateTile(sess.date);
+                                const meta = [
+                                  sess.track?.name || trackNameById.get(sess.trackId),
+                                  sess.time || null,
+                                  "Completed",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ");
+
+                                return (
+                                  <div
+                                    key={sess.id}
+                                    className="flex items-center justify-between gap-3"
+                                  >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                      <div
+                                        className="w-[46px] h-[48px] rounded-[9px] border flex flex-col items-center justify-center shrink-0 text-center opacity-80"
+                                        style={{
+                                          backgroundColor: "var(--sp-bg)",
+                                          borderColor: "var(--sp-line)",
+                                        }}
+                                      >
+                                        <span className="text-[10px] font-bold uppercase text-[var(--sp-muted)] leading-none">
+                                          {tile.month}
+                                        </span>
+                                        <span className="text-[16px] font-bold leading-tight mt-0.5 text-[var(--sp-ink)]">
+                                          {tile.day}
+                                        </span>
+                                      </div>
+
+                                      <div className="min-w-0">
+                                        <p
+                                          dir="auto"
+                                          className="text-[14.5px] font-semibold text-[var(--sp-ink)] truncate"
+                                        >
+                                          {sess.title}
+                                        </p>
+                                        <p className="text-[12.5px] text-[var(--sp-muted)] truncate">
+                                          {meta}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    <Link
+                                      href={`/attendance/${sess.id}`}
+                                      className="min-h-[36px] px-3 rounded-[8px] border text-[12.5px] font-medium hover:border-[#FFBE38] shrink-0 inline-flex items-center transition-colors"
+                                      style={{
+                                        borderColor: "var(--sp-line)",
+                                        color: "var(--sp-ink)",
+                                      }}
+                                    >
+                                      Attendance
+                                    </Link>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Right Panel: Needs Attention */}
+            <section
+              aria-labelledby="needs-attention-heading"
+              className="rounded-[14px] border p-5 flex flex-col justify-between"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <h2
+                    id="needs-attention-heading"
+                    className="text-[18px] font-bold tracking-[-0.015em] text-[var(--sp-ink)]"
+                  >
+                    Needs attention
+                  </h2>
+                  {!loading &&
+                    ungradedSubmissionsCount === 0 &&
+                    pendingAdmissionsVal === 0 && (
+                      <span className="text-[12.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                        All caught up
+                      </span>
+                    )}
+                </div>
+
+                <div>
+                  {/* Actionable Queue 1: Ungraded Task Submissions */}
+                  <Link
+                    href={firstUngradedTask ? `/tasks/${firstUngradedTask.id}` : "/tasks"}
+                    className="group min-h-[58px] py-3.5 flex items-center justify-between gap-4 border-b transition-colors hover:opacity-95"
+                    style={{ borderColor: "var(--sp-line)" }}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <ClipboardList
+                        className="w-[22px] h-[22px] shrink-0 text-[var(--sp-gold)]"
+                        strokeWidth={1.85}
+                        aria-hidden="true"
+                      />
+                      <span className="text-[15.5px] font-semibold text-[var(--sp-ink)]">
+                        Submissions to grade
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {ungradedSubmissionsCount === null ? (
+                        <span className="text-[18px] font-bold text-[var(--sp-muted)]">
+                          {loading ? "…" : "—"}
+                        </span>
+                      ) : ungradedSubmissionsCount > 0 ? (
+                        <>
+                          <span className="text-[22px] font-extrabold text-[#946000] dark:text-[#FFBE38]">
+                            {ungradedSubmissionsCount}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[var(--sp-muted)] group-hover:translate-x-0.5 transition-transform" />
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[21px] font-bold text-[var(--sp-muted)]">
+                            0
+                          </span>
+                          <Check className="w-4 h-4 text-[var(--sp-muted)]" />
+                        </>
+                      )}
+                    </div>
+                  </Link>
+
+                  {/* Actionable Queue 2: Pending Student Admissions */}
+                  <Link
+                    href={studentManagementHref({ status: "PENDING" })}
+                    className="group min-h-[58px] py-3.5 flex items-center justify-between gap-4 transition-colors hover:opacity-95"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <UserPlus
+                        className="w-[22px] h-[22px] shrink-0 text-[var(--sp-gold)]"
+                        strokeWidth={1.85}
+                        aria-hidden="true"
+                      />
+                      <span className="text-[15.5px] font-semibold text-[var(--sp-ink)]">
+                        Pending admissions
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {pendingAdmissionsVal === null ? (
+                        <span className="text-[18px] font-bold text-[var(--sp-muted)]">
+                          {loading ? "…" : "—"}
+                        </span>
+                      ) : pendingAdmissionsVal > 0 ? (
+                        <>
+                          <span className="text-[22px] font-extrabold text-[#946000] dark:text-[#FFBE38]">
+                            {pendingAdmissionsVal}
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-[var(--sp-muted)] group-hover:translate-x-0.5 transition-transform" />
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[21px] font-bold text-[var(--sp-muted)]">
+                            0
+                          </span>
+                          <Check className="w-4 h-4 text-[var(--sp-muted)]" />
+                        </>
+                      )}
+                    </div>
+                  </Link>
+                </div>
               </div>
 
-              <div className="space-y-2">
-                <a
-                  href="#student-directory-section"
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-[#E9AD35]/60 px-4 py-2.5 transition-colors"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#071526] dark:text-white">
-                      Pending Student Admissions
-                    </p>
-                    <p className="text-[11px] text-[#5C6B7D] dark:text-[#8FA3B8]">
-                      Applications awaiting branch review
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-lg font-extrabold text-[#B88214] dark:text-[#E9AD35]">
-                      {stats.pendingCount}
-                    </span>
-                    <span className="text-xs text-[#5C6B7D] dark:text-[#8FA3B8] group-hover:translate-x-0.5 transition-transform">→</span>
-                  </div>
-                </a>
-
-                <Link
-                  href="/tasks"
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-[#2EA8FF]/60 px-4 py-2.5 transition-colors"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#071526] dark:text-white">
-                      Task Submissions Logged
-                    </p>
-                    <p className="text-[11px] text-[#5C6B7D] dark:text-[#8FA3B8]">
-                      Review and grade student work
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-lg font-extrabold text-[#071526] dark:text-white">
-                      {totalSubmissionsCount}
-                    </span>
-                    <span className="text-xs text-[#5C6B7D] dark:text-[#8FA3B8] group-hover:translate-x-0.5 transition-transform">→</span>
-                  </div>
-                </Link>
-              </div>
-            </div>
+              {!loading &&
+                !hasAnyPendingAttention &&
+                ungradedSubmissionsCount !== null &&
+                pendingAdmissionsVal !== null && (
+                  <p className="pt-2 text-[12.5px] text-[var(--sp-muted)]">
+                    No ungraded submissions or pending admission requests in the current scope.
+                  </p>
+                )}
+            </section>
           </div>
 
-          {/* Athar /ar/teach Signature "Active Tracks" 3-Column Cards */}
-          {visibleTracks.length > 0 && (
-            <section>
-              <div className="flex items-center justify-between mb-3.5">
-                <h2 className="text-base sm:text-lg font-bold text-[#071526] dark:text-white">
-                  {isInstructor ? "Your Assigned Track" : "Active Branch Tracks"}
-                </h2>
-                <Link
-                  href="/sessions"
-                  className="text-xs font-semibold text-[#087BCB] dark:text-[#E9AD35] hover:underline"
-                >
-                  All Tracks &amp; Sessions →
-                </Link>
-              </div>
+          {/* 05. Active Tracks Compact Table */}
+          <section id="active-tracks" aria-labelledby="active-tracks-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2
+                id="active-tracks-heading"
+                className="text-[20px] font-bold tracking-[-0.018em] text-[var(--sp-ink)]"
+              >
+                {isInstructor ? "Assigned track" : "Active tracks"}
+              </h2>
+              <Link
+                href={isAdmin ? "/admin/tracks" : "/sessions"}
+                className="text-[13.5px] font-semibold text-[#946000] dark:text-[#FFBE38] hover:underline"
+              >
+                {isAdmin ? "View all tracks" : "All sessions"}
+              </Link>
+            </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {visibleTracks.slice(0, 6).map((trk) => {
-                  const enrolledNum = trk._count?.enrollments ?? 0;
-                  const sessionsNum = trk._count?.sessions ?? 0;
-                  const pct = Math.min(100, Math.max(8, Math.round((enrolledNum / 40) * 100)));
+            {scopedTracks.length === 0 ? (
+              <div
+                className="rounded-[14px] border p-8 text-center text-[14px] text-[var(--sp-muted)]"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                {loading ? "Loading tracks..." : "No tracks available in this scope."}
+              </div>
+            ) : (
+              <>
+                {/* Desktop & Tablet Compact Table */}
+                <div
+                  className="hidden sm:block rounded-[14px] border overflow-hidden"
+                  style={{
+                    backgroundColor: "var(--sp-panel)",
+                    borderColor: "var(--sp-line)",
+                  }}
+                >
+                  <table className="w-full text-left border-collapse">
+                    <thead className="att-thead">
+                      <tr
+                        className="border-b text-[13.5px] font-semibold"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <th className="py-3 pl-6 pr-4">Track</th>
+                        <th className="py-3 px-4 text-center">Enrollments</th>
+                        <th className="py-3 px-4 text-center">Sessions</th>
+                        <th className="py-3 pl-4 pr-6 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {scopedTracks.map((trk, idx) => {
+                        const enrollmentsCount = trk._count?.enrollments ?? 0;
+                        const sessionsCount = trk._count?.sessions ?? 0;
+                        const isLast = idx === scopedTracks.length - 1;
+                        const isDescOpen = expandedTrackDescId === trk.id;
+
+                        return (
+                          <tr
+                            key={trk.id}
+                            className={`transition-colors hover:bg-white/[0.025] ${
+                              !isLast ? "border-b" : ""
+                            }`}
+                            style={{ borderColor: "var(--sp-line)" }}
+                          >
+                            <td className="py-3.5 pl-6 pr-4">
+                              <div className="flex items-center gap-3">
+                                <TrackBadgeIcon name={trk.name} />
+                                <span className="text-[15px] font-bold text-[var(--sp-ink)]">
+                                  {trk.name}
+                                </span>
+                                {trk.description && (
+                                  <button
+                                    type="button"
+                                    aria-expanded={isDescOpen}
+                                    aria-label={`Track description for ${trk.name}`}
+                                    onClick={() =>
+                                      setExpandedTrackDescId(isDescOpen ? null : trk.id)
+                                    }
+                                    className="p-1 rounded text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+                                  >
+                                    <Info className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                              {isDescOpen && trk.description && (
+                                <p className="mt-1.5 pl-8 text-[13px] text-[var(--sp-muted)] max-w-xl">
+                                  {trk.description}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-center text-[15px] font-bold text-[var(--sp-ink)]">
+                              {enrollmentsCount}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-center text-[15px] font-bold text-[var(--sp-ink)]">
+                              {sessionsCount}
+                            </td>
+
+                            <td className="py-3.5 pl-4 pr-6 text-right">
+                              <div className="inline-flex items-center justify-end gap-5">
+                                <Link
+                                  href={studentManagementHref({ trackId: trk.id })}
+                                  onClick={() => {
+                                    if (isExec) {
+                                      try {
+                                        sessionStorage.setItem("eelu_staff_track_filter", trk.id);
+                                      } catch {}
+                                    }
+                                  }}
+                                  className="min-h-[38px] inline-flex items-center gap-2 text-[13.5px] font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
+                                >
+                                  <Users className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+                                  <span>Students</span>
+                                </Link>
+
+                                <Link
+                                  href="/sessions"
+                                  onClick={() => {
+                                    if (isExec) {
+                                      try {
+                                        sessionStorage.setItem("eelu_staff_track_filter", trk.id);
+                                      } catch {}
+                                    }
+                                  }}
+                                  className="min-h-[38px] inline-flex items-center gap-2 text-[13.5px] font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
+                                >
+                                  <Calendar className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+                                  <span>Sessions</span>
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Labeled Cards (< 640px) */}
+                <div className="sm:hidden space-y-2.5">
+                  {scopedTracks.map((trk) => {
+                    const enrollmentsCount = trk._count?.enrollments ?? 0;
+                    const sessionsCount = trk._count?.sessions ?? 0;
+                    return (
+                      <div
+                        key={trk.id}
+                        className="rounded-[13px] border p-4 space-y-3"
+                        style={{
+                          backgroundColor: "var(--sp-panel)",
+                          borderColor: "var(--sp-line)",
+                        }}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <TrackBadgeIcon name={trk.name} />
+                          <span className="text-[15.5px] font-bold text-[var(--sp-ink)]">
+                            {trk.name}
+                          </span>
+                        </div>
+                        {trk.description && (
+                          <p className="text-[12.5px] text-[var(--sp-muted)] line-clamp-2">
+                            {trk.description}
+                          </p>
+                        )}
+                        <div className="flex items-center gap-5 text-[13px] text-[var(--sp-muted)]">
+                          <span>
+                            Enrollments:{" "}
+                            <strong className="text-[var(--sp-ink)]">
+                              {enrollmentsCount}
+                            </strong>
+                          </span>
+                          <span>
+                            Sessions:{" "}
+                            <strong className="text-[var(--sp-ink)]">
+                              {sessionsCount}
+                            </strong>
+                          </span>
+                        </div>
+                        <div
+                          className="pt-2.5 border-t grid grid-cols-2 gap-2"
+                          style={{ borderColor: "var(--sp-line)" }}
+                        >
+                          <Link
+                            href={studentManagementHref({ trackId: trk.id })}
+                            className="min-h-[44px] rounded-[9px] border inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold"
+                            style={{ borderColor: "var(--sp-line)" }}
+                          >
+                            <Users className="w-4 h-4" />
+                            <span>Students</span>
+                          </Link>
+                          <Link
+                            href="/sessions"
+                            className="min-h-[44px] rounded-[9px] border inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold"
+                            style={{ borderColor: "var(--sp-line)" }}
+                          >
+                            <Calendar className="w-4 h-4" />
+                            <span>Sessions</span>
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* 06. Latest Announcements Compact Expandable Rows */}
+          <section aria-labelledby="latest-announcements-heading" className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2
+                id="latest-announcements-heading"
+                className="text-[20px] font-bold tracking-[-0.018em] text-[var(--sp-ink)]"
+              >
+                Latest announcements
+              </h2>
+              <Link
+                href="/announcements"
+                className="text-[13.5px] font-semibold text-[#946000] dark:text-[#FFBE38] hover:underline"
+              >
+                View all
+              </Link>
+            </div>
+
+            {announcements.length === 0 ? (
+              <div
+                className="rounded-[12px] border px-5 py-4 text-[14px] text-[var(--sp-muted)]"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                No announcements published in this scope yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {announcements.slice(0, 3).map((ann) => {
+                  const rawTitle = stripHtmlPlain(ann.title) || "Untitled announcement";
+                  const rawBody = stripHtmlPlain(ann.content);
+                  const isExpanded = expandedAnnouncementId === ann.id;
+                  const scopeLabel = ann.trackId
+                    ? trackNameById.get(ann.trackId) || null
+                    : "Branch-wide";
+                  const pubDate = new Date(ann.createdAt).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  });
 
                   return (
                     <div
-                      key={trk.id}
-                      className="rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-[#E9AD35]/50 transition-colors"
+                      key={ann.id}
+                      className="rounded-[12px] border transition-colors"
+                      style={{
+                        backgroundColor: "var(--sp-panel)",
+                        borderColor: "var(--sp-line)",
+                      }}
                     >
-                      <div>
-                        <div className="flex items-center gap-2 mb-3">
-                          <span className="rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 text-[10.5px] font-bold">
-                            Active
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setExpandedAnnouncementId(isExpanded ? null : ann.id)
+                        }
+                        className="w-full min-h-[52px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Megaphone
+                            className="w-[18px] h-[18px] shrink-0 text-[var(--sp-gold)]"
+                            strokeWidth={1.9}
+                            aria-hidden="true"
+                          />
+                          <span
+                            dir="auto"
+                            className="text-[15px] font-bold text-[var(--sp-ink)] truncate"
+                          >
+                            {rawTitle}
                           </span>
-                          <span className="rounded-full bg-[#071526]/8 dark:bg-white/10 text-[#5C6B7D] dark:text-[#CBD5E1] px-2.5 py-0.5 text-[10.5px] font-semibold">
-                            {isInstructor ? "Instructor" : "Branch Track"}
-                          </span>
+                          {scopeLabel && (
+                            <span
+                              className="hidden sm:inline-flex items-center rounded-md border px-2 py-0.5 text-[11.5px] font-medium shrink-0"
+                              style={{
+                                backgroundColor: "var(--sp-bg)",
+                                borderColor: "var(--sp-line)",
+                                color: "var(--sp-muted)",
+                              }}
+                            >
+                              {scopeLabel}
+                            </span>
+                          )}
                         </div>
 
-                        <h3 className="text-base font-bold text-[#071526] dark:text-white leading-snug">
-                          {trk.name}
-                        </h3>
-                        <p className="text-xs text-[#5C6B7D] dark:text-[#8FA3B8] mt-1 line-clamp-2">
-                          {trk.description || "Practical hands-on training bootcamp — EELU Aswan."}
-                        </p>
+                        <span className="text-[13.5px] font-medium text-[var(--sp-muted)] shrink-0">
+                          {pubDate}
+                        </span>
+                      </button>
 
-                        {/* Athar-Style Progress Bar + Learner Count */}
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between text-[11px] font-semibold text-[#5C6B7D] dark:text-[#8FA3B8] mb-1.5">
-                            <span>{enrolledNum} Enrolled Students</span>
-                            <span>{sessionsNum} Sessions</span>
-                          </div>
-                          <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#16304D] overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-[#087BCB] to-[#E9AD35]"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
+                      {isExpanded && (
+                        <div
+                          className="px-4 sm:px-5 pb-4 pt-2 border-t text-[13.5px] space-y-1.5"
+                          style={{ borderColor: "var(--sp-line)" }}
+                        >
+                          {rawBody && (
+                            <p
+                              dir="auto"
+                              className="text-[var(--sp-ink)] opacity-90 whitespace-pre-line leading-relaxed"
+                            >
+                              {rawBody}
+                            </p>
+                          )}
+                          <p className="text-[12px] text-[var(--sp-muted)]">
+                            {scopeLabel ? `${scopeLabel} · ` : ""}
+                            {ann.authorName ? `Published by ${ann.authorName}` : ""}
+                          </p>
                         </div>
-                      </div>
-
-                      {/* Athar-Style Dual Bottom Action Buttons */}
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#DFDBD2] dark:border-[#183454]">
-                        <a
-                          href="#student-directory-section"
-                          onClick={() => setSelectedTrackId(trk.id)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#E9AD35]/15 hover:bg-[#E9AD35]/25 border border-[#E9AD35]/35 py-2 text-xs font-bold text-[#9A6B0E] dark:text-[#F5C65C] transition-colors"
-                        >
-                          <Users className="w-3.5 h-3.5" />
-                          <span>Students</span>
-                        </a>
-                        <Link
-                          href="/sessions"
-                          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F7F6F2] dark:bg-[#081627] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] border border-[#DFDBD2] dark:border-[#183454] py-2 text-xs font-semibold text-[#071526] dark:text-white transition-colors"
-                        >
-                          <Calendar className="w-3.5 h-3.5" />
-                          <span>Sessions</span>
-                        </Link>
-                      </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
-            </section>
-          )}
+            )}
+          </section>
 
-          {/* 2. 4 Crisp KPI Stat Cards Row (Matches Reference) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {/* Enrolled Students */}
-            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#071A2E]/8 dark:bg-[#087BCB]/15 border border-[#071A2E]/10 dark:border-[#087BCB]/25 flex items-center justify-center text-[#071A2E] dark:text-[#38BDF8] shrink-0">
-                <Users className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
-              <div className="min-w-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-white block leading-none">
-                  {stats.approvedCount}
-                </span>
-                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
-                  Enrolled Students
-                </span>
-              </div>
-            </div>
-
-            {/* Pending Admissions */}
-            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#E6AC35]/15 border border-[#E6AC35]/30 flex items-center justify-center text-[#B88214] dark:text-[#E6AC35] shrink-0">
-                <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
-              <div className="min-w-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-[#E6AC35] block leading-none">
-                  {stats.pendingCount}
-                </span>
-                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
-                  Pending Admissions
-                </span>
-              </div>
-            </div>
-
-            {/* Task Submissions */}
-            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#071A2E]/8 dark:bg-emerald-500/15 border border-[#071A2E]/10 dark:border-emerald-500/25 flex items-center justify-center text-[#071A2E] dark:text-emerald-400 shrink-0">
-                <FileCheck2 className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
-              <div className="min-w-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-white block leading-none">
-                  {totalSubmissionsCount}
-                </span>
-                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
-                  Task Submissions
-                </span>
-              </div>
-            </div>
-
-            {/* Active Sessions */}
-            <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 sm:gap-4 shadow-sm min-w-0">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#E6AC35]/15 border border-[#E6AC35]/30 flex items-center justify-center text-[#B88214] dark:text-[#E6AC35] shrink-0">
-                <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <span className="hidden sm:block h-9 w-px bg-[#DCE3EC] dark:bg-[#263D55]" aria-hidden="true" />
-              <div className="min-w-0">
-                <span className="text-2xl sm:text-3xl font-extrabold text-[#182B43] dark:text-white block leading-none">
-                  {activeSessionsCount}
-                </span>
-                <span className="text-xs font-semibold text-[#66758A] dark:text-[#A8B6C7] mt-1.5 block truncate">
-                  Active Sessions
-                </span>
-              </div>
-            </div>
+          {/* Branch Supervisor Card (Approved Overview requirement) */}
+          <div className="pt-2">
+            <BranchSupervisorCard />
           </div>
-
-          {/* 3. 2-Column Operational Workspace: Quick Actions + Latest Announcements | Upcoming Sessions + Aswan Heritage */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-            {/* Left Column (7 cols): Quick Actions + Latest Announcements */}
-            <div className="xl:col-span-7 flex flex-col gap-5">
-              {/* Quick Actions Card */}
-              <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm">
-                <div className="flex items-center gap-2.5 mb-4">
-                  <Megaphone className="w-4 h-4 text-[#E6AC35]" />
-                  <h2 className="text-base font-bold text-[#182B43] dark:text-white whitespace-nowrap">
-                    Quick Actions
-                  </h2>
-                  <span className="h-px flex-1 bg-[#DCE3EC] dark:bg-[#263D55]" />
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowBroadcastModal(true)}
-                    className="dark-preserve flex items-center justify-center gap-2 rounded-lg bg-[#E6AC35] hover:bg-[#F0BC4D] text-[#071526] px-3 py-3 text-center transition-colors cursor-pointer"
-                  >
-                    <Megaphone className="w-4 h-4 shrink-0" strokeWidth={2} />
-                    <span className="text-xs font-bold leading-tight">Send Announcement</span>
-                  </button>
-
-                  <a
-                    href="#student-directory-section"
-                    className="flex items-center justify-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] text-[#071526] dark:text-white px-3 py-3 text-center transition-colors"
-                  >
-                    <Users className="w-4 h-4 shrink-0 text-[#5C6B7D] dark:text-[#9EB0C4]" strokeWidth={1.75} />
-                    <span className="text-xs font-semibold leading-tight">View Students</span>
-                  </a>
-
-                  <Link
-                    href="/tasks"
-                    className="flex items-center justify-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] text-[#071526] dark:text-white px-3 py-3 text-center transition-colors"
-                  >
-                    <FileCheck2 className="w-4 h-4 shrink-0 text-[#5C6B7D] dark:text-[#9EB0C4]" strokeWidth={1.75} />
-                    <span className="text-xs font-semibold leading-tight">Create Task</span>
-                  </Link>
-
-                  <Link
-                    href="/sessions"
-                    className="flex items-center justify-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] text-[#071526] dark:text-white px-3 py-3 text-center transition-colors"
-                  >
-                    <Calendar className="w-4 h-4 shrink-0 text-[#5C6B7D] dark:text-[#9EB0C4]" strokeWidth={1.75} />
-                    <span className="text-xs font-semibold leading-tight">Manage Sessions</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Latest Announcements Card */}
-              <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm flex-1">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="flex items-center gap-2">
-                    <Megaphone className="w-4 h-4 text-[#E6AC35]" />
-                    <h2 className="text-base font-bold text-[#182B43] dark:text-white">
-                      Latest Announcements
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowBroadcastModal(true)}
-                    className="text-xs font-bold text-[#087BCB] dark:text-[#E6AC35] hover:underline cursor-pointer"
-                  >
-                    New Notice →
-                  </button>
-                </div>
-
-                {recentAnnouncements.length === 0 ? (
-                  <p className="text-xs text-[#66758A] dark:text-[#A8B6C7] py-4 text-center">
-                    No announcements published yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {recentAnnouncements.map((ann) => {
-                      const safeTitle = (ann.title || "").replace(/<[^>]*>/g, "").trim() || "Branch Announcement";
-                      const safeContent = (ann.content || "").replace(/<[^>]*>/g, "").trim();
-                      return (
-                        <div
-                          key={ann.id}
-                          className="flex items-start justify-between gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827]/60 p-3.5"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <h4 className="text-sm font-semibold text-[#071526] dark:text-white truncate">
-                              {safeTitle}
-                            </h4>
-                            {safeContent && (
-                              <p className="text-xs text-[#5C6B7D] dark:text-[#9EB0C4] mt-1 line-clamp-2">
-                                {safeContent}
-                              </p>
-                            )}
-                          </div>
-                          <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5C6B7D] dark:text-[#9EB0C4]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#E6AC35]" />
-                            {new Date(ann.createdAt).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                            })}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Right Column (5 cols): Upcoming Sessions + Aswan Heritage Card */}
-            <div className="xl:col-span-5 flex flex-col gap-5">
-              {/* Upcoming Sessions Card */}
-              <div className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-5 shadow-sm flex-1 flex flex-col">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-[#087BCB] dark:text-[#E6AC35]" />
-                    <h2 className="text-base font-bold text-[#182B43] dark:text-white">
-                      Upcoming Sessions
-                    </h2>
-                  </div>
-                  <Link
-                    href="/sessions"
-                    className="text-xs font-bold text-[#087BCB] dark:text-[#E6AC35] hover:underline"
-                  >
-                    View All →
-                  </Link>
-                </div>
-
-                {recentSessions.length === 0 ? (
-                  <div className="flex-1 flex items-center justify-center py-6 text-xs text-[#66758A] dark:text-[#A8B6C7]">
-                    No sessions scheduled yet.
-                  </div>
-                ) : (
-                  <div className="space-y-2.5 flex-1">
-                    {recentSessions.map((sess) => (
-                      <Link
-                        key={sess.id}
-                        href="/sessions"
-                        className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE3EC] dark:border-[#263D55] bg-[#F4F6FA] dark:bg-[#091827]/70 hover:border-[#087BCB] dark:hover:border-[#E6AC35]/60 px-3.5 py-2.5 transition-colors"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-2 h-2 rounded-full bg-[#087BCB] dark:bg-[#E6AC35] shrink-0" />
-                          <div className="min-w-0">
-                            <p className="text-xs sm:text-sm font-bold text-[#182B43] dark:text-white truncate">
-                              {sess.title}
-                            </p>
-                            <p className="text-[11px] text-[#66758A] dark:text-[#A8B6C7] mt-0.5 truncate">
-                              {new Date(sess.date).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                              })}
-                              {sess.time ? ` • ${sess.time}` : ""}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded-lg bg-[#087BCB]/10 dark:bg-[#E6AC35]/15 px-2.5 py-1 text-[11px] font-bold text-[#087BCB] dark:text-[#E6AC35]">
-                          {sess.location || sess.track?.name || "Session"}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* End of Upcoming Sessions Card */}
-            </div>
-          </div>
-
-          {/* Feedback Notification */}
-          {feedback && (
-            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{feedback}</span>
-            </div>
-          )}
-
-          {/* 4. Admissions Management & Student Directory */}
-          <div
-            id="student-directory-section"
-            className="bg-white dark:bg-[#10243A] border border-[#DCE3EC] dark:border-[#263D55] rounded-2xl p-4 sm:p-6 shadow-sm min-w-0 scroll-mt-20"
-          >
-            {/* Header with Export CTA */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div>
-                <span className="text-[11px] font-bold text-[#087BCB] dark:text-[#E6AC35] uppercase tracking-wider block mb-1">
-                  {isInstructor ? "Track Roster" : "Branch Operations"}
-                </span>
-                <h3 className="text-lg sm:text-xl font-bold text-[#071526] dark:text-white">
-                  Student Management
-                </h3>
-                <p className="text-xs text-[#66758A] dark:text-[#A8B6C7] font-medium mt-0.5">
-                  Manage admission applications, broadcast lecture check-in codes, and suspend accounts.
-                </p>
-              </div>
-            </div>
-
-            {/* Students List Filter Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-[#1E3A5F]">
-              <div className="flex items-center gap-2">
-                <span className="px-3.5 py-1.5 rounded-xl bg-[#E5A93C] text-[#07172A] font-black text-xs shadow-sm flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5" />
-                  {isInstructor ? `Track Students (${stats.totalCount})` : `Admission Applications (${stats.totalCount})`}
-                </span>
-              </div>
-            </div>
-
-            {/* Table Filter Pills */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-              <div>
-                <h4 className="font-black text-sm text-[#F5F7FB]">
-                  {isInstructor ? "Track Students Directory" : "Admission Requests & Enrolled Students"}
-                </h4>
-                <span className="text-[11px] text-[#8FA4BD] font-medium">
-                  {isInstructor
-                    ? "Verified students enrolled in your track lectures."
-                    : "Review applicant submissions, manage past approved admissions, and toggle account suspension."}
-                </span>
-              </div>
-
-              {!isInstructor && (
-                <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#07172A] p-1 rounded-xl border border-[#E2D7C3] dark:border-[#1E3A5F] overflow-x-auto text-[11px] font-black">
-                  <button
-                    onClick={() => setStatusFilter("ALL")}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      statusFilter === "ALL"
-                        ? "bg-[#1D6FB8] dark:bg-[#269CF0] text-white shadow-sm"
-                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
-                    }`}
-                  >
-                    All ({stats.totalCount})
-                  </button>
-                  <button
-                    onClick={() => setStatusFilter("PENDING")}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      statusFilter === "PENDING"
-                        ? "bg-[#E5A93C] text-[#07172A] shadow-sm"
-                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
-                    }`}
-                  >
-                    Pending ({stats.pendingCount})
-                  </button>
-                  <button
-                    onClick={() => setStatusFilter("APPROVED")}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      statusFilter === "APPROVED"
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
-                    }`}
-                  >
-                    Approved ({stats.approvedCount})
-                  </button>
-                  <button
-                    onClick={() => setStatusFilter("SUSPENDED")}
-                    className={`px-3 py-1 rounded-lg transition-all ${
-                      statusFilter === "SUSPENDED"
-                        ? "bg-rose-600 text-white shadow-sm"
-                        : "text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
-                    }`}
-                  >
-                    Suspended ({stats.suspendedCount})
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Search Input */}
-            <div className="mb-4 relative">
-              <Search className="w-4 h-4 text-[#94A3B8] dark:text-[#8FA4BD] absolute left-3 top-3" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search by student name, email, or faculty..."
-                className="w-full bg-white dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl pl-9 pr-4 py-2.5 text-xs text-[#0F172A] dark:text-[#F5F7FB] placeholder-[#94A3B8] dark:placeholder-[#8FA4BD] focus:outline-none focus:border-[#1D6FB8] dark:focus:border-[#269CF0] shadow-sm"
-              />
-            </div>
-
-            {/* Student Directory Table */}
-            <div className="overflow-x-auto rounded-2xl border border-[#E2D7C3] dark:border-[#1E3A5F] bg-white dark:bg-[#0D1D32] shadow-sm">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8F6F0] dark:bg-[#10243C] text-[#475569] dark:text-[#8FA4BD] font-black border-b border-[#E2D7C3] dark:border-[#1E3A5F]">
-                  <tr>
-                    <th className="py-3 px-4">Student Name</th>
-                    <th className="py-3 px-4">Faculty & Academic Year</th>
-                    <th className="py-3 px-4">Enrolled Tracks</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Administrative Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2D7C3]/60 dark:divide-[#1E3A5F]/60">
-                  {filteredStudents.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-8 text-center text-[#64748B] dark:text-[#8FA4BD]">
-                        No records match the current filter.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredStudents.map((st) => {
-                      const isPending = st.status === "PENDING";
-                      const isSuspended = st.status === "SUSPENDED";
-                      const isApproved = st.status === "APPROVED";
-                      const isLoadingThis = actionLoading === st.id;
-
-                      return (
-                        <tr key={st.id} className="hover:bg-[#1D6FB8]/5 dark:hover:bg-[#10243C]/50 transition-colors">
-                          <td className="py-3.5 px-4">
-                            <span className="font-bold text-[#0F172A] dark:text-[#F5F7FB] block">
-                              {st.name}
-                            </span>
-                            <span className="text-[11px] text-[#64748B] dark:text-[#8FA4BD] font-mono">
-                              {st.email} {st.phone && `• ${st.phone}`}
-                            </span>
-                          </td>
-
-                          <td className="py-3.5 px-4 text-[#64748B] dark:text-[#8FA4BD]">
-                            <span className="font-semibold text-[#0F172A] dark:text-[#F5F7FB] block">
-                              {st.college || "General Studies"}
-                            </span>
-                            <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD]">
-                              {st.academicYear || "Year 1"}
-                            </span>
-                          </td>
-
-                          <td className="py-3.5 px-4">
-                            <div className="flex flex-wrap gap-1">
-                              {st.enrollments.map((en) => (
-                                <span
-                                  key={en.track.id}
-                                  className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#1D6FB8]/10 dark:bg-[#269CF0]/10 text-[#1D6FB8] dark:text-[#48D5F5] border border-[#1D6FB8]/20 dark:border-[#269CF0]/20"
-                                >
-                                  {en.track.name}
-                                </span>
-                              ))}
-                            </div>
-                          </td>
-
-                          <td className="py-3.5 px-4 text-center">
-                            {isApproved && (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                                Active (نشط)
-                              </span>
-                            )}
-                            {isPending && (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse" />
-                                Pending Review
-                              </span>
-                            )}
-                            {isSuspended && (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                                Suspended (معلّق)
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="py-3.5 px-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              {/* Approve / Reject (for pending - Main Admin only) */}
-                              {isPending && user?.role === "ADMIN" && (
-                                <>
-                                  <button
-                                    onClick={() => handleApprove(st.id, "APPROVE")}
-                                    disabled={isLoadingThis}
-                                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition-all"
-                                  >
-                                    قبول (Approve)
-                                  </button>
-                                  <button
-                                    onClick={() => handleApprove(st.id, "REJECT")}
-                                    disabled={isLoadingThis}
-                                    className="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-500/30"
-                                  >
-                                    رفض
-                                  </button>
-                                </>
-                              )}
-
-                              {/* Suspend / Reactivate (Main Admin only per strict permissions) */}
-                              {!isPending && user?.role === "ADMIN" && (
-                                <button
-                                  onClick={() => handleSuspendToggle(st.id, st.status)}
-                                  disabled={isLoadingThis}
-                                  className={`px-3 py-1.5 rounded-xl font-bold text-xs border transition-all flex items-center gap-1.5 shadow-sm cursor-pointer ${
-                                    isSuspended
-                                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                                      : "bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:border-rose-500/60"
-                                  }`}
-                                  title={isSuspended ? "إلغاء التجميد وتفعيل الحساب فوراً" : "تجميد الحساب وحجب تسجيل الدخول"}
-                                >
-                                  <Ban className="w-3.5 h-3.5" />
-                                  <span>{isSuspended ? "تفعيل (Reactivate)" : "تجميد (Suspend)"}</span>
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-[1360px] w-[89%] mx-auto pb-8">
-          <BranchSupervisorCard />
         </div>
 
         <footer
           className="mt-auto border-t"
           style={{ borderColor: "var(--sp-line)" }}
         >
-          <div className="max-w-[1360px] w-[89%] mx-auto py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
+          <div className="portal-shell-container py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
             <span>© 2026 EELU Aswan Student Branch</span>
             <span>Official Branch Management Portal · 2026–2027</span>
           </div>
         </footer>
       </main>
 
-      {/* Detailed Student Activity Audit Modal (User requirement: "يظهر الطالب سلم ايه وغاب أمتي ومغابش أمتي وهكذا") */}
-      {auditStudentId && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-3xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#1E3A5F]">
-              <div>
-                <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider block">
-                  INDIVIDUAL STUDENT AUDIT & ACTIVITY REPORT
-                </span>
-                <h3 className="text-xl font-black text-[#F5F7FB]">
-                  {auditData?.student?.name || "Student Audit Record"}
-                </h3>
-                <span className="text-xs text-[#8FA4BD]">
-                  {auditData?.student?.email} • {auditData?.student?.college}
-                </span>
-              </div>
-              <button
-                onClick={() => setAuditStudentId(null)}
-                className="p-2 text-[#8FA4BD] hover:text-white rounded-lg text-lg font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            {auditLoading ? (
-              <div className="p-12 text-center text-[#8FA4BD]">Loading detailed timeline...</div>
-            ) : auditData ? (
-              <div className="space-y-6 text-xs">
-                {/* Stats Summary Bar */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#07172A] p-4 rounded-2xl border border-[#1E3A5F]">
-                  <div>
-                    <span className="text-[#8FA4BD] block">Attendance Rate</span>
-                    <span className="text-lg font-black text-[#48D5F5]">
-                      {auditData.stats.attendanceRate}% ({auditData.stats.presentCount}/{auditData.stats.totalSessions})
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[#8FA4BD] block">Late & Excused</span>
-                    <span className="text-lg font-black text-[#E5A93C]">
-                      {auditData.stats.lateCount} Late • {auditData.stats.excusedCount} Excused
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[#8FA4BD] block">Tasks Submitted</span>
-                    <span className="text-lg font-black text-emerald-400">
-                      {auditData.stats.submittedTasks} / {auditData.stats.totalTasks}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[#8FA4BD] block">Total Points</span>
-                    <span className="text-lg font-black text-[#E5A93C]">
-                      {auditData.stats.tasksScore + auditData.stats.bonusScore} Pts
-                    </span>
-                  </div>
-                </div>
-
-                {/* Attendance Timeline */}
-                <div>
-                  <h4 className="font-black text-sm text-[#F5F7FB] mb-2 flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-[#269CF0]" />
-                    Session Attendance History (When Present / Absent / Late)
-                  </h4>
-                  <div className="rounded-xl border border-[#1E3A5F] overflow-hidden">
-                    <table className="w-full text-left">
-                      <thead className="bg-[#10243C] text-[#8FA4BD]">
-                        <tr>
-                          <th className="p-2.5">Date</th>
-                          <th className="p-2.5">Session Title</th>
-                          <th className="p-2.5">Track</th>
-                          <th className="p-2.5 text-center">Status</th>
-                          <th className="p-2.5">Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#1E3A5F]/60">
-                        {auditData.attendanceHistory.map((a: any, i: number) => (
-                          <tr key={i} className="hover:bg-[#10243C]/40">
-                            <td className="p-2.5 font-mono text-[#8FA4BD]">{a.date}</td>
-                            <td className="p-2.5 font-bold text-[#F5F7FB]">{a.sessionTitle}</td>
-                            <td className="p-2.5 text-[#48D5F5]">{a.trackName}</td>
-                            <td className="p-2.5 text-center">
-                              {a.status === "PRESENT" && (
-                                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">
-                                  PRESENT
-                                </span>
-                              )}
-                              {a.status === "LATE" && (
-                                <span className="px-2 py-0.5 rounded bg-[#E5A93C]/20 text-[#E5A93C] font-bold">
-                                  LATE
-                                </span>
-                              )}
-                              {a.status === "EXCUSED" && (
-                                <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold">
-                                  EXCUSED
-                                </span>
-                              )}
-                              {a.status === "ABSENT" && (
-                                <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold">
-                                  ABSENT
-                                </span>
-                              )}
-                            </td>
-                            <td className="p-2.5 text-[#8FA4BD]">{a.notes || "-"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Tasks Timeline */}
-                <div>
-                  <h4 className="font-black text-sm text-[#F5F7FB] mb-2 flex items-center gap-1.5">
-                    <FileCheck2 className="w-4 h-4 text-emerald-400" />
-                    Task & Assignment Submission History
-                  </h4>
-                  <div className="rounded-xl border border-[#1E3A5F] overflow-hidden">
-                    <table className="w-full text-left">
-                      <thead className="bg-[#10243C] text-[#8FA4BD]">
-                        <tr>
-                          <th className="p-2.5">Task Name</th>
-                          <th className="p-2.5">Submission Link</th>
-                          <th className="p-2.5 text-center">Score</th>
-                          <th className="p-2.5 text-center">Status</th>
-                          <th className="p-2.5">Feedback</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#1E3A5F]/60">
-                        {auditData.taskSubmissions.map((t: any, i: number) => (
-                          <tr key={i} className="hover:bg-[#10243C]/40">
-                            <td className="p-2.5 font-bold text-[#F5F7FB]">{t.taskTitle}</td>
-                            <td className="p-2.5">
-                              {t.solutionLink ? (
-                                <a
-                                  href={t.solutionLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-[#269CF0] hover:underline font-bold inline-flex items-center gap-1"
-                                >
-                                  Open Drive Link
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              ) : (
-                                <span className="text-rose-400 font-bold">Not submitted</span>
-                              )}
-                            </td>
-                            <td className="p-2.5 text-center font-black">
-                              {t.score !== null ? `${t.score} / ${t.maxScore}` : "-"}
-                            </td>
-                            <td className="p-2.5 text-center">
-                              {t.status === "GRADED" && (
-                                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">
-                                  GRADED
-                                </span>
-                              )}
-                              {t.status === "SUBMITTED" && (
-                                <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 font-bold">
-                                  SUBMITTED
-                                </span>
-                              )}
-                              {t.status === "MISSED" && (
-                                <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold">
-                                  MISSED
-                                </span>
-                              )}
-                              {t.status === "PENDING" && (
-                                <span className="px-2 py-0.5 rounded bg-[#E5A93C]/20 text-[#E5A93C] font-bold">
-                                  IN PROGRESS
-                                </span>
-                              )}
-                            </td>
-                            <td className="p-2.5 text-[#8FA4BD] italic">{t.feedback || "-"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-[#1E3A5F] flex justify-end">
-                  <button
-                    onClick={() => setAuditStudentId(null)}
-                    className="px-5 py-2 rounded-xl bg-[#269CF0] text-white font-bold"
-                  >
-                    Close Record
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      )}
-
-      {/* Broadcast Announcement Modal for Track Team & Admin */}
+      {/* Dialog 1: Send Announcement (Preserves audience, category, and track scope) */}
       {showBroadcastModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-2xl relative">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#1E3A5F]">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-[#48D5F5]/20 text-[#48D5F5] border border-[#48D5F5]/30 flex items-center justify-center">
-                  <Megaphone className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-[#F5F7FB]">
-                    Broadcast Track Announcement
-                  </h3>
-                  <span className="text-[10px] text-[#8FA4BD]">
-                    {user?.assignedTrack?.name ? `Target: ${user.assignedTrack.name}` : "Branch-Wide Announcement"}
-                  </span>
-                </div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="broadcast-modal-title"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <div
+            className="w-full max-w-lg rounded-[16px] border p-6 shadow-2xl space-y-4"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div
+              className="flex items-center justify-between pb-3 border-b"
+              style={{ borderColor: "var(--sp-line)" }}
+            >
+              <div className="flex items-center gap-2.5">
+                <Megaphone className="w-5 h-5 text-[var(--sp-gold)]" />
+                <h3 id="broadcast-modal-title" className="text-[18px] font-bold">
+                  Send announcement
+                </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowBroadcastModal(false)}
-                className="p-1 rounded-lg text-[#8FA4BD] hover:text-white"
+                aria-label="Close announcement dialog"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSendBroadcast} className="space-y-4 text-xs">
+            <form onSubmit={handleSendBroadcast} className="space-y-4 text-[13.5px]">
               <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">
-                  Announcement Title *
+                <label className="block font-semibold mb-1.5">
+                  Announcement title *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Next Lecture in Room 1 at 06:00 PM / Assignment 2 Released"
                   value={broadcastTitle}
                   onChange={(e) => setBroadcastTitle(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                  placeholder="e.g. Upcoming project presentations"
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5 focus:outline-none focus:border-[#FFBE38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
                 />
               </div>
 
-              {(user?.role === "ADMIN" || user?.role === "CHAIR_PERSON") && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[#8FA4BD] font-bold mb-1">
-                    Target Track Audience (المستهدفون بالإشعار) *
-                  </label>
+                  <label className="block font-semibold mb-1.5">Category</label>
                   <select
-                    value={broadcastTrackId}
-                    onChange={(e) => setBroadcastTrackId(e.target.value)}
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                    value={broadcastCategory}
+                    onChange={(e) => setBroadcastCategory(e.target.value)}
+                    className="w-full min-h-[44px] rounded-[10px] border px-3 focus:outline-none focus:border-[#FFBE38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
                   >
-                    <option value="ALL">📢 All Tracks (إشعار عام لكافة طلبة الفرع والتراكات)</option>
-                    {tracks.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        🎯 {t.name} Track Only (طلبة هذا التراك فقط)
-                      </option>
-                    ))}
+                    <option value="GENERAL">General</option>
+                    <option value="SCHEDULE">Schedule</option>
+                    <option value="TASK">Assignment</option>
+                    <option value="URGENT">Important</option>
                   </select>
                 </div>
-              )}
 
-              <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">
-                  Category *
-                </label>
-                <select
-                  value={broadcastCategory}
-                  onChange={(e) => setBroadcastCategory(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
-                >
-                  <option value="SCHEDULE">SCHEDULE (Classroom, Hall, Timing)</option>
-                  <option value="URGENT">URGENT (Critical Branch Notice)</option>
-                  <option value="TASK">TASK (New Assignment / Project)</option>
-                  <option value="GENERAL">GENERAL (Information & Guidance)</option>
-                </select>
+                <div>
+                  <label className="block font-semibold mb-1.5">Audience</label>
+                  <select
+                    value={broadcastAudience}
+                    onChange={(e) => setBroadcastAudience(e.target.value)}
+                    className="w-full min-h-[44px] rounded-[10px] border px-3 focus:outline-none focus:border-[#FFBE38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  >
+                    <option value="ALL">All members</option>
+                    <option value="STUDENTS_ONLY">Students only</option>
+                    <option value="STAFF_ONLY">Staff only</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1.5">Track scope</label>
+                  {isInstructor ? (
+                    <div
+                      className="min-h-[44px] rounded-[10px] border px-3 flex items-center text-[13px] font-medium truncate"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                      }}
+                    >
+                      {user?.assignedTrack?.name || "Assigned track"}
+                    </div>
+                  ) : (
+                    <select
+                      value={broadcastTrackId}
+                      onChange={(e) => setBroadcastTrackId(e.target.value)}
+                      className="w-full min-h-[44px] rounded-[10px] border px-3 focus:outline-none focus:border-[#FFBE38]"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                        color: "var(--sp-ink)",
+                      }}
+                    >
+                      <option value="ALL">Branch-wide (All)</option>
+                      {tracks.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
               </div>
 
               <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">
-                  Announcement Message / Details *
-                </label>
+                <label className="block font-semibold mb-1.5">Message *</label>
                 <textarea
-                  rows={4}
                   required
-                  placeholder="e.g. Dear students, please note that tomorrow's lecture will take place in Computer Lab 204. Bring your laptops."
+                  rows={4}
                   value={broadcastContent}
                   onChange={(e) => setBroadcastContent(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                  placeholder="Write announcement details..."
+                  className="w-full rounded-[10px] border p-3.5 focus:outline-none focus:border-[#FFBE38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-[#1E3A5F]">
+              <div className="pt-2 flex items-center justify-end gap-3">
                 <button
                   type="button"
+                  disabled={broadcasting}
                   onClick={() => setShowBroadcastModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-[#8FA4BD] hover:text-white"
+                  className="min-h-[44px] px-4 rounded-[10px] border font-medium cursor-pointer"
+                  style={{ borderColor: "var(--sp-line)" }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={broadcasting}
-                  className="px-5 py-2 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white text-xs font-black shadow-md cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] font-bold cursor-pointer disabled:opacity-50"
+                  style={{ color: "#061321" }}
                 >
-                  {broadcasting ? "Broadcasting..." : "Send Announcement"}
+                  {broadcasting ? "Publishing..." : "Publish announcement"}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {/* Dialog 2: Create Task (Uses real POST /api/tasks handler & validations) */}
+      {showCreateTaskModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-task-modal-title"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+        >
+          <div
+            className="w-full max-w-lg rounded-[16px] border p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div
+              className="flex items-center justify-between pb-3 border-b"
+              style={{ borderColor: "var(--sp-line)" }}
+            >
+              <div className="flex items-center gap-2.5">
+                <FilePlus2 className="w-5 h-5 text-[var(--sp-gold)]" />
+                <h3 id="create-task-modal-title" className="text-[18px] font-bold">
+                  Create task
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateTaskModal(false)}
+                aria-label="Close create task dialog"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {createTaskError && (
+              <div className="rounded-[10px] border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-[13px] text-rose-400">
+                {createTaskError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateTask} className="space-y-4 text-[13.5px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1.5">Track *</label>
+                  {isInstructor ? (
+                    <div
+                      className="min-h-[44px] rounded-[10px] border px-3.5 flex items-center font-medium"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                      }}
+                    >
+                      {user?.assignedTrack?.name || "Assigned track"}
+                    </div>
+                  ) : (
+                    <select
+                      required
+                      value={taskTrackId}
+                      onChange={(e) => setTaskTrackId(e.target.value)}
+                      className="w-full min-h-[44px] rounded-[10px] border px-3 focus:outline-none focus:border-[#FFBE38]"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                        color: "var(--sp-ink)",
+                      }}
+                    >
+                      <option value="">Select track...</option>
+                      {authorizedTracks.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1.5">Max score *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    required
+                    value={taskMaxScore}
+                    onChange={(e) => setTaskMaxScore(Number(e.target.value))}
+                    className="w-full min-h-[44px] rounded-[10px] border px-3.5 focus:outline-none focus:border-[#FFBE38]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">Task title *</label>
+                <input
+                  type="text"
+                  required
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  placeholder="e.g. Responsive Layout Project"
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5 focus:outline-none focus:border-[#FFBE38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">
+                  Submission deadline *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={taskDeadline}
+                  onChange={(e) => setTaskDeadline(e.target.value)}
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5 focus:outline-none focus:border-[#FFBE38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">
+                  Requirements &amp; instructions *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={taskDescription}
+                  onChange={(e) => setTaskDescription(e.target.value)}
+                  placeholder="Describe task deliverables and grading criteria..."
+                  className="w-full rounded-[10px] border p-3.5 focus:outline-none focus:border-[#FFBE38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">
+                  Reference materials URL (optional)
+                </label>
+                <input
+                  type="url"
+                  value={taskMaterialsLink}
+                  onChange={(e) => setTaskMaterialsLink(e.target.value)}
+                  placeholder="https://drive.google.com/..."
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5 focus:outline-none focus:border-[#FFBE38]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                <Link
+                  href="/tasks"
+                  className="text-[13px] font-semibold text-[#946000] dark:text-[#FFBE38] hover:underline"
+                >
+                  Open full tasks manager →
+                </Link>
+
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={creatingTask}
+                    onClick={() => setShowCreateTaskModal(false)}
+                    className="min-h-[44px] px-4 rounded-[10px] border font-medium cursor-pointer"
+                    style={{ borderColor: "var(--sp-line)" }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creatingTask}
+                    className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] font-bold cursor-pointer disabled:opacity-50"
+                    style={{ color: "#061321" }}
+                  >
+                    {creatingTask ? "Creating..." : "Create task"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div
+          className="min-h-screen flex items-center justify-center text-sm"
+          style={{ backgroundColor: "var(--sp-bg)", color: "var(--sp-muted)" }}
+        >
+          Loading Overview...
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }

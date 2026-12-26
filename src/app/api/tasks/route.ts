@@ -54,6 +54,19 @@ export async function GET(req: Request) {
       },
     });
 
+    let ungradedMap = new Map<string, number>();
+    if (user.role !== "STUDENT" && tasks.length > 0) {
+      const grouped = await prisma.taskSubmission.groupBy({
+        by: ["taskId"],
+        where: {
+          taskId: { in: tasks.map((t) => t.id) },
+          score: null,
+        },
+        _count: { _all: true },
+      });
+      ungradedMap = new Map(grouped.map((row) => [row.taskId, row._count._all]));
+    }
+
     const now = new Date();
     const tasksWithStatus = tasks.map((t) => {
       let hasException = false;
@@ -88,6 +101,7 @@ export async function GET(req: Request) {
         isPastDeadline,
         isSubmissionLocked,
         hasException,
+        ungradedCount: user.role !== "STUDENT" ? ungradedMap.get(t.id) || 0 : undefined,
         mySubmission: user.role === "STUDENT" && t.submissions ? t.submissions[0] || null : undefined,
       };
     });
