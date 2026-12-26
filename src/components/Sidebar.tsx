@@ -298,30 +298,30 @@ export default function Sidebar({
       <aside
         aria-label="Sidebar Navigation"
         className={`no-print select-none flex-shrink-0 flex flex-col border-r transition-[width] duration-200 ease-out
-          bg-[#F7F7F3] dark:bg-[#071A2B] border-[#E2E1D9] dark:border-[#132E4A]
-          text-[#071A2B] dark:text-white
+          bg-[#FFFFFF] dark:bg-[#071A2B] border-[#E4E7EB] dark:border-[#132E4A]
+          text-[#142B42] dark:text-[#F4F6F8]
           ${
             isDrawerOpen
-              ? "fixed inset-y-0 left-0 top-0 h-screen w-[296px] z-50 flex shadow-2xl"
+              ? "fixed inset-y-0 left-0 top-0 h-screen w-[280px] max-w-[82vw] z-50 flex shadow-xl"
               : `hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] z-30 ${
-                  isCollapsedDesktop ? "w-[80px]" : "w-[296px]"
+                  isCollapsedDesktop ? "w-[76px]" : "w-[280px]"
                 }`
           }
         `}
       >
-        {/* SECTION 1: BRANDING HEADER + COLLAPSE TOGGLE */}
+        {/* SECTION 1: BRANDING HEADER (Fixed at top — single brand instance on Desktop) */}
         <div
-          className={`shrink-0 flex items-center border-b border-[#E2E1D9] dark:border-[#132E4A] px-4 py-4 ${
-            isCollapsedDesktop ? "justify-center flex-col gap-2.5" : "justify-between gap-3"
+          className={`shrink-0 flex items-center border-b border-[#E4E7EB] dark:border-[#132E4A] px-4 py-3.5 ${
+            isCollapsedDesktop ? "justify-center flex-col gap-2" : "justify-between gap-2.5"
           }`}
         >
           <Link
             href="/dashboard"
             onClick={handleClose}
-            className="flex items-center gap-3 min-w-0 group"
+            className="flex items-center gap-3 min-w-0"
             title="EELU Aswan Student Branch"
           >
-            <div className="w-10 h-10 rounded-[10px] bg-white p-1.5 border border-[#E2E1D9] dark:border-white/15 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[8px] bg-white p-1 border border-[#E4E7EB] dark:border-white/15 flex items-center justify-center shrink-0">
               <img
                 src="/logo_icon.png"
                 alt="EELU Aswan Student Branch Logo"
@@ -330,10 +330,10 @@ export default function Sidebar({
             </div>
             {!isCollapsedDesktop && (
               <div className="min-w-0">
-                <span className="block text-[15px] font-bold tracking-tight text-[#071A2B] dark:text-white leading-tight">
+                <span className="block text-[15px] font-bold tracking-tight text-[#142B42] dark:text-[#F4F6F8] leading-tight">
                   EELU Aswan
                 </span>
-                <span className="block text-[11px] font-medium text-[#5A6D82] dark:text-[#8FA3B8] leading-tight mt-0.5">
+                <span className="block text-[11px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-tight mt-0.5">
                   Student Branch
                 </span>
               </div>
@@ -346,7 +346,7 @@ export default function Sidebar({
               type="button"
               onClick={handleClose}
               aria-label="Close navigation menu"
-              className="lg:hidden p-1.5 rounded-lg text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white hover:bg-[#EAEAE3] dark:hover:bg-[#0D2742] transition-colors cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#0D2742] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -357,7 +357,7 @@ export default function Sidebar({
               onClick={toggleCollapse}
               title={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
               aria-label={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white hover:bg-[#EAEAE3] dark:hover:bg-[#0D2742] transition-colors cursor-pointer shrink-0"
+              className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#0D2742] transition-colors cursor-pointer shrink-0"
             >
               {isCollapsedDesktop ? (
                 <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
@@ -368,10 +368,10 @@ export default function Sidebar({
           )}
         </div>
 
-        {/* SECTION 2: NAVIGATION MENU */}
-        <div className="flex-1 overflow-y-auto px-3 py-4">
+        {/* SECTION 2: NAVIGATION MENU (Flexible scrollable area with hidden scrollbar) */}
+        <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll-hidden px-3 py-3.5">
           {!isCollapsedDesktop && (
-            <div className="px-3 mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B88214] dark:text-[#E9AD35]">
+            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#B88214] dark:text-[#E9AD35]">
               {isAdmin
                 ? "System Administration"
                 : isExec
@@ -382,7 +382,7 @@ export default function Sidebar({
             </div>
           )}
 
-          <nav className="space-y-1.5">
+          <nav className="space-y-1">
             {navigation
               .filter((item) => item.show !== false)
               .map((item) => {
@@ -397,36 +397,36 @@ export default function Sidebar({
                     href={item.href}
                     onClick={handleClose}
                     title={isCollapsedDesktop ? item.name : undefined}
-                    className={`group relative flex items-center rounded-[10px] transition-colors duration-150 ${
+                    className={`group relative flex items-center rounded-[8px] transition-colors duration-150 ${
                       isCollapsedDesktop
-                        ? "justify-center h-12 w-12 mx-auto"
-                        : "min-h-[48px] px-3.5 py-2.5 gap-3"
+                        ? "justify-center h-[46px] w-[46px] mx-auto"
+                        : "min-h-[46px] px-3 py-2 gap-3"
                     } ${
                       isActive
                         ? "bg-[#E9AD35] text-[#071A2B] font-semibold"
-                        : "text-[#33475B] dark:text-[#CBD5E1] font-medium hover:bg-[#EAEAE3] dark:hover:bg-[#0D2742] hover:text-[#071A2B] dark:hover:text-white"
+                        : "text-[#142B42] dark:text-[#F4F6F8]/85 font-medium hover:bg-[#F3F5F7] dark:hover:bg-[#0D2742] hover:text-[#071A2B] dark:hover:text-white"
                     }`}
                   >
-                    {/* Crisp Vertical Active Indicator */}
+                    {/* Subtle Thin Side Indicator */}
                     {isActive && !isCollapsedDesktop && (
                       <span
-                        className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-[#071A2B]"
+                        className="absolute left-1 top-2.5 bottom-2.5 w-[2.5px] rounded-full bg-[#071A2B]/80"
                         aria-hidden="true"
                       />
                     )}
 
                     <Icon
-                      className={`w-[18px] h-[18px] shrink-0 transition-colors ${
+                      className={`w-[19px] h-[19px] shrink-0 transition-colors ${
                         isActive
                           ? "text-[#071A2B]"
-                          : "text-[#5A6D82] dark:text-[#8FA3B8] group-hover:text-[#071A2B] dark:group-hover:text-[#F5C65C]"
+                          : "text-[#68798A] dark:text-[#9AABBC] group-hover:text-[#142B42] dark:group-hover:text-white"
                       }`}
                       strokeWidth={isActive ? 2.1 : 1.75}
                       aria-hidden="true"
                     />
 
                     {!isCollapsedDesktop && (
-                      <span className="text-[13.5px] leading-snug whitespace-normal break-words">
+                      <span className="text-[14px] leading-snug whitespace-normal break-words">
                         {item.name}
                       </span>
                     )}
@@ -435,7 +435,7 @@ export default function Sidebar({
                     {isCollapsedDesktop && (
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#061525] border border-[#1D3A5C] px-3 py-1.5 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                        className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#061525] border border-[#1D3A5C] px-3 py-1.5 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
                       >
                         {item.name}
                       </span>
@@ -446,34 +446,34 @@ export default function Sidebar({
           </nav>
         </div>
 
-        {/* SECTION 3: OFFICIAL BRANCH SUPERVISOR INFORMATION (Fixed across all users — NOT a User Profile) */}
-        <div className="shrink-0 border-t border-[#E2E1D9] dark:border-[#132E4A] p-3.5">
+        {/* SECTION 3: OFFICIAL BRANCH SUPERVISOR INFORMATION (Fixed at bottom — never clipped or overlapping) */}
+        <div className="shrink-0 border-t border-[#E4E7EB] dark:border-[#132E4A] p-3">
           {isCollapsedDesktop ? (
             <div
               title={`${supervisor.name} — Branch Supervisor (${academicPosition})`}
-              className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#ECECE5] dark:bg-[#0D2742] border border-[#DBD9CE] dark:border-[#1A395B] text-xs font-bold text-[#071A2B] dark:text-[#E9AD35]"
+              className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#F7F7F3] dark:bg-[#0D2742] border border-[#E4E7EB] dark:border-[#183656] text-xs font-bold text-[#142B42] dark:text-[#E9AD35]"
             >
               {supervisorInitials}
               <span
-                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#F7F7F3] dark:ring-[#071A2B]"
+                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#071A2B]"
                 aria-label="Active"
               />
             </div>
           ) : (
-            <div className="rounded-[12px] bg-[#EFEFE9] dark:bg-[#0D2742] border border-[#DFDDD4] dark:border-[#183656] p-3.5">
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-[10px] bg-[#071A2B] dark:bg-[#061525] border border-[#183656] text-[#E9AD35] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+            <div className="rounded-[10px] bg-[#F7F7F3] dark:bg-[#0D2742] border border-[#E4E7EB] dark:border-[#183656] p-[14px]">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-[8px] bg-[#071A2B] dark:bg-[#061525] border border-[#183656] text-[#E9AD35] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
                     {supervisorInitials}
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-[14px] font-bold text-[#071A2B] dark:text-white leading-snug whitespace-normal break-words">
+                    <h4 className="text-[14px] font-bold text-[#142B42] dark:text-[#F4F6F8] leading-snug whitespace-normal break-words">
                       {supervisor.name}
                     </h4>
                     <p className="text-[12px] font-semibold text-[#B88214] dark:text-[#E9AD35] leading-snug mt-0.5">
                       Branch Supervisor
                     </p>
-                    <p className="text-[11.5px] font-medium text-[#5A6D82] dark:text-[#8FA3B8] leading-snug mt-0.5">
+                    <p className="text-[11.5px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-snug mt-0.5">
                       {academicPosition}
                     </p>
                   </div>
@@ -485,15 +485,15 @@ export default function Sidebar({
                     onClick={() => setShowEditSupervisorModal(true)}
                     title="Edit Branch Supervisor Information"
                     aria-label="Edit Branch Supervisor Information"
-                    className="p-1.5 rounded-lg text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white hover:bg-[#E2E1D9] dark:hover:bg-[#061525] transition-colors cursor-pointer shrink-0"
+                    className="p-1.5 rounded-lg text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#E4E7EB] dark:hover:bg-[#061525] transition-colors cursor-pointer shrink-0"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-[#DFDDD4] dark:border-[#183656] flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-[#475569] dark:text-[#8FA3B8] leading-tight">
+              <div className="mt-2.5 pt-2 border-t border-[#E4E7EB] dark:border-[#183656] flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-tight">
                   EELU Aswan Student Branch
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">

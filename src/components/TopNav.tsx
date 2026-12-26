@@ -276,7 +276,7 @@ export default function TopNav({
   return (
     <>
       <header className="portal-header h-16 bg-[#071526] border-b border-[#162B45] px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-40 no-print select-none">
-        {/* Left: Mobile Drawer Button + Official Brand */}
+        {/* Left: Mobile Drawer Button + Brand (Mobile Only — Desktop brand lives once inside Sidebar) */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {/* Mobile Hamburger Drawer Toggle */}
           <button
@@ -287,9 +287,9 @@ export default function TopNav({
             <Menu className="w-5 h-5" />
           </button>
 
-          <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
+          <Link href="/dashboard" className="lg:hidden flex items-center gap-2.5 group min-w-0">
             <div
-              className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-1 shadow-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform"
+              className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-1 shadow-sm flex items-center justify-center shrink-0"
               style={{ width: "36px", height: "36px", minWidth: "36px", minHeight: "36px" }}
             >
               <Image
@@ -305,7 +305,7 @@ export default function TopNav({
               <span className="font-bold text-sm text-white tracking-tight leading-tight truncate">
                 EELU Aswan
               </span>
-              <span className="text-[10px] font-medium text-[#D6A64A] tracking-wide leading-tight truncate">
+              <span className="text-[10px] font-medium text-[#E9AD35] tracking-wide leading-tight truncate">
                 Student Branch
               </span>
             </div>

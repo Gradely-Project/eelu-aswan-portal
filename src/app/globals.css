@@ -48,6 +48,15 @@ body {
   background: #269cf0;
 }
 
+/* Visually hidden scrollbar for Sidebar Navigation Menu while keeping smooth scrolling */
+.sidebar-scroll-hidden {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sidebar-scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
 /* Restrained institutional elevation (no neon glow) */
 .glow-blue {
   box-shadow: 0 4px 14px -2px rgba(8, 123, 203, 0.2);
