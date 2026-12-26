@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AswanBrand from "@/components/AswanBrand";
 import TrackCard from "@/components/TrackCard";
-import BranchSupervisorCard from "@/components/BranchSupervisorCard";
 import {
   LogIn,
   AlertCircle,
@@ -927,13 +926,6 @@ export default function LandingPage() {
               })}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* 04.5 — BRANCH SUPERVISOR CARD (Directly above footer) */}
-      <section className="w-full bg-[#F8F6F0] dark:bg-[#061526] pb-12 sm:pb-16 transition-colors duration-200">
-        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
-          <BranchSupervisorCard />
         </div>
       </section>
 

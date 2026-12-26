@@ -814,7 +814,7 @@ export default function SessionsPage() {
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
       <main className="flex-1 w-full min-w-0">
-        {/* Compact Bright Panoramic Aswan Banner (Matches Reference Image 2) */}
+        {/* Compact Bright Panoramic Aswan Banner (Clean — no button over the bright Nile art) */}
         <PortalBanner
           eyebrow={selectedSession?.track?.name || "EELU ASWAN"}
           title={
@@ -823,8 +823,12 @@ export default function SessionsPage() {
               <span className="sp-banner-gold text-[#ffbe38]">Materials</span>
             </>
           }
-          actions={
-            <>
+        />
+
+        <div className="max-w-[1360px] w-[89%] mx-auto pt-3 pb-12 space-y-5">
+          {/* Authorized Staff Action Bar (Clean high-contrast placement on dark navy / light surface) */}
+          {(canEdit || isAdmin) && (
+            <div className="flex items-center justify-end gap-2.5 flex-wrap pt-1">
               {isAdmin && (
                 <button
                   type="button"
@@ -832,10 +836,10 @@ export default function SessionsPage() {
                     setShowAuditModal(true);
                     fetchInstructorReports();
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-[#ffbe38]/50 bg-[#061321]/75 text-[#ffbe38] hover:bg-[#ffbe38]/15 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                  className="sp-outline text-xs sm:text-[13.5px] py-2 px-4 cursor-pointer"
                   title="View evaluations breakdown for instructors and lectures"
                 >
-                  <Star className="w-4 h-4" />
+                  <Star className="w-4 h-4 text-[var(--sp-gold)]" />
                   <span>Instructor Ratings</span>
                 </button>
               )}
@@ -846,17 +850,15 @@ export default function SessionsPage() {
                     setError(null);
                     setShowAddModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd271] text-[#07162a] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#0ea5e9] hover:bg-[#0284c7] text-xs sm:text-[13.5px] font-bold transition-colors cursor-pointer shadow-sm"
+                  style={{ color: "#FFFFFF" }}
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Session</span>
                 </button>
               )}
-            </>
-          }
-        />
-
-        <div className="max-w-[1360px] w-[89%] mx-auto pt-3 pb-12 space-y-5">
+            </div>
+          )}
           {/* Student Multi-Track Filter Chips (Only rendered when enrolled in >1 track) */}
           {isStudent && user?.enrollments && user.enrollments.length > 1 && (
             <div className="flex items-center gap-2 overflow-x-auto pt-1">
