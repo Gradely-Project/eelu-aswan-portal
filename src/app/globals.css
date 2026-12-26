@@ -509,20 +509,20 @@ html.light-mode main .sp-hero .sp-hero-muted {
   color: #d9e5f3 !important;
 }
 
-/* Compact Internal Page Header Banner (Matches UI_Reference .banner) */
+/* Compact Internal Page Header Banner (Matches Reference Bright Aswan Panorama) */
 .sp-banner {
   background:
-    linear-gradient(90deg, #071729 35%, #071729dd 48%, rgba(7, 23, 41, 0.25) 85%),
-    url('/redesign/nile.webp') right 53% / 62% auto no-repeat !important;
-  background-color: #071729 !important;
+    linear-gradient(90deg, #061321 0%, #061321f2 24%, #061321a8 38%, rgba(6, 19, 33, 0.16) 56%, rgba(6, 19, 33, 0.04) 80%, transparent 100%),
+    url('/redesign/nile.webp') right 46% / 74% auto no-repeat !important;
+  background-color: #061321 !important;
   color: #ffffff !important;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .sp-banner {
     background:
-      linear-gradient(90deg, rgba(7, 23, 41, 0.94) 0%, rgba(7, 23, 41, 0.78) 55%, rgba(7, 23, 41, 0.45) 100%),
-      url('/redesign/nile.webp') right center / cover no-repeat !important;
+      linear-gradient(90deg, rgba(6, 19, 33, 0.94) 0%, rgba(6, 19, 33, 0.72) 48%, rgba(6, 19, 33, 0.25) 100%),
+      url('/redesign/nile.webp') right 48% / cover no-repeat !important;
   }
 }
 
@@ -534,6 +534,11 @@ html.light-mode main .sp-banner {
 html.light-mode .sp-banner h1,
 html.light-mode main .sp-banner h1 {
   color: #ffffff !important;
+}
+
+html.light-mode .sp-banner .sp-banner-gold,
+html.light-mode main .sp-banner .sp-banner-gold {
+  color: #ffbe38 !important;
 }
 
 html.light-mode .sp-banner .sp-banner-eyebrow,

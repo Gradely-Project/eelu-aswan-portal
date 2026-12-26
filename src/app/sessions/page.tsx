@@ -76,6 +76,18 @@ const encodeCriteriaFeedback = (
   return trimmed ? `${header}\n${trimmed}` : header;
 };
 
+const formatShortDate = (rawDate: string) => {
+  const d = new Date(rawDate);
+  if (isNaN(d.getTime())) return rawDate;
+  return d.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
+};
+
+const formatLongDate = (rawDate: string) => {
+  const d = new Date(rawDate);
+  if (isNaN(d.getTime())) return rawDate;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
 const getHostOrFormatLabel = (url: string) => {
   try {
     const u = new URL(url);
@@ -86,9 +98,132 @@ const getHostOrFormatLabel = (url: string) => {
     if (extMatch) return extMatch[1].toUpperCase();
     return u.hostname.replace(/^www\./, "");
   } catch {
-    return "External Resource";
+    return "Resource";
   }
 };
+
+function MaterialVisualPreview({ type, title }: { type: string; title: string }) {
+  const t = type.toLowerCase();
+  const low = title.toLowerCase();
+
+  if (t === "video" || low.includes("recording") || low.includes("video")) {
+    return (
+      <div className="w-full h-full relative flex items-center justify-center bg-gradient-to-br from-[#0e2a4a] via-[#091c34] to-[#061321] overflow-hidden select-none">
+        <div className="absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(circle at 75% 25%, #38bdf8, transparent 55%)" }} />
+        <svg viewBox="0 0 280 150" className="w-full h-full opacity-90" aria-hidden="true">
+          <rect x="18" y="18" width="244" height="114" rx="8" fill="#0d2440" stroke="#284b73" strokeWidth="1.5" />
+          <rect x="34" y="34" width="96" height="8" rx="4" fill="#38bdf8" fillOpacity="0.45" />
+          <rect x="34" y="50" width="64" height="6" rx="3" fill="#94a3b8" fillOpacity="0.3" />
+          <rect x="164" y="34" width="82" height="52" rx="6" fill="#133357" stroke="#38bdf8" strokeOpacity="0.35" />
+          <rect x="174" y="52" width="38" height="20" rx="3" fill="#ffbe38" fillOpacity="0.8" />
+          <rect x="34" y="106" width="212" height="4" rx="2" fill="#1e3a5f" />
+          <rect x="34" y="106" width="84" height="4" rx="2" fill="#ffbe38" />
+        </svg>
+        <div className="absolute w-12 h-12 rounded-full bg-black/55 border-2 border-white/85 flex items-center justify-center text-white shadow-lg">
+          <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current ml-0.5"><polygon points="6,4 20,12 6,20" /></svg>
+        </div>
+      </div>
+    );
+  }
+
+  if (t === "code" || low.includes("code") || low.includes("starter") || low.includes("github")) {
+    return (
+      <div className="w-full h-full bg-[#09182b] p-3.5 flex flex-col justify-between font-mono text-[10.5px] leading-relaxed select-none overflow-hidden">
+        <div className="flex items-center gap-2 pb-2 border-b border-[#1c3554]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#ffbe38]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
+          <span className="ml-2 px-2 py-0.5 rounded bg-[#132944] text-[9.5px] text-[#9ec5eb] truncate">
+            starter-code
+          </span>
+        </div>
+        <div className="space-y-1 pt-1 text-left">
+          <p className="text-[#ffbe38]"><span className="text-[#4a6a8c] mr-2">1</span>.container <span className="text-slate-300">{"{"}</span></p>
+          <p className="text-[#7dd3fc] pl-4"><span className="text-[#4a6a8c] mr-2">2</span>display: <span className="text-emerald-300">flex</span>;</p>
+          <p className="text-[#7dd3fc] pl-4"><span className="text-[#4a6a8c] mr-2">3</span>gap: <span className="text-amber-200">1.5rem</span>;</p>
+          <p className="text-slate-300"><span className="text-[#4a6a8c] mr-2">4</span>{"}"}</p>
+          <p className="text-[#ffbe38]"><span className="text-[#4a6a8c] mr-2">5</span>.grid <span className="text-slate-300">{"{ display: grid; }"}</span></p>
+        </div>
+      </div>
+    );
+  }
+
+  if (t === "exercises" || low.includes("exercise") || low.includes("practice") || low.includes("sheet")) {
+    return (
+      <div className="w-full h-full bg-gradient-to-br from-[#1d2e44] to-[#0f1f33] p-3.5 flex items-center justify-center select-none overflow-hidden">
+        <div className="w-full h-full rounded-lg bg-[#f3ead8] text-[#1e293b] p-3 shadow-inner flex flex-col justify-between">
+          <div className="flex items-center justify-between border-b border-[#d6c9ae] pb-1.5">
+            <span className="text-[11px] font-bold tracking-tight text-[#0f172a] truncate">Practice Sheet</span>
+            <span className="w-2 h-2 rounded-full bg-[#d99b1e]" />
+          </div>
+          <div className="grid grid-cols-2 gap-2 flex-1 pt-2">
+            <div className="border border-[#1e293b]/55 rounded-sm p-1.5 flex items-center justify-center">
+              <div className="w-full h-full border border-dashed border-[#1e293b]/35" />
+            </div>
+            <div className="grid grid-rows-2 gap-1.5">
+              <div className="border border-[#1e293b]/55 rounded-sm bg-[#e5d8bc]/60" />
+              <div className="border border-[#1e293b]/55 rounded-sm" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (t === "dataset" || low.includes("data")) {
+    return (
+      <div className="w-full h-full bg-gradient-to-br from-[#0b2738] to-[#061321] p-4 flex flex-col justify-center gap-2 select-none">
+        <div className="grid grid-cols-4 gap-1.5">
+          {[1, 2, 3, 4].map((c) => (
+            <div key={c} className="h-3 rounded bg-[#2dd4bf]/30 border border-[#2dd4bf]/40" />
+          ))}
+        </div>
+        {[0, 1, 2].map((r) => (
+          <div key={r} className="grid grid-cols-4 gap-1.5">
+            {[0, 1, 2, 3].map((c) => (
+              <div key={c} className="h-4 rounded bg-[#132e47] border border-[#203c58]" />
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (t === "folder" || low.includes("folder") || low.includes("drive")) {
+    return (
+      <div className="w-full h-full bg-gradient-to-br from-[#0d2744] to-[#061321] flex items-center justify-center select-none">
+        <svg viewBox="0 0 120 90" className="w-24 h-20" aria-hidden="true">
+          <path d="M12 24C12 19.6 15.6 16 20 16H44L52 24H100C104.4 24 108 27.6 108 32V68C108 72.4 104.4 76 100 76H20C15.6 76 12 72.4 12 68V24Z" fill="#133357" stroke="#38bdf8" strokeWidth="2.5" />
+          <path d="M24 44H96M24 56H74" stroke="#ffbe38" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      </div>
+    );
+  }
+
+  // Default Slides / PDF Blueprint Wireframe (Matches Card 1 in Reference)
+  return (
+    <div className="w-full h-full bg-[#081a30] p-3.5 flex items-center justify-center relative overflow-hidden select-none">
+      <div
+        className="absolute inset-0 opacity-20"
+        style={{
+          backgroundImage:
+            "linear-gradient(#5694d6 1px, transparent 1px), linear-gradient(90deg, #5694d6 1px, transparent 1px)",
+          backgroundSize: "18px 18px",
+        }}
+      />
+      <svg viewBox="0 0 240 130" className="relative z-10 w-full h-full" aria-hidden="true">
+        <rect x="16" y="14" width="150" height="22" rx="4" fill="#102a49" stroke="#9ec5eb" strokeWidth="1.5" />
+        <rect x="16" y="44" width="46" height="44" rx="4" fill="#102a49" stroke="#9ec5eb" strokeWidth="1.5" />
+        <rect x="68" y="44" width="46" height="44" rx="4" fill="#ffbe38" />
+        <rect x="120" y="44" width="46" height="44" rx="4" fill="#102a49" stroke="#9ec5eb" strokeWidth="1.5" />
+        <rect x="16" y="96" width="150" height="20" rx="4" fill="#102a49" stroke="#9ec5eb" strokeWidth="1.5" />
+        <rect x="180" y="34" width="44" height="6" rx="3" fill="#e2e8f0" fillOpacity="0.85" />
+        <rect x="180" y="46" width="32" height="6" rx="3" fill="#9ec5eb" fillOpacity="0.6" />
+        <rect x="180" y="66" width="24" height="3" rx="1.5" fill="#ffbe38" />
+      </svg>
+    </div>
+  );
+}
 
 interface Session {
   id: string;
@@ -679,11 +814,15 @@ export default function SessionsPage() {
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
       <main className="flex-1 w-full min-w-0">
-        {/* Compact Panoramic Aswan Banner */}
+        {/* Compact Bright Panoramic Aswan Banner (Matches Reference Image 2) */}
         <PortalBanner
-          eyebrow={`${selectedSession?.track?.name || "EELU Aswan"} · Sessions & Materials`}
-          title="Sessions & Learning Materials"
-          subtitle="Browse lectures horizontally, explore slides and recordings, and evaluate track instructors."
+          eyebrow={selectedSession?.track?.name || "EELU ASWAN"}
+          title={
+            <>
+              Sessions &amp;{" "}
+              <span className="sp-banner-gold text-[#ffbe38]">Materials</span>
+            </>
+          }
           actions={
             <>
               {isAdmin && (
@@ -693,7 +832,7 @@ export default function SessionsPage() {
                     setShowAuditModal(true);
                     fetchInstructorReports();
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-[#ffbe38]/45 bg-[#071729]/60 text-[#ffbe38] hover:bg-[#ffbe38]/15 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] border border-[#ffbe38]/50 bg-[#061321]/75 text-[#ffbe38] hover:bg-[#ffbe38]/15 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                   title="View evaluations breakdown for instructors and lectures"
                 >
                   <Star className="w-4 h-4" />
@@ -707,7 +846,7 @@ export default function SessionsPage() {
                     setError(null);
                     setShowAddModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#ffbd38] hover:bg-[#ffd271] text-[#07162a] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd271] text-[#07162a] text-xs sm:text-sm font-bold transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Session</span>
@@ -717,72 +856,54 @@ export default function SessionsPage() {
           }
         />
 
-        <div className="max-w-[1360px] w-[89%] mx-auto pt-7 pb-14 space-y-6">
-          {/* Student Multi-Track Chips + Compact Session Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {isStudent && user?.enrollments && user.enrollments.length > 1 ? (
-              <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                <span className="text-xs font-semibold text-[var(--sp-muted)] flex items-center gap-1.5 whitespace-nowrap">
-                  <Layers className="w-3.5 h-3.5 text-[var(--sp-gold)]" /> Track:
-                </span>
+        <div className="max-w-[1360px] w-[89%] mx-auto pt-3 pb-12 space-y-5">
+          {/* Student Multi-Track Filter Chips (Only rendered when enrolled in >1 track) */}
+          {isStudent && user?.enrollments && user.enrollments.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto pt-1">
+              <span className="text-xs font-semibold text-[var(--sp-muted)] flex items-center gap-1.5 whitespace-nowrap">
+                <Layers className="w-3.5 h-3.5 text-[var(--sp-gold)]" /> Track:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedTrackId("ALL")}
+                className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
+                  selectedTrackId === "ALL"
+                    ? "bg-[#ffbe38] text-[#07162a] border-[#ffbe38]"
+                    : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
+                }`}
+              >
+                All Tracks ({user.enrollments.length})
+              </button>
+              {user.enrollments.map((en) => (
                 <button
+                  key={en.track.id}
                   type="button"
-                  onClick={() => setSelectedTrackId("ALL")}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
-                    selectedTrackId === "ALL"
-                      ? "bg-[#ffbd38] text-[#07162a] border-[#ffbd38]"
+                  onClick={() => setSelectedTrackId(en.track.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
+                    selectedTrackId === en.track.id
+                      ? "bg-[#ffbe38] text-[#07162a] border-[#ffbe38]"
                       : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
                   }`}
                 >
-                  All My Tracks ({user.enrollments.length})
+                  {en.track.name}
                 </button>
-                {user.enrollments.map((en) => (
-                  <button
-                    key={en.track.id}
-                    type="button"
-                    onClick={() => setSelectedTrackId(en.track.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border cursor-pointer ${
-                      selectedTrackId === en.track.id
-                        ? "bg-[#ffbd38] text-[#07162a] border-[#ffbd38]"
-                        : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
-                    }`}
-                  >
-                    {en.track.name}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="text-xs sm:text-sm font-medium text-[var(--sp-muted)]">
-                {sessions.length} {sessions.length === 1 ? "lecture" : "lectures"} available
-              </div>
-            )}
-
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-[var(--sp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search lectures..."
-                aria-label="Search lectures"
-                className="w-full h-10 rounded-[10px] border pl-9 pr-3 text-sm focus:outline-none focus:border-[#ffbe3b]"
-                style={{
-                  backgroundColor: "var(--sp-panel)",
-                  borderColor: "var(--sp-line)",
-                  color: "var(--sp-ink)",
-                }}
-              />
+              ))}
             </div>
-          </div>
+          )}
 
           {loading ? (
-            <div className="space-y-5">
-              <div className="h-16 rounded-[14px] animate-pulse" style={{ backgroundColor: "var(--sp-panel)" }} />
-              <div className="h-64 rounded-[17px] animate-pulse" style={{ backgroundColor: "var(--sp-panel)" }} />
+            <div className="space-y-4 pt-2">
+              <div className="h-14 rounded-[12px] animate-pulse" style={{ backgroundColor: "var(--sp-panel)" }} />
+              <div className="h-32 rounded-[14px] animate-pulse" style={{ backgroundColor: "var(--sp-panel)" }} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-56 rounded-[14px] animate-pulse" style={{ backgroundColor: "var(--sp-panel)" }} />
+                ))}
+              </div>
             </div>
           ) : sessions.length === 0 ? (
-            <div className="sp-box p-12 text-center">
-              <Calendar className="w-12 h-12 text-[var(--sp-muted)] mx-auto mb-3 opacity-60" />
+            <div className="sp-box p-10 text-center mt-4">
+              <Calendar className="w-11 h-11 text-[var(--sp-muted)] mx-auto mb-3 opacity-60" />
               <h3 className="font-bold text-base text-[var(--sp-ink)]">No sessions scheduled for this track yet</h3>
               <p className="text-sm text-[var(--sp-muted)] mt-1 mb-5">
                 {canEdit ? "Create the first lecture and attach learning materials." : "Check back soon for upcoming lectures."}
@@ -799,273 +920,273 @@ export default function SessionsPage() {
               )}
             </div>
           ) : (
-            <div className="space-y-6">
-              {/* HORIZONTAL SCROLLABLE LECTURE STRIP (Replaces Vertical Sidebar) */}
+            <>
+              {/* EVENLY DISTRIBUTED HORIZONTAL LECTURE NAVIGATION STRIP (Matches Reference Image 2) */}
               <div
                 className="overflow-x-auto border-b"
                 style={{ borderColor: "var(--sp-line)" }}
               >
-                <div className="flex items-stretch gap-1 min-w-max">
+                <div
+                  className={`flex items-stretch ${
+                    filteredSessions.length <= 6
+                      ? "w-full justify-between gap-2"
+                      : "min-w-max gap-6"
+                  }`}
+                >
                   {filteredSessions.map((session) => {
-                    const realIdx = sessions.findIndex((s) => s.id === session.id);
-                    const lecNum = realIdx >= 0 ? sessions.length - realIdx : 1;
                     const isSelected = session.id === selectedSession?.id;
                     return (
                       <button
                         key={session.id}
                         type="button"
                         onClick={() => setSelectedSessionId(session.id)}
-                        className={`relative px-5 py-3.5 text-left transition-colors cursor-pointer whitespace-nowrap max-w-[260px] ${
+                        className={`relative py-3.5 px-2 text-left transition-colors cursor-pointer shrink-0 ${
+                          filteredSessions.length <= 6 ? "min-w-[120px] flex-1 max-w-[260px]" : "min-w-[155px]"
+                        } ${
                           isSelected
                             ? "text-[var(--sp-gold)]"
-                            : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
+                            : "text-[var(--sp-ink)] hover:text-[var(--sp-gold)]"
                         }`}
                       >
-                        <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-85">
-                          Lec {lecNum} · {session.date}
+                        <span
+                          className={`block text-[13px] font-medium leading-tight ${
+                            isSelected ? "text-[var(--sp-gold)]" : "text-[var(--sp-muted)]"
+                          }`}
+                        >
+                          {formatShortDate(session.date)}
                         </span>
-                        <span className="block text-[14.5px] font-semibold truncate mt-0.5">
+                        <span className="block text-[16px] sm:text-[17px] font-bold tracking-[-0.015em] truncate mt-1">
                           {session.title}
                         </span>
                         {isSelected && (
                           <span
-                            className="absolute left-2 right-2 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]"
+                            className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]"
                             aria-hidden="true"
                           />
                         )}
                       </button>
                     );
                   })}
-                  {filteredSessions.length === 0 && (
-                    <div className="px-4 py-4 text-sm text-[var(--sp-muted)]">
-                      No lectures match &ldquo;{searchQuery}&rdquo;.
-                    </div>
-                  )}
                 </div>
               </div>
 
-              {/* FULL-WIDTH LECTURE DETAILS & MATERIALS */}
+              {/* COMPACT LECTURE INFO BAR: Details Left + Instructor Portraits & Rate Instructors Right */}
               {selectedSession && (
-                <div className="space-y-6">
-                  {/* Lecture Details Card (No Check-in button here; Attendance stays on /attendance) */}
-                  <section className="sp-box p-6 sm:p-8">
-                    <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2.5 text-[12px] font-bold uppercase tracking-[1.4px] text-[var(--sp-gold)]">
-                          <span>
-                            Lecture {String(selectedLectureNumber).padStart(2, "0")} /{" "}
-                            {String(sessions.length).padStart(2, "0")}
-                          </span>
-                          <span className="text-[var(--sp-muted)]">·</span>
-                          <span className="text-[var(--sp-muted)]">
-                            {selectedSession.track?.name || "Official Track"}
-                          </span>
-                        </div>
-
-                        <h2 className="mt-2 text-[clamp(1.45rem,2.5vw,2.1rem)] font-bold tracking-[-0.025em] leading-tight text-[var(--sp-ink)]">
-                          {selectedSession.title}
-                        </h2>
-
-                        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-[var(--sp-muted)]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Calendar className="w-4 h-4 text-[var(--sp-gold)]" />
-                            {selectedSession.date}
-                          </span>
-                          {selectedSession.time && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Clock className="w-4 h-4 text-[var(--sp-gold)]" />
-                              {selectedSession.time}
+                <div className="space-y-5">
+                  <section className="py-1 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    {/* Left: Lecture Number, Title, Date | Duration/Location */}
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-[12.5px] font-bold uppercase tracking-[1.6px] text-[var(--sp-gold)]">
+                        LECTURE {String(selectedLectureNumber).padStart(2, "0")}
+                      </span>
+                      <h2 className="mt-1 text-[clamp(1.65rem,2.7vw,2.25rem)] font-extrabold tracking-[-0.025em] leading-[1.12] text-[var(--sp-ink)]">
+                        {selectedSession.title}
+                      </h2>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[14px] text-[var(--sp-muted)]">
+                        <span className="inline-flex items-center gap-2">
+                          <Calendar className="w-[17px] h-[17px]" strokeWidth={1.75} />
+                          <span>{formatLongDate(selectedSession.date)}</span>
+                        </span>
+                        {(selectedSession.time || selectedSession.location) && (
+                          <>
+                            <span className="opacity-40" aria-hidden="true">|</span>
+                            <span className="inline-flex items-center gap-2">
+                              <Clock className="w-[17px] h-[17px]" strokeWidth={1.75} />
+                              <span>
+                                {[selectedSession.time, selectedSession.location].filter(Boolean).join(" · ")}
+                              </span>
                             </span>
-                          )}
-                          {selectedSession.location && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <MapPin className="w-4 h-4 text-[var(--sp-gold)]" />
-                              {selectedSession.location}
-                            </span>
-                          )}
-                        </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
 
-                        {/* Actual Assigned Instructors Row */}
-                        {selectedSession.track?.instructors && selectedSession.track.instructors.length > 0 && (
-                          <div className="mt-5 flex flex-wrap items-center gap-3">
-                            {selectedSession.track.instructors.map((inst) => (
-                              <div
+                    {/* Right: Instructor Portraits (Real Photo or Initials Fallback) + Rate Instructors */}
+                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap shrink-0">
+                      {selectedSession.track?.instructors && selectedSession.track.instructors.length > 0 && (
+                        <div className="flex items-center gap-2.5">
+                          {selectedSession.track.instructors.map((inst) => {
+                            const roleTitle = getRoleTitle(inst.trackTeamRole);
+                            return (
+                              <button
                                 key={inst.id}
-                                className="inline-flex items-center gap-2.5 rounded-full border px-2.5 py-1.5 pr-4"
-                                style={{
-                                  backgroundColor: "var(--sp-bg)",
-                                  borderColor: "var(--sp-line)",
+                                type="button"
+                                onClick={() => {
+                                  if (isStudent) openEvaluationModal(selectedSession, inst);
                                 }}
+                                title={`${inst.name} — ${roleTitle}${isStudent ? " (Click to rate)" : ""}`}
+                                className={`group relative w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-white/25 overflow-hidden flex items-center justify-center shrink-0 transition-transform ${
+                                  isStudent ? "cursor-pointer hover:scale-105 hover:border-[#ffbe38]" : "cursor-default"
+                                }`}
+                                style={{ backgroundColor: "var(--sp-panel)" }}
                               >
                                 {inst.image ? (
                                   <img
                                     src={inst.image}
                                     alt={inst.name}
-                                    className="w-8 h-8 rounded-full object-cover shrink-0"
+                                    className="w-full h-full object-cover"
                                   />
                                 ) : (
                                   <span
-                                    className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
-                                    style={{ backgroundColor: "var(--sp-chip)", color: "var(--sp-gold)" }}
+                                    className="w-full h-full flex items-center justify-center text-sm sm:text-base font-bold"
+                                    style={{
+                                      background: "linear-gradient(135deg, #1b3b63, #0e243e)",
+                                      color: "#ffbe38",
+                                    }}
                                   >
                                     {getInitials(inst.name)}
                                   </span>
                                 )}
-                                <div className="leading-tight min-w-0">
-                                  <span className="block text-[13px] font-semibold text-[var(--sp-ink)] truncate">
-                                    {inst.name}
-                                  </span>
-                                  <span className="block text-[11px] text-[var(--sp-muted)]">
-                                    {getRoleTitle(inst.trackTeamRole)}
-                                  </span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
 
-                      {/* Right Actions: Rate Instructors (Student) / Delete (Admin) */}
-                      <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-                        {isStudent && (
-                          <button
-                            type="button"
-                            onClick={() => openEvaluationModal(selectedSession)}
-                            className="sp-btn cursor-pointer"
-                          >
-                            <Star className="w-4 h-4 fill-current" />
-                            <span>Rate Instructors</span>
-                          </button>
-                        )}
-                        {user?.role === "ADMIN" && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteSession(selectedSession.id)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[10px] border text-xs font-semibold text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                            style={{ borderColor: "var(--sp-line)" }}
-                            title="Delete Session"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                            <span className="hidden sm:inline">Delete</span>
-                          </button>
-                        )}
-                      </div>
+                      {isStudent && (
+                        <button
+                          type="button"
+                          onClick={() => openEvaluationModal(selectedSession)}
+                          className="inline-flex items-center gap-2 px-5 py-3 rounded-[11px] bg-[#ffbe38] hover:bg-[#ffd068] text-[#07162a] font-bold text-[14.5px] transition-colors cursor-pointer"
+                        >
+                          <Star className="w-[17px] h-[17px]" strokeWidth={2} />
+                          <span>Rate instructors</span>
+                        </button>
+                      )}
+
+                      {user?.role === "ADMIN" && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSession(selectedSession.id)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[10px] border text-xs font-semibold text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          style={{ borderColor: "var(--sp-line)" }}
+                          title="Delete Session"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span className="hidden sm:inline">Delete</span>
+                        </button>
+                      )}
                     </div>
                   </section>
 
-                  {/* Underline Tabs */}
+                  {/* SINGLE-ROW TABS + SEARCH MATERIALS PILL (Matches Reference Image 2) */}
                   <div
-                    className="flex items-center gap-6 border-b overflow-x-auto"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b"
                     style={{ borderColor: "var(--sp-line)" }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("materials")}
-                      className={`relative py-3 text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
-                        activeTab === "materials"
-                          ? "text-[var(--sp-ink)]"
-                          : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
-                      }`}
-                    >
-                      <FolderOpen className="w-4 h-4" />
-                      <span>Learning Materials ({currentMaterials.length})</span>
-                      {activeTab === "materials" && (
-                        <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("notes")}
-                      className={`relative py-3 text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
-                        activeTab === "notes"
-                          ? "text-[var(--sp-ink)]"
-                          : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
-                      }`}
-                    >
-                      <FileText className="w-4 h-4" />
-                      <span>Team &amp; Agenda</span>
-                      {activeTab === "notes" && (
-                        <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
-                      )}
-                    </button>
-                    {isAdmin && (
+                    <div className="flex items-center gap-6 overflow-x-auto">
                       <button
                         type="button"
-                        onClick={() => setActiveTab("evaluations")}
-                        className={`relative py-3 text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
-                          activeTab === "evaluations"
-                            ? "text-[var(--sp-gold)]"
+                        onClick={() => setActiveTab("materials")}
+                        className={`relative py-3 text-[15px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
+                          activeTab === "materials"
+                            ? "text-[var(--sp-ink)]"
                             : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
                         }`}
                       >
-                        <Star className="w-4 h-4" />
-                        <span>Evaluations Audit</span>
-                        {activeTab === "evaluations" && (
+                        <FolderOpen className="w-[18px] h-[18px] text-[var(--sp-gold)]" strokeWidth={1.85} />
+                        <span>Materials &amp; recordings</span>
+                        {activeTab === "materials" && (
                           <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
                         )}
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("notes")}
+                        className={`relative py-3 text-[15px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
+                          activeTab === "notes"
+                            ? "text-[var(--sp-ink)]"
+                            : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
+                        }`}
+                      >
+                        <span>Session agenda</span>
+                        {activeTab === "notes" && (
+                          <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
+                        )}
+                      </button>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("evaluations")}
+                          className={`relative py-3 text-[15px] font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-2 ${
+                            activeTab === "evaluations"
+                              ? "text-[var(--sp-gold)]"
+                              : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
+                          }`}
+                        >
+                          <Star className="w-4 h-4" />
+                          <span>Evaluations audit</span>
+                          {activeTab === "evaluations" && (
+                            <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Right: Search Materials Pill + Authorized Staff Actions */}
+                    <div className="flex items-center gap-2.5 pb-2.5 sm:pb-2">
+                      <div className="relative flex-1 sm:flex-none sm:w-64">
+                        <Search className="w-4 h-4 text-[var(--sp-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="search"
+                          value={materialSearch}
+                          onChange={(e) => setMaterialSearch(e.target.value)}
+                          placeholder="Search materials"
+                          aria-label="Search materials"
+                          className="w-full h-10 rounded-full border pl-10 pr-4 text-sm focus:outline-none focus:border-[#ffbe38]"
+                          style={{
+                            backgroundColor: "var(--sp-panel)",
+                            borderColor: "var(--sp-line)",
+                            color: "var(--sp-ink)",
+                          }}
+                        />
+                      </div>
+
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMaterialError(null);
+                            setShowAddMaterialModal(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full bg-[#ffbe38] hover:bg-[#ffd271] text-[#07162a] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Material</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* TAB 1: Responsive Learning Materials Visual Grid */}
+                  {/* TAB 1: 4-Column Visual Preview Materials Grid (Matches Reference Image 2) */}
                   {activeTab === "materials" && (
-                    <div className="space-y-5">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                        {/* Category Filters */}
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {[
-                            { id: "ALL", label: "All" },
-                            { id: "SLIDES", label: "Slides" },
-                            { id: "VIDEO", label: "Recordings" },
-                            { id: "CODE", label: "Code" },
-                            { id: "DATASET", label: "Datasets" },
-                            { id: "EXERCISES", label: "Exercises" },
-                          ].map((cat) => (
-                            <button
-                              key={cat.id}
-                              type="button"
-                              onClick={() => setMaterialFilter(cat.id)}
-                              className={`px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer border ${
-                                materialFilter === cat.id
-                                  ? "bg-[#ffbd38] text-[#07162a] border-[#ffbd38]"
-                                  : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
-                              }`}
-                            >
-                              {cat.label}
-                            </button>
-                          ))}
-                        </div>
-
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <div className="relative flex-1 sm:flex-none sm:w-56">
-                            <Search className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <input
-                              type="search"
-                              value={materialSearch}
-                              onChange={(e) => setMaterialSearch(e.target.value)}
-                              placeholder="Search materials..."
-                              className="w-full h-9 rounded-[10px] border pl-8 pr-3 text-xs focus:outline-none focus:border-[#ffbe3b]"
-                              style={{
-                                backgroundColor: "var(--sp-panel)",
-                                borderColor: "var(--sp-line)",
-                                color: "var(--sp-ink)",
-                              }}
-                            />
+                    <div className="space-y-4">
+                      {/* Compact Category Filters (Only shown when session has materials) */}
+                      {currentMaterials.length > 0 && (
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {[
+                              { id: "ALL", label: "All" },
+                              { id: "SLIDES", label: "Slides" },
+                              { id: "VIDEO", label: "Recordings" },
+                              { id: "CODE", label: "Code" },
+                              { id: "DATASET", label: "Datasets" },
+                              { id: "EXERCISES", label: "Exercises" },
+                            ].map((cat) => (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => setMaterialFilter(cat.id)}
+                                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
+                                  materialFilter === cat.id
+                                    ? "bg-[#ffbe38] text-[#07162a] border-[#ffbe38]"
+                                    : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
+                                }`}
+                              >
+                                {cat.label}
+                              </button>
+                            ))}
                           </div>
-
-                          {canEdit && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setMaterialError(null);
-                                setShowAddMaterialModal(true);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[10px] bg-[#ffbd38] hover:bg-[#ffd271] text-[#07162a] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Add Material</span>
-                            </button>
-                          )}
 
                           {(() => {
                             const driveFolderMat = currentMaterials.find(
@@ -1081,27 +1202,26 @@ export default function SessionsPage() {
                                   href={driveFolderMat.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-[10px] border text-xs font-semibold text-[var(--sp-gold)] hover:bg-[#ffbd38]/10 transition-colors whitespace-nowrap"
-                                  style={{ borderColor: "var(--sp-line)" }}
+                                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--sp-gold)] hover:underline whitespace-nowrap"
                                 >
                                   <FolderOpen className="w-3.5 h-3.5" />
-                                  <span>Drive Folder</span>
+                                  <span>Open Drive Folder</span>
                                 </a>
                               );
                             }
                             return null;
                           })()}
                         </div>
-                      </div>
+                      )}
 
                       {filteredMaterials.length === 0 ? (
                         <div className="sp-box p-10 text-center">
                           <FolderOpen className="w-10 h-10 text-[var(--sp-muted)] mx-auto mb-2 opacity-60" />
                           <p className="text-sm font-semibold text-[var(--sp-ink)]">
-                            No materials found for this filter
+                            No materials attached under this filter
                           </p>
                           <p className="text-xs text-[var(--sp-muted)] mt-1">
-                            {canEdit ? "Upload slides, code, or attach a Drive link to get started." : "Materials uploaded by your instructors will appear here."}
+                            {canEdit ? "Upload slides, recordings, starter files, or exercises for this session." : "Materials uploaded by your instructors will appear here."}
                           </p>
                           {canEdit && (
                             <button
@@ -1115,72 +1235,70 @@ export default function SessionsPage() {
                           )}
                         </div>
                       ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                           {filteredMaterials.map((mat, mIdx) => {
                             const realIdx = currentMaterials.findIndex((cm) => cm === mat);
                             const preview = getMaterialPreviewMeta(mat);
-                            const MatIcon = preview.icon;
                             const sourceLabel = getHostOrFormatLabel(mat.url);
                             return (
                               <article
                                 key={`${mat.url}-${mIdx}`}
-                                className="sp-box overflow-hidden flex flex-col group transition-colors hover:border-[#ffbe3b]/60"
+                                className="rounded-[14px] border overflow-hidden flex flex-col group transition-colors hover:border-[#ffbe38]/70"
+                                style={{
+                                  backgroundColor: "var(--sp-panel)",
+                                  borderColor: "var(--sp-line)",
+                                }}
                               >
-                                {/* Generated Fallback Thumbnail Preview */}
-                                <div
-                                  className="h-32 relative flex items-center justify-center border-b"
-                                  style={{
-                                    background: preview.bg,
-                                    borderColor: "var(--sp-line)",
-                                  }}
+                                {/* Rich Visual Preview Area (Matches Reference Image 2) */}
+                                <a
+                                  href={mat.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="relative h-[162px] block overflow-hidden border-b"
+                                  style={{ borderColor: "var(--sp-line)" }}
                                 >
-                                  <div
-                                    className="w-14 h-14 rounded-2xl flex items-center justify-center border border-white/15 bg-black/20"
-                                    style={{ color: preview.accent }}
-                                  >
-                                    <MatIcon className="w-7 h-7" strokeWidth={1.75} />
-                                  </div>
-                                  <span
-                                    className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-black/40 text-white border border-white/15"
-                                  >
-                                    {preview.label}
-                                  </span>
+                                  <MaterialVisualPreview type={mat.type || "slides"} title={mat.title} />
                                   {canEdit && (
                                     <button
                                       type="button"
-                                      onClick={() => handleDeleteMaterial(realIdx >= 0 ? realIdx : mIdx, mat.title)}
-                                      className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/40 text-white/80 hover:text-rose-400 hover:bg-black/70 transition-colors cursor-pointer"
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        handleDeleteMaterial(realIdx >= 0 ? realIdx : mIdx, mat.title);
+                                      }}
+                                      className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-black/55 text-white/85 hover:text-rose-400 hover:bg-black/80 transition-colors cursor-pointer"
                                       title="Delete Material"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                   )}
-                                </div>
+                                </a>
 
-                                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                                {/* Compact Card Footer: Title + Type/Size + Download Icon */}
+                                <div className="px-4 py-3.5 flex items-center justify-between gap-2.5">
                                   <div className="min-w-0">
-                                    <h4 className="font-semibold text-[15px] text-[var(--sp-ink)] leading-snug line-clamp-2 group-hover:text-[var(--sp-gold)] transition-colors">
+                                    <a
+                                      href={mat.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block font-bold text-[15px] text-[var(--sp-ink)] truncate group-hover:text-[var(--sp-gold)] transition-colors"
+                                    >
                                       {mat.title}
-                                    </h4>
-                                    <p className="mt-1.5 text-xs text-[var(--sp-muted)] flex items-center gap-1.5">
-                                      <span>{sourceLabel}</span>
-                                      {mat.size && (
-                                        <>
-                                          <span>·</span>
-                                          <span>{mat.size}</span>
-                                        </>
-                                      )}
-                                    </p>
+                                    </a>
+                                    <span className="block text-[12.5px] text-[var(--sp-muted)] mt-0.5 truncate">
+                                      {preview.label.toUpperCase()} · {mat.size || sourceLabel}
+                                    </span>
                                   </div>
 
                                   <a
                                     href={mat.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="sp-outline w-full justify-between text-xs py-2.5"
+                                    aria-label={`Download ${mat.title}`}
+                                    title="Open / Download"
+                                    className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--sp-ink)] hover:text-[var(--sp-gold)] hover:bg-[var(--sp-chip)] transition-colors shrink-0"
                                   >
-                                    <span>Open / Download</span>
-                                    <Download className="w-4 h-4 shrink-0" />
+                                    <Download className="w-[18px] h-[18px]" strokeWidth={1.85} />
                                   </a>
                                 </div>
                               </article>
@@ -1364,7 +1482,7 @@ export default function SessionsPage() {
                   )}
                 </div>
               )}
-            </div>
+            </>
           )}
         </div>
       </main>

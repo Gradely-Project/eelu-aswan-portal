@@ -5,14 +5,13 @@ import { GraduationCap } from "lucide-react";
 
 interface PortalBannerProps {
   eyebrow: string;
-  title: string;
+  title: ReactNode;
   subtitle?: string;
   actions?: ReactNode;
 }
 
 /**
- * Compact internal page header banner matching UI_Reference `.banner`
- * with the Aswan Nile artwork crop and deep navy gradient overlay.
+ * Compact internal page header banner matching the bright Aswan Nile panorama reference.
  * Preserves crisp white/gold contrast in both Light and Dark themes.
  */
 export default function PortalBanner({
@@ -26,17 +25,17 @@ export default function PortalBanner({
       className="sp-banner w-full border-b no-print"
       style={{ borderColor: "var(--sp-line)" }}
     >
-      <div className="max-w-[1360px] w-[89%] mx-auto py-7 sm:py-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="max-w-[1360px] w-[89%] mx-auto py-5 sm:py-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="min-w-0">
-          <div className="sp-banner-eyebrow inline-flex items-center gap-2 text-[11.5px] sm:text-[12.5px] font-semibold uppercase tracking-[1.8px] text-[#ffc24b]">
-            <GraduationCap className="w-[17px] h-[17px] shrink-0" strokeWidth={1.9} />
+          <div className="sp-banner-eyebrow inline-flex items-center gap-2 text-[11.5px] sm:text-[12.5px] font-bold uppercase tracking-[1.8px] text-[#ffc24b]">
+            <GraduationCap className="w-[18px] h-[18px] shrink-0" strokeWidth={1.9} />
             <span className="truncate">{eyebrow}</span>
           </div>
-          <h1 className="mt-1.5 text-[clamp(1.65rem,3vw,2.6rem)] font-bold leading-[1.1] tracking-[-0.03em] text-white">
+          <h1 className="mt-1 text-[clamp(1.75rem,3vw,2.65rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-1.5 text-[13.5px] sm:text-[14.5px] text-[#d4dfef] max-w-2xl">
+            <p className="mt-1 text-[13.5px] text-[#d4dfef] max-w-2xl">
               {subtitle}
             </p>
           )}

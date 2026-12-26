@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import TopNav from "@/components/TopNav";
 import Sidebar from "@/components/Sidebar";
 import StudentPortalView from "@/components/StudentPortalView";
+import BranchSupervisorCard from "@/components/BranchSupervisorCard";
 import Link from "next/link";
 import {
   Users,
@@ -1156,13 +1157,17 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        <div className="max-w-[1360px] w-[89%] mx-auto pb-8">
+          <BranchSupervisorCard />
+        </div>
+
         <footer
           className="mt-auto border-t"
           style={{ borderColor: "var(--sp-line)" }}
         >
           <div className="max-w-[1360px] w-[89%] mx-auto py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
             <span>© 2026 EELU Aswan Student Branch</span>
-            <span>Branch Supervisor: Eng. Abdelrahman Mahmoud · Teaching Assistant</span>
+            <span>Official Branch Management Portal · 2026–2027</span>
           </div>
         </footer>
       </main>

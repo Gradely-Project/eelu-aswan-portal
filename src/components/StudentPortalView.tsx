@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import BranchSupervisorCard from "@/components/BranchSupervisorCard";
 import {
   GraduationCap,
   BookOpen,
@@ -1084,14 +1085,18 @@ export default function StudentPortalView({
         </div>
       </div>
 
-      {/* 3. Minimal Institutional Footer */}
+      {/* 3. Branch Supervisor Card + Minimal Institutional Footer */}
+      <div className="max-w-[1360px] w-[89%] mx-auto pb-8">
+        <BranchSupervisorCard />
+      </div>
+
       <footer
         className="mt-auto border-t"
         style={{ borderColor: "var(--sp-line)" }}
       >
         <div className="max-w-[1360px] w-[89%] mx-auto py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
           <span>© 2026 EELU Aswan Student Branch</span>
-          <span>Branch Supervisor: Eng. Abdelrahman Mahmoud · Teaching Assistant</span>
+          <span>Official Student Portal · 2026–2027</span>
         </div>
       </footer>
 
