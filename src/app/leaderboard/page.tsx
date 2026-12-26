@@ -295,39 +295,34 @@ export default function WeightedLeaderboardPage() {
         <Sidebar userRole={user?.role} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* Header */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Clean Editorial Page Header */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#DFDBD2] dark:border-[#1B3554]">
             <div>
-              <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider block mb-1">
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white">
                 Student Rankings
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7FB] flex items-center gap-2">
-                <Trophy className="w-7 h-7 text-[#E5A93C]" />
-                Weighted Leaderboard & Rankings
               </h1>
-              <p className="text-xs text-[#8FA4BD] font-medium mt-0.5 max-w-2xl">
-                Automatically calculated per track based on verified session attendance, assignment scores, and competition bonuses.
+              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#8FA3B8] mt-1 max-w-2xl">
+                Weighted per-track rankings based on verified attendance, assignment scores, and bonus points.
               </p>
             </div>
 
-            {/* Switch between Standings and Hall of Fame */}
+            {/* Clean Pill Tab Switcher */}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setActiveTab("STANDINGS")}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2 rounded-full text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer ${
                   activeTab === "STANDINGS"
-                    ? "bg-[#269CF0] text-white shadow-md shadow-[#269CF0]/25"
-                    : "bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white"
+                    ? "dark-preserve bg-[#E9AD35] text-[#071526]"
+                    : "bg-white dark:bg-[#0B1D32] border border-[#DFDBD2] dark:border-[#1B3554] text-[#5C6B7D] dark:text-[#9AABBC] hover:text-[#071526] dark:hover:text-white"
                 }`}
               >
-                <Trophy className="w-4 h-4 text-[#E5A93C]" />
-                Track Leaderboard (الترتيب الأكاديمي)
+                <span>Track Leaderboard</span>
               </button>
               <button
                 onClick={() => setActiveTab("HALL_OF_FAME")}
-                className={`px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2 rounded-full text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer ${
                   activeTab === "HALL_OF_FAME"
-                    ? "bg-gradient-to-r from-[#E5A93C] to-amber-500 text-[#07172A] shadow-md shadow-amber-500/25"
+                    ? "dark-preserve bg-[#E9AD35] text-[#071526]"
                     : "bg-[#0D1D32] border border-[#1E3A5F] text-[#8FA4BD] hover:text-[#E5A93C]"
                 }`}
               >

@@ -168,17 +168,14 @@ export default function AttendanceHubPage() {
         <Sidebar userRole={userRole} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Clean Editorial Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#DFDBD2] dark:border-[#1B3554]">
             <div>
-              <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider block mb-1">
-                CAMPUS & CLASSROOM GOVERNANCE
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7FB]">
-                Classroom Attendance Management
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white">
+                Classroom Attendance
               </h1>
-              <p className="text-xs text-[#8FA4BD] font-medium mt-0.5">
-                Launch interactive attendance sheets, project dynamic 6-digit lecture check-in QR codes, and review student presence logs.
+              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
+                Open attendance sheets, project dynamic 6-digit QR check-in codes, and review presence logs.
               </p>
             </div>
 
@@ -186,10 +183,10 @@ export default function AttendanceHubPage() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowAddModal(true)}
-                  className="px-4 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md shadow-[#269CF0]/25 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="dark-preserve px-5 py-2 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] text-[#071526] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  + Add New Session
+                  <span>Add Session</span>
                 </button>
               </div>
             )}

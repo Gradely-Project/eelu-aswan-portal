@@ -569,33 +569,29 @@ export default function SessionsPage() {
         <Sidebar userRole={user?.role} />
 
         <main className="flex-1 p-3 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Clean Editorial Page Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#DFDBD2] dark:border-[#1B3554]">
             <div>
-              <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider block mb-1">
-                ACADEMIC WORKSTATION
-              </span>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#F5F7FB] flex items-center gap-2.5">
-                <Calendar className="w-7 h-7 text-[#269CF0]" />
-                Sessions & Learning Materials
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white">
+                Sessions &amp; Learning Materials
               </h1>
-              <p className="text-xs text-[#8FA4BD] font-medium mt-0.5">
-                Lecture agendas, Google Drive material bundles, recordings, and live classroom check-in.
+              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
+                Manage lecture schedules, downloadable materials, recordings, and classroom check-in.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+            <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
               {isAdmin && (
                 <button
                   onClick={() => {
                     setShowAuditModal(true);
                     fetchInstructorReports();
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-[#E5A93C]/20 hover:bg-[#E5A93C]/30 text-[#E5A93C] border border-[#E5A93C]/40 font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2 rounded-full bg-[#E9AD35]/15 hover:bg-[#E9AD35]/25 text-[#9A6B0E] dark:text-[#F5C65C] border border-[#E9AD35]/40 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                   title="View evaluations breakdown for instructors and lectures"
                 >
-                  <Star className="w-4 h-4 fill-current text-[#E5A93C]" />
-                  <span>Instructor Ratings Audit</span>
+                  <Star className="w-3.5 h-3.5" />
+                  <span>Instructor Ratings</span>
                 </button>
               )}
               {canEdit && (
@@ -604,10 +600,10 @@ export default function SessionsPage() {
                     setError(null);
                     setShowAddModal(true);
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                  className="dark-preserve px-5 py-2 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] text-[#071526] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  Add New Session
+                  <span>Add Session</span>
                 </button>
               )}
             </div>
@@ -703,7 +699,7 @@ export default function SessionsPage() {
                         onClick={() => setSelectedSessionId(session.id)}
                         className={`p-4 rounded-2xl border transition-all cursor-pointer relative group ${
                           isSelected
-                            ? "bg-[#10243C] border-[#269CF0] shadow-lg glow-blue"
+                            ? "bg-[#10243C] border-[#E9AD35]/60 shadow-sm"
                             : "bg-[#0D1D32] border-[#1E3A5F] hover:border-[#269CF0]/50 hover:bg-[#0E2036]"
                         }`}
                       >

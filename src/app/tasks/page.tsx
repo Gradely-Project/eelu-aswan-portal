@@ -393,17 +393,13 @@ export default function TasksPage() {
         <Sidebar userRole={user?.role} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#DFDBD2] dark:border-[#1B3554]">
             <div>
-              <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider block mb-1">
-                ACADEMIC SUBMISSIONS
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7FB] flex items-center gap-2">
-                <FileCheck2 className="w-7 h-7 text-emerald-400" />
-                Tasks & Assignment Hub
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#071526] dark:text-white">
+                Tasks &amp; Assignments
               </h1>
-              <p className="text-xs text-[#8FA4BD] font-medium mt-0.5">
-                Submit assignments via Google Drive links, monitor countdown deadlines, and grade student submissions.
+              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
+                Manage practical assignments, submission deadlines, and student grading.
               </p>
             </div>
 
@@ -413,10 +409,10 @@ export default function TasksPage() {
                   setError(null);
                   setShowAddModal(true);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+                className="dark-preserve px-5 py-2 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] text-[#071526] font-bold text-xs transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4" />
-                Create New Task
+                <span>Create Task</span>
               </button>
             )}
           </div>
