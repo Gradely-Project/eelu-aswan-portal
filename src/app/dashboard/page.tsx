@@ -26,6 +26,7 @@ import {
   Megaphone,
   Building2,
   X,
+  GraduationCap,
 } from "lucide-react";
 
 interface StudentItem {
@@ -413,36 +414,66 @@ export default function DashboardPage() {
     ? tracks.filter((t) => t.id === user.assignedTrackId)
     : tracks;
 
+  const staffPortalEyebrow =
+    user?.role === "ADMIN"
+      ? "ADMIN PORTAL"
+      : user?.role === "CHAIR_PERSON" || user?.role === "VICE_CHAIR"
+      ? "EXECUTIVE PORTAL"
+      : "INSTRUCTOR PORTAL";
+  const staffFirstName = (user?.name || "Admin").trim();
+  const approvedRatioPct =
+    stats.totalCount > 0
+      ? Math.round((stats.approvedCount / stats.totalCount) * 100)
+      : 100;
+
   return (
-    <div className="min-h-screen portal-ambient-bg bg-[#F7F6F2] dark:bg-[#071526] text-[#071526] dark:text-[#F5F7FA] flex flex-col font-sans transition-colors duration-200">
+    <div
+      className="min-h-screen flex flex-col transition-colors duration-200"
+      style={{
+        backgroundColor: "var(--sp-bg)",
+        color: "var(--sp-ink)",
+        fontFamily: "'Outfit', system-ui, sans-serif",
+      }}
+    >
       <TopNav selectedTrackId={selectedTrackId} onTrackChange={(id) => setSelectedTrackId(id)} />
 
-      <div className="flex flex-1 min-w-0">
-        <Sidebar userRole={user?.role} />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full min-w-0">
-          {/* Athar-Style Personal Greeting + Date Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#071526] dark:text-white">
-                {dashGreeting}, {user?.name}
-              </h1>
-              <p className="text-xs sm:text-sm text-[#5C6B7D] dark:text-[#8FA3B8] mt-0.5">
-                {user?.role === "ADMIN"
-                  ? "System Administration Workspace — EELU Aswan Student Branch"
-                  : user?.role === "CHAIR_PERSON"
-                  ? "Executive Chairperson Workspace — EELU Aswan Student Branch"
-                  : user?.role === "VICE_CHAIR"
-                  ? "Vice Chairperson Workspace — EELU Aswan Student Branch"
-                  : user?.assignedTrack?.name
-                  ? `${user.assignedTrack.name} — Instructor Workspace`
-                  : "Branch Operations Workspace"}
-              </p>
+      <main className="flex-1 w-full min-w-0">
+        {/* Full-Bleed Aswan Nile Panorama Hero Banner (Unified Reference Design) */}
+        <section
+          className="sp-hero w-full border-b"
+          style={{ borderColor: "var(--sp-line)" }}
+        >
+          <div className="max-w-[1360px] w-[89%] mx-auto py-8 sm:py-11">
+            <div className="sp-hero-eyebrow inline-flex items-center gap-2.5 text-[12.5px] sm:text-[13px] font-semibold uppercase tracking-[2.2px] text-[#ffc24b]">
+              <GraduationCap className="w-[19px] h-[19px]" strokeWidth={1.9} />
+              <span>{staffPortalEyebrow}</span>
             </div>
-            <span className="text-xs font-medium text-[#5C6B7D] dark:text-[#8FA3B8]">
-              {dashToday}
-            </span>
+
+            <h1 className="mt-2.5 text-[clamp(2rem,4vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.028em] text-white">
+              Welcome back,{" "}
+              <span className="sp-hero-gold text-[#ffbc35]">{staffFirstName}!</span>
+            </h1>
+
+            <div className="mt-5 max-w-[460px]">
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="sp-hero-white text-[15.5px] font-semibold text-white truncate">
+                  {user?.assignedTrack?.name || "EELU Aswan Student Branch"}
+                </span>
+                <span className="sp-hero-muted text-[13.5px] text-[#d9e5f3] whitespace-nowrap">
+                  {stats.approvedCount} enrolled · {activeSessionsCount} sessions
+                </span>
+              </div>
+              <div className="mt-2.5 h-[7px] w-full rounded-full bg-white/20 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#ffbe38] transition-[width] duration-500 ease-out"
+                  style={{ width: `${Math.min(100, Math.max(8, approvedRatioPct))}%` }}
+                />
+              </div>
+            </div>
           </div>
+        </section>
+
+        <div className="max-w-[1360px] w-[89%] mx-auto pt-8 pb-12 space-y-6">
 
           {/* Athar /ar/teach Signature Top Row: Active Session Card + Needs Attention Panel */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
@@ -1123,8 +1154,18 @@ export default function DashboardPage() {
               </table>
             </div>
           </div>
-        </main>
-      </div>
+        </div>
+
+        <footer
+          className="mt-auto border-t"
+          style={{ borderColor: "var(--sp-line)" }}
+        >
+          <div className="max-w-[1360px] w-[89%] mx-auto py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
+            <span>© 2026 EELU Aswan Student Branch</span>
+            <span>Branch Supervisor: Eng. Abdelrahman Mahmoud · Teaching Assistant</span>
+          </div>
+        </footer>
+      </main>
 
       {/* Detailed Student Activity Audit Modal (User requirement: "يظهر الطالب سلم ايه وغاب أمتي ومغابش أمتي وهكذا") */}
       {auditStudentId && (

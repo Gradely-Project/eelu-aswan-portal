@@ -286,22 +286,19 @@ export default function TopNav({
 
   const isInstructor = user?.role === "INSTRUCTOR";
   const isStudent = user?.role === "STUDENT";
+  const isAdmin = user?.role === "ADMIN";
   const isExec = user?.role === "ADMIN" || user?.role === "CHAIR_PERSON" || user?.role === "VICE_CHAIR";
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    if (isStudent) {
-      document.documentElement.classList.add("student-mode");
-    } else {
-      document.documentElement.classList.remove("student-mode");
-    }
+    document.documentElement.classList.add("student-mode");
     return () => {
       document.documentElement.classList.remove("student-mode");
     };
-  }, [isStudent]);
+  }, []);
 
-  const studentInitials = (() => {
-    if (!user?.name) return "ST";
+  const userInitials = (() => {
+    if (!user?.name) return "EA";
     const parts = user.name.trim().split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
@@ -309,54 +306,175 @@ export default function TopNav({
     return user.name.slice(0, 2).toUpperCase();
   })();
 
-  const studentNavItems = [
-    {
-      label: "Overview",
-      shortLabel: "Home",
-      href: "/dashboard",
-      icon: Home,
-      isActive: pathname === "/dashboard",
-    },
-    {
-      label: "My Learning",
-      shortLabel: "Learning",
-      href: "/sessions",
-      icon: BookOpen,
-      isActive: pathname?.startsWith("/sessions") ?? false,
-    },
-    {
-      label: "Assignments",
-      shortLabel: "Tasks",
-      href: "/tasks",
-      icon: ClipboardList,
-      isActive: pathname?.startsWith("/tasks") ?? false,
-    },
-    {
-      label: "Attendance",
-      shortLabel: "Attend",
-      href: "/attendance",
-      icon: CalendarCheck,
-      isActive: pathname?.startsWith("/attendance") ?? false,
-    },
-    {
-      label: "Achievements",
-      shortLabel: "Awards",
-      href: "/leaderboard",
-      icon: Trophy,
-      isActive:
-        (pathname?.startsWith("/leaderboard") ||
-          pathname?.startsWith("/certificates") ||
-          pathname?.startsWith("/report")) ??
-        false,
-    },
-  ];
+  const navItems = isStudent
+    ? [
+        {
+          label: "Overview",
+          shortLabel: "Home",
+          href: "/dashboard",
+          icon: Home,
+          isActive: pathname === "/dashboard",
+        },
+        {
+          label: "My Learning",
+          shortLabel: "Learning",
+          href: "/sessions",
+          icon: BookOpen,
+          isActive: pathname?.startsWith("/sessions") ?? false,
+        },
+        {
+          label: "Assignments",
+          shortLabel: "Tasks",
+          href: "/tasks",
+          icon: ClipboardList,
+          isActive: pathname?.startsWith("/tasks") ?? false,
+        },
+        {
+          label: "Attendance",
+          shortLabel: "Attend",
+          href: "/attendance",
+          icon: CalendarCheck,
+          isActive: pathname?.startsWith("/attendance") ?? false,
+        },
+        {
+          label: "Achievements",
+          shortLabel: "Awards",
+          href: "/leaderboard",
+          icon: Trophy,
+          isActive:
+            (pathname?.startsWith("/leaderboard") ||
+              pathname?.startsWith("/certificates") ||
+              pathname?.startsWith("/report")) ??
+            false,
+        },
+      ]
+    : [
+        {
+          label: "Overview",
+          shortLabel: "Home",
+          href: "/dashboard",
+          icon: Home,
+          isActive: pathname === "/dashboard",
+        },
+        {
+          label: "Sessions",
+          shortLabel: "Sessions",
+          href: "/sessions",
+          icon: BookOpen,
+          isActive: pathname?.startsWith("/sessions") ?? false,
+        },
+        {
+          label: "Tasks",
+          shortLabel: "Tasks",
+          href: "/tasks",
+          icon: ClipboardList,
+          isActive: pathname?.startsWith("/tasks") ?? false,
+        },
+        {
+          label: "Attendance",
+          shortLabel: "Attend",
+          href: "/attendance",
+          icon: CalendarCheck,
+          isActive:
+            (pathname?.startsWith("/attendance") ||
+              pathname?.startsWith("/halls")) ??
+            false,
+        },
+        {
+          label: "Reports",
+          shortLabel: "Reports",
+          href: "/leaderboard",
+          icon: Trophy,
+          isActive:
+            (pathname?.startsWith("/leaderboard") ||
+              pathname?.startsWith("/certificates") ||
+              pathname?.startsWith("/report")) ??
+            false,
+        },
+        ...(isExec
+          ? [
+              {
+                label: "Admin",
+                shortLabel: "Admin",
+                href: "/admin/students",
+                icon: Shield,
+                isActive: pathname?.startsWith("/admin") ?? false,
+              },
+            ]
+          : []),
+      ];
 
-  const isAchievementsSection =
-    isStudent &&
-    ((pathname?.startsWith("/leaderboard") ||
+  const subTabs = (() => {
+    if (
+      pathname?.startsWith("/leaderboard") ||
       pathname?.startsWith("/certificates") ||
-      pathname?.startsWith("/report")) ??
-      false);
+      pathname?.startsWith("/report")
+    ) {
+      return [
+        {
+          label: "Leaderboard",
+          href: "/leaderboard",
+          active: pathname?.startsWith("/leaderboard"),
+        },
+        {
+          label: "Certificates",
+          href: "/certificates",
+          active: pathname?.startsWith("/certificates"),
+        },
+        {
+          label: isStudent ? "Academic Transcript" : "Reports & Export",
+          href: "/report",
+          active: pathname?.startsWith("/report"),
+        },
+      ];
+    }
+    if (
+      !isStudent &&
+      (pathname?.startsWith("/attendance") || pathname?.startsWith("/halls"))
+    ) {
+      return [
+        {
+          label: "Classroom Attendance",
+          href: "/attendance",
+          active: pathname?.startsWith("/attendance"),
+        },
+        {
+          label: "Halls & Timetables",
+          href: "/halls",
+          active: pathname?.startsWith("/halls"),
+        },
+      ];
+    }
+    if (isExec && pathname?.startsWith("/admin")) {
+      return [
+        {
+          label: "Admissions",
+          href: "/admin/students",
+          active: pathname?.startsWith("/admin/students"),
+        },
+        ...(isAdmin
+          ? [
+              {
+                label: "Teams",
+                href: "/admin/teams",
+                active: pathname?.startsWith("/admin/teams"),
+              },
+              {
+                label: "Manage Tracks",
+                href: "/admin/tracks",
+                active: pathname?.startsWith("/admin/tracks"),
+              },
+              {
+                label: "Leadership Board",
+                href: "/admin/leadership",
+                active: pathname?.startsWith("/admin/leadership"),
+              },
+            ]
+          : []),
+      ];
+    }
+    return null;
+  })();
 
   const searchResults = [
     { title: "Classroom Attendance & Live QR", href: "/attendance", icon: Users },
@@ -371,8 +489,7 @@ export default function TopNav({
 
   return (
     <>
-      {isStudent ? (
-        <>
+      
           <header className="student-topbar sticky top-0 z-40 h-[76px] sm:h-[84px] no-print select-none transition-colors duration-200">
             <div className="max-w-[1360px] w-[89%] mx-auto h-full flex items-center justify-between gap-4">
               {/* Brand: Official EELU Aswan Logo + Divider + Title */}
@@ -400,10 +517,10 @@ export default function TopNav({
 
               {/* Desktop Horizontal Navigation */}
               <nav
-                aria-label="Student Portal Navigation"
-                className="hidden sm:flex items-center gap-5 md:gap-7 lg:gap-10"
+                aria-label="Portal Navigation"
+                className="hidden sm:flex items-center gap-4 md:gap-6 lg:gap-8"
               >
-                {studentNavItems.map((item) => (
+                {navItems.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -424,10 +541,10 @@ export default function TopNav({
                 ))}
               </nav>
 
-              {/* Right Tools: Theme Toggle, Notifications, Avatar Menu */}
+              {/* Right Tools: Track Selector (when applicable), Theme Toggle, Notifications, Avatar Menu */}
               <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
-                {/* Multi-track selector if student has >1 tracks */}
-                {user?.enrollments && user.enrollments.length > 1 && onTrackChange && (
+                {/* Role-Scoped Track Filter */}
+                {isStudent && user?.enrollments && user.enrollments.length > 1 && onTrackChange && (
                   <div className="relative hidden xl:block">
                     <select
                       value={selectedTrackId || "ALL"}
@@ -438,6 +555,24 @@ export default function TopNav({
                       {user.enrollments.map((en) => (
                         <option key={en.track.id} value={en.track.id}>
                           {en.track.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute right-2 top-2 pointer-events-none" />
+                  </div>
+                )}
+
+                {isExec && tracks.length > 0 && onTrackChange && (
+                  <div className="relative hidden xl:block">
+                    <select
+                      value={selectedTrackId || "ALL"}
+                      onChange={(e) => onTrackChange(e.target.value)}
+                      className="appearance-none bg-[var(--sp-panel)] border border-[var(--sp-line)] hover:border-[var(--sp-gold)] text-[var(--sp-ink)] font-medium text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
+                    >
+                      <option value="ALL">All Tracks</option>
+                      {tracks.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
                         </option>
                       ))}
                     </select>
@@ -551,7 +686,7 @@ export default function TopNav({
                     className="flex items-center gap-2 cursor-pointer group"
                   >
                     <span className="w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] rounded-full bg-[#ffc34b] text-[#07162a] font-bold text-[14px] sm:text-[15px] flex items-center justify-center tracking-tight shadow-sm group-hover:brightness-105 transition-all">
-                      {studentInitials}
+                      {userInitials}
                     </span>
                     <ChevronDown className="w-4 h-4 text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors hidden sm:block" />
                   </button>
@@ -600,13 +735,23 @@ export default function TopNav({
                       </div>
 
                       <div className="space-y-1 text-[13.5px]">
+                        {!isStudent && (
+                          <Link
+                            href="/halls"
+                            onClick={() => setProfileOpen(false)}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
+                          >
+                            <Calendar className="w-4 h-4 text-[var(--sp-gold)]" />
+                            <span>Halls &amp; Timetables</span>
+                          </Link>
+                        )}
                         <Link
                           href="/certificates"
                           onClick={() => setProfileOpen(false)}
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
                         >
                           <GraduationCap className="w-4 h-4 text-[var(--sp-gold)]" />
-                          <span>My Certificates</span>
+                          <span>{isStudent ? "My Certificates" : "Certificates Hub"}</span>
                         </Link>
                         <Link
                           href="/report"
@@ -614,7 +759,25 @@ export default function TopNav({
                           className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
                         >
                           <FileText className="w-4 h-4 text-[var(--sp-gold)]" />
-                          <span>Academic Transcript</span>
+                          <span>{isStudent ? "Academic Transcript" : "Reports & Export"}</span>
+                        </Link>
+                        {isExec && (
+                          <Link
+                            href="/admin/students"
+                            onClick={() => setProfileOpen(false)}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
+                          >
+                            <Shield className="w-4 h-4 text-[var(--sp-gold)]" />
+                            <span>Student Admissions</span>
+                          </Link>
+                        )}
+                        <Link
+                          href="/"
+                          onClick={() => setProfileOpen(false)}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
+                        >
+                          <Globe className="w-4 h-4 text-[var(--sp-muted)]" />
+                          <span>Main Website</span>
                         </Link>
                         <button
                           type="button"
@@ -657,8 +820,8 @@ export default function TopNav({
             </div>
           </header>
 
-          {/* Clean Sub-Tabs for Achievements Pages (Leaderboard / Certificates / Transcript) */}
-          {isAchievementsSection && (
+          {/* Clean Sub-Tabs for Multi-View Sections (Reports, Attendance/Halls, Admin) */}
+          {subTabs && (
             <div
               className="no-print border-b"
               style={{
@@ -667,11 +830,7 @@ export default function TopNav({
               }}
             >
               <div className="max-w-[1360px] w-[89%] mx-auto py-3 flex items-center gap-2 overflow-x-auto">
-                {[
-                  { label: "Leaderboard", href: "/leaderboard", active: pathname?.startsWith("/leaderboard") },
-                  { label: "Certificates", href: "/certificates", active: pathname?.startsWith("/certificates") },
-                  { label: "Academic Transcript", href: "/report", active: pathname?.startsWith("/report") },
-                ].map((tab) => (
+                {subTabs.map((tab) => (
                   <Link
                     key={tab.href}
                     href={tab.href}
@@ -690,10 +849,10 @@ export default function TopNav({
 
           {/* Mobile Fixed Bottom Navigation Bar (5 Tabs, Matches Reference) */}
           <nav
-            aria-label="Mobile Student Navigation"
+            aria-label="Mobile Portal Navigation"
             className="sm:hidden fixed bottom-0 left-0 right-0 z-50 student-bottom-nav grid grid-cols-5 px-1 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] no-print"
           >
-            {studentNavItems.map((item) => {
+            {navItems.slice(0, 5).map((item) => {
               const Icon = item.icon;
               return (
                 <Link
@@ -711,266 +870,7 @@ export default function TopNav({
               );
             })}
           </nav>
-        </>
-      ) : (
-      <header className="portal-header h-16 bg-[#071526] border-b border-[#162B45] px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-40 no-print select-none">
-        {/* Left: Mobile Drawer Button + Brand (Mobile Only — Desktop brand lives once inside Sidebar) */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-          {/* Mobile Hamburger Drawer Toggle */}
-          <button
-            onClick={toggleMobileSidebar}
-            className="lg:hidden p-2 rounded-lg bg-[#0C1F38] border border-[#1D3554] text-[#9EB0C4] hover:text-white transition-colors cursor-pointer shrink-0"
-            aria-label="Toggle navigation menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
-          <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
-            <div
-              className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-1 shadow-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform"
-              style={{ width: "36px", height: "36px", minWidth: "36px", minHeight: "36px" }}
-            >
-              <Image
-                src="/logo_icon.png"
-                alt="EELU Branch Logo"
-                width={36}
-                height={36}
-                className="w-full h-full object-contain"
-                priority
-              />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-sm text-white tracking-tight leading-tight truncate">
-                EELU Aswan
-              </span>
-              <span className="text-[10px] font-medium text-[#E9AD35] tracking-wide leading-tight truncate">
-                Student Branch
-              </span>
-            </div>
-          </Link>
-
-          {/* Athar-Style Current Workspace / Page Indicator (Desktop) */}
-          <div className="hidden lg:flex items-center gap-3 pl-3 ml-1 border-l border-[#183454]">
-            <div className="leading-tight">
-              <span className="block text-[10px] font-medium text-[#8FA3B8]">
-                {isStudent ? "Student Workspace" : isInstructor ? "Instructor Workspace" : "Executive Workspace"}
-              </span>
-              <span className="block text-xs font-bold text-white">
-                {currentPageLabel}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Scoped Track Filter + Main Website Pill + Clean Theme Toggle + Notifications + Profile */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          {/* Athar-Style Main Website Quick Link Pill */}
-          <Link
-            href="/"
-            className="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-[#0C1F38] border border-[#1D3554] hover:border-[#E9AD35] px-3 py-1.5 text-xs font-semibold text-[#D5DFEB] hover:text-white transition-colors"
-          >
-            <Globe className="w-3.5 h-3.5 text-[#E9AD35]" />
-            <span>Main Website</span>
-          </Link>
-          {/* Track Selector Pill: Strictly Role Scoped */}
-          {isInstructor ? (
-            <div className="hidden md:flex bg-[#0C1F38] border border-[#1D3554] text-[#E2E8F0] font-semibold text-xs py-1.5 px-3 rounded-lg items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="truncate max-w-[150px]">{user.assignedTrack?.name || "Assigned Track"}</span>
-            </div>
-          ) : isStudent ? (
-            user.enrollments && user.enrollments.length > 1 && onTrackChange ? (
-              <div className="relative hidden md:block">
-                <select
-                  value={selectedTrackId || "ALL"}
-                  onChange={(e) => onTrackChange(e.target.value)}
-                  className="appearance-none bg-[#0C1F38] border border-[#1D3554] hover:border-[#D6A64A] text-white font-semibold text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
-                >
-                  <option value="ALL">All My Tracks</option>
-                  {user.enrollments.map((en) => (
-                    <option key={en.track.id} value={en.track.id}>
-                      {en.track.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#9EB0C4] absolute right-2 top-2 pointer-events-none" />
-              </div>
-            ) : (
-              <div className="hidden md:flex bg-[#0C1F38] border border-[#1D3554] text-[#E2E8F0] font-semibold text-xs py-1.5 px-3 rounded-lg items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span className="truncate max-w-[150px]">
-                  {user.enrollments && user.enrollments.length > 0
-                    ? user.enrollments[0].track.name
-                    : "Enrolled Student"}
-                </span>
-              </div>
-            )
-          ) : isExec && tracks.length > 0 && onTrackChange ? (
-            <div className="relative hidden md:block">
-              <select
-                value={selectedTrackId || ""}
-                onChange={(e) => onTrackChange(e.target.value)}
-                className="appearance-none bg-[#0C1F38] border border-[#1D3554] hover:border-[#D6A64A] text-white font-semibold text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
-              >
-                <option value="ALL">All Tracks</option>
-                {tracks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#9EB0C4] absolute right-2 top-2 pointer-events-none" />
-            </div>
-          ) : null}
-
-          <span className="hidden sm:block h-5 w-px bg-[#1D3554]" aria-hidden="true" />
-
-          {/* Clean Institutional Theme Toggle (Matches Reference) */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            className="h-9 w-9 rounded-lg bg-[#0C1F38] border border-[#1D3554] hover:border-[#D6A64A] text-[#D6A64A] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-          >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          {/* Notifications Bell with Popover */}
-          <div className="relative">
-            <button
-              onClick={() => setNotifOpen(!notifOpen)}
-              className="p-2 rounded-lg bg-[#0C1F38] border border-[#1D3554] text-[#9EB0C4] hover:text-white hover:border-[#D6A64A] transition-colors relative cursor-pointer h-9 w-9 flex items-center justify-center shrink-0"
-              title="View live announcements & broadcasts"
-            >
-              <Bell className="w-4 h-4" />
-              {announcements.length > 0 && (
-                <span className="w-2 h-2 rounded-full bg-[#269CF0] absolute top-1.5 right-1.5 animate-pulse" />
-              )}
-            </button>
-
-            {notifOpen && (
-              <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-[#0D1D32] border border-[#1E3A5F] rounded-2xl shadow-2xl p-4 z-50 animate-fade-in">
-                <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#1E3A5F]">
-                  <span className="text-xs font-black text-[#F5F7FB] flex items-center gap-1.5">
-                    <Megaphone className="w-3.5 h-3.5 text-[#269CF0]" />
-                    Live Announcements ({announcements.length})
-                  </span>
-                  <Link
-                    href="/announcements"
-                    onClick={() => setNotifOpen(false)}
-                    className="text-[10px] text-[#48D5F5] hover:underline font-bold"
-                  >
-                    View All
-                  </Link>
-                </div>
-
-                <div className="space-y-2 max-h-60 overflow-y-auto">
-                  {announcements.length === 0 ? (
-                    <p className="text-xs text-[#8FA4BD] text-center py-4">No active announcements</p>
-                  ) : (
-                    announcements.slice(0, 3).map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-2.5 rounded-xl bg-[#07172A] border border-[#1E3A5F] text-xs"
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[9px] font-black uppercase text-[#E5A93C]">
-                            {item.category}
-                          </span>
-                          <span className="text-[9px] text-[#8FA4BD]">
-                            {new Date(item.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                        <h5 className="font-bold text-white text-xs mb-0.5 line-clamp-1">{item.title}</h5>
-                        <p className="text-[11px] text-[#8FA4BD] line-clamp-2">{item.content}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* User Profile Badge with Clean Popover */}
-          {user ? (
-            <div className="relative">
-              <div
-                onClick={() => setProfileOpen(!profileOpen)}
-                className="flex items-center gap-2 pl-1.5 sm:pl-2 border-l border-[#1E3A5F] cursor-pointer group"
-              >
-                <div className="w-7 sm:w-8 h-7 sm:h-8 rounded-full bg-[#E5A93C] text-[#07172A] font-black text-xs flex items-center justify-center uppercase shadow-sm group-hover:ring-2 group-hover:ring-[#269CF0] transition-all">
-                  {user.name.charAt(0)}
-                </div>
-                <div className="hidden sm:flex flex-col text-left">
-                  <span className="font-bold text-xs text-[#F5F7FB] leading-tight group-hover:text-[#48D5F5] transition-colors truncate max-w-[120px]">
-                    {user.name}
-                  </span>
-                  <span className="text-[10px] text-[#48D5F5] font-semibold truncate max-w-[120px]">
-                    {getRoleBadge(user.role, user.trackTeamRole)}
-                  </span>
-                </div>
-                <ChevronDown className="w-3.5 h-3.5 text-[#8FA4BD] group-hover:text-white transition-colors" />
-              </div>
-
-              {/* Profile Dropdown Menu */}
-              {profileOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-[#0B1A2D] border border-[#1E3A5F] rounded-2xl shadow-2xl p-4 z-50 animate-fade-in text-xs dark-preserve">
-                  <div className="pb-3 mb-3 border-b border-[#1E3A5F]">
-                    <span className="font-black text-white text-sm block truncate">{user.name}</span>
-                    <span className="text-[11px] text-[#93C5FD] block truncate font-medium">{user.email}</span>
-                    {user.phone && (
-                      <span className="text-[10px] text-emerald-400 block font-mono font-bold mt-0.5">
-                        📞 {user.phone}
-                      </span>
-                    )}
-                    <span className="mt-1.5 inline-block px-2.5 py-0.5 rounded-full text-[9px] font-black bg-[#269CF0]/25 text-[#48D5F5] border border-[#269CF0]/40 uppercase">
-                      {getRoleBadge(user.role, user.trackTeamRole)}
-                    </span>
-                    {user.college && (
-                      <span className="mt-1 text-[10px] text-[#94A3B8] block font-medium">
-                        {user.college} {user.academicYear ? `• Year ${user.academicYear}` : ""}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="space-y-1.5">
-                    <button
-                      onClick={() => {
-                        setProfileOpen(false);
-                        setSettingsModalOpen(true);
-                      }}
-                      className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-slate-100 hover:text-white hover:bg-[#10243C] font-bold transition-colors cursor-pointer text-left"
-                    >
-                      <Settings className="w-4 h-4 text-[#E5A93C]" />
-                      <span>Account Settings & Profile</span>
-                    </button>
-
-                    <div className="pt-2 border-t border-[#1E3A5F]">
-                      <button
-                        onClick={handleLogout}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-rose-400 hover:bg-rose-500/15 font-bold transition-colors cursor-pointer"
-                      >
-                        <span>Sign Out (Logout)</span>
-                        <LogOut className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <Link
-              href="/#signin"
-              className="px-3 sm:px-4 py-2 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-bold text-xs shadow-md transition-all"
-            >
-              Sign In
-            </Link>
-          )}
-        </div>
-      </header>
-      )}
+        
 
       {/* Account Settings & Credentials Modal */}
       {settingsModalOpen && (
