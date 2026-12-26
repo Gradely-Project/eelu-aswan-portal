@@ -17,6 +17,27 @@
   --gold-secondary: #c5953a;
   --border-subtle: #1d3554;
   --text-muted: #9eb0c4;
+
+  /* Student Portal Reference Design Tokens (Dark Default) */
+  --sp-bg: #061321;
+  --sp-panel: #0d2035;
+  --sp-line: #20374e;
+  --sp-ink: #f8fafc;
+  --sp-muted: #a3b6ca;
+  --sp-gold: #ffbe3b;
+  --sp-gold-strong: #ffbd37;
+  --sp-chip: #172f49;
+}
+
+html.light-mode {
+  --sp-bg: #f2f6fa;
+  --sp-panel: #ffffff;
+  --sp-line: #d5e0eb;
+  --sp-ink: #081a31;
+  --sp-muted: #48617b;
+  --sp-gold: #946000;
+  --sp-gold-strong: #d4961a;
+  --sp-chip: #e6eef6;
 }
 
 html, body {
@@ -329,6 +350,169 @@ html.light-mode .fixed .text-\[\#F5F7FB\] {
 
 html.light-mode .fixed .text-\[\#8FA4BD\] {
   color: #64748B !important;
+}
+
+/* Student Portal Unified Design System (Applied ONLY when logged in as STUDENT) */
+html.student-mode,
+html.student-mode body {
+  font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  background-color: var(--sp-bg) !important;
+  color: var(--sp-ink) !important;
+}
+
+html.student-mode .min-h-screen:not(.dark-preserve) {
+  background-color: var(--sp-bg) !important;
+  color: var(--sp-ink) !important;
+}
+
+html.student-mode main {
+  background-color: var(--sp-bg) !important;
+  color: var(--sp-ink) !important;
+}
+
+/* Align all student sub-pages to the exact 1360px / 89% reference container grid */
+html.student-mode main.max-w-7xl,
+html.student-mode main.max-w-6xl,
+html.student-mode main.max-w-5xl {
+  max-width: 1360px !important;
+  width: 89% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 2rem !important;
+}
+
+@media (max-width: 640px) {
+  html.student-mode main {
+    padding-bottom: 6.5rem !important;
+  }
+  html.student-mode main.max-w-7xl,
+  html.student-mode main.max-w-6xl,
+  html.student-mode main.max-w-5xl {
+    width: 92% !important;
+    padding-top: 1.25rem !important;
+  }
+}
+
+/* Remove generic AI neon glows & normalize card radius across all student sub-pages */
+html.student-mode main .glow-blue,
+html.student-mode main .glow-gold {
+  box-shadow: none !important;
+}
+
+html.student-mode main .rounded-3xl {
+  border-radius: 17px !important;
+}
+
+/* Harmonize all student sub-pages (Sessions, Tasks, Attendance, Leaderboard, Certificates, Transcript) */
+html.student-mode:not(.light-mode) main .bg-\[\#0D1D32\],
+html.student-mode:not(.light-mode) main .bg-\[\#0C1F38\],
+html.student-mode:not(.light-mode) main .bg-\[\#0B1D32\] {
+  background-color: #0d2035 !important;
+  border-color: #20374e !important;
+}
+
+html.student-mode:not(.light-mode) main .bg-\[\#07172A\],
+html.student-mode:not(.light-mode) main .bg-\[\#071526\] {
+  background-color: #061321 !important;
+  border-color: #20374e !important;
+}
+
+html.student-mode:not(.light-mode) main .bg-\[\#10243C\] {
+  background-color: #172f49 !important;
+  border-color: #20374e !important;
+}
+
+html.student-mode:not(.light-mode) main .border-\[\#1E3A5F\],
+html.student-mode:not(.light-mode) main .border-\[\#1D3554\] {
+  border-color: #20374e !important;
+}
+
+html.student-mode:not(.light-mode) main .text-\[\#8FA4BD\] {
+  color: #a3b6ca !important;
+}
+
+html.student-mode.light-mode main .bg-\[\#0D1D32\]:not(.sp-hero):not(.sp-hero *),
+html.student-mode.light-mode main .bg-\[\#0C1F38\]:not(.sp-hero):not(.sp-hero *),
+html.student-mode.light-mode main .bg-\[\#0B1D32\]:not(.sp-hero):not(.sp-hero *) {
+  background-color: #ffffff !important;
+  border-color: #d5e0eb !important;
+  color: #081a31 !important;
+  box-shadow: 0 1px 2px rgba(8, 26, 49, 0.04) !important;
+}
+
+html.student-mode.light-mode main .bg-\[\#07172A\]:not(.sp-hero):not(.sp-hero *),
+html.student-mode.light-mode main .bg-\[\#10243C\]:not(.sp-hero):not(.sp-hero *) {
+  background-color: #f2f6fa !important;
+  border-color: #d5e0eb !important;
+  color: #081a31 !important;
+}
+
+html.student-mode.light-mode main .border-\[\#1E3A5F\]:not(.sp-hero):not(.sp-hero *),
+html.student-mode.light-mode main .border-\[\#1D3554\]:not(.sp-hero):not(.sp-hero *) {
+  border-color: #d5e0eb !important;
+}
+
+html.student-mode.light-mode main .text-\[\#8FA4BD\]:not(.sp-hero):not(.sp-hero *) {
+  color: #48617b !important;
+}
+
+/* Protect Student Hero Banner background & typography in BOTH Light and Dark modes */
+.sp-hero {
+  background:
+    linear-gradient(90deg, #061321 0%, #061321e8 34%, #06132166 64%, #0613211a 100%),
+    url('/redesign/nile.webp') right 52% / cover no-repeat !important;
+  background-color: #081a30 !important;
+}
+
+@media (max-width: 768px) {
+  .sp-hero {
+    background:
+      linear-gradient(180deg, rgba(6, 19, 33, 0.84) 0%, rgba(6, 19, 33, 0.72) 55%, rgba(6, 19, 33, 0.92) 100%),
+      url('/redesign/nile.webp') 72% 50% / cover no-repeat !important;
+  }
+}
+
+html.light-mode .sp-hero,
+html.light-mode main .sp-hero {
+  color: #ffffff !important;
+}
+
+html.light-mode .sp-hero h1,
+html.light-mode main .sp-hero h1,
+html.light-mode .sp-hero .sp-hero-white,
+html.light-mode main .sp-hero .sp-hero-white {
+  color: #ffffff !important;
+}
+
+html.light-mode .sp-hero .sp-hero-gold,
+html.light-mode main .sp-hero .sp-hero-gold {
+  color: #ffbc35 !important;
+}
+
+html.light-mode .sp-hero .sp-hero-eyebrow,
+html.light-mode main .sp-hero .sp-hero-eyebrow {
+  color: #ffc24b !important;
+}
+
+html.light-mode .sp-hero .sp-hero-muted,
+html.light-mode main .sp-hero .sp-hero-muted {
+  color: #d9e5f3 !important;
+}
+
+/* Student Portal Horizontal Header & Mobile Bottom Nav */
+.student-topbar {
+  background-color: var(--sp-bg);
+  border-bottom: 1px solid var(--sp-line);
+  color: var(--sp-ink);
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+
+.student-bottom-nav {
+  background-color: var(--sp-bg);
+  border-top: 1px solid var(--sp-line);
+  font-family: 'Outfit', system-ui, sans-serif;
 }
 
 /* Print Stylesheet for Reports and Certificates */

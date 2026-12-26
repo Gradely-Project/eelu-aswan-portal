@@ -30,6 +30,13 @@ import {
   Mail,
   Settings,
   Globe,
+  Home,
+  BookOpen,
+  ClipboardList,
+  CalendarCheck,
+  Trophy,
+  GraduationCap,
+  FileText,
 } from "lucide-react";
 
 interface UserData {
@@ -167,6 +174,8 @@ export default function TopNav({
     try {
       if (typeof window !== "undefined") {
         localStorage.removeItem("eelu_user_role");
+        localStorage.removeItem("eelu_user");
+        document.documentElement.classList.remove("student-mode");
       }
       await fetch("/api/auth/logout", { method: "POST" });
       router.push("/");
@@ -279,6 +288,76 @@ export default function TopNav({
   const isStudent = user?.role === "STUDENT";
   const isExec = user?.role === "ADMIN" || user?.role === "CHAIR_PERSON" || user?.role === "VICE_CHAIR";
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (isStudent) {
+      document.documentElement.classList.add("student-mode");
+    } else {
+      document.documentElement.classList.remove("student-mode");
+    }
+    return () => {
+      document.documentElement.classList.remove("student-mode");
+    };
+  }, [isStudent]);
+
+  const studentInitials = (() => {
+    if (!user?.name) return "ST";
+    const parts = user.name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    }
+    return user.name.slice(0, 2).toUpperCase();
+  })();
+
+  const studentNavItems = [
+    {
+      label: "Overview",
+      shortLabel: "Home",
+      href: "/dashboard",
+      icon: Home,
+      isActive: pathname === "/dashboard",
+    },
+    {
+      label: "My Learning",
+      shortLabel: "Learning",
+      href: "/sessions",
+      icon: BookOpen,
+      isActive: pathname?.startsWith("/sessions") ?? false,
+    },
+    {
+      label: "Assignments",
+      shortLabel: "Tasks",
+      href: "/tasks",
+      icon: ClipboardList,
+      isActive: pathname?.startsWith("/tasks") ?? false,
+    },
+    {
+      label: "Attendance",
+      shortLabel: "Attend",
+      href: "/attendance",
+      icon: CalendarCheck,
+      isActive: pathname?.startsWith("/attendance") ?? false,
+    },
+    {
+      label: "Achievements",
+      shortLabel: "Awards",
+      href: "/leaderboard",
+      icon: Trophy,
+      isActive:
+        (pathname?.startsWith("/leaderboard") ||
+          pathname?.startsWith("/certificates") ||
+          pathname?.startsWith("/report")) ??
+        false,
+    },
+  ];
+
+  const isAchievementsSection =
+    isStudent &&
+    ((pathname?.startsWith("/leaderboard") ||
+      pathname?.startsWith("/certificates") ||
+      pathname?.startsWith("/report")) ??
+      false);
+
   const searchResults = [
     { title: "Classroom Attendance & Live QR", href: "/attendance", icon: Users },
     { title: "Tasks, Projects & Submissions", href: "/tasks", icon: FileCheck2 },
@@ -292,6 +371,348 @@ export default function TopNav({
 
   return (
     <>
+      {isStudent ? (
+        <>
+          <header className="student-topbar sticky top-0 z-40 h-[76px] sm:h-[84px] no-print select-none transition-colors duration-200">
+            <div className="max-w-[1360px] w-[89%] mx-auto h-full flex items-center justify-between gap-4">
+              {/* Brand: Official EELU Aswan Logo + Divider + Title */}
+              <Link href="/dashboard" className="flex items-center gap-3.5 group shrink-0">
+                <div className="w-[42px] h-[42px] sm:w-[44px] sm:h-[44px] rounded-[11px] bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
+                  <Image
+                    src="/logo_icon.png"
+                    alt="EELU Aswan Student Branch"
+                    width={36}
+                    height={36}
+                    className="w-full h-full object-contain"
+                    priority
+                  />
+                </div>
+                <span className="h-9 w-px bg-[var(--sp-line)]" aria-hidden="true" />
+                <div className="flex flex-col">
+                  <span className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] leading-[1.15] text-[var(--sp-ink)]">
+                    EELU Aswan
+                  </span>
+                  <span className="text-[12.5px] sm:text-[13px] font-normal text-[var(--sp-muted)] leading-tight mt-0.5">
+                    Student Branch
+                  </span>
+                </div>
+              </Link>
+
+              {/* Desktop Horizontal Navigation */}
+              <nav
+                aria-label="Student Portal Navigation"
+                className="hidden sm:flex items-center gap-5 md:gap-7 lg:gap-10"
+              >
+                {studentNavItems.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`relative py-2 text-[14.5px] lg:text-[15.5px] whitespace-nowrap transition-colors ${
+                      item.isActive
+                        ? "font-semibold text-[var(--sp-ink)]"
+                        : "font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {item.isActive && (
+                      <span
+                        className="absolute left-0 right-0 -bottom-[8px] h-[3px] rounded-full bg-[#ffbd37]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                ))}
+              </nav>
+
+              {/* Right Tools: Theme Toggle, Notifications, Avatar Menu */}
+              <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+                {/* Multi-track selector if student has >1 tracks */}
+                {user?.enrollments && user.enrollments.length > 1 && onTrackChange && (
+                  <div className="relative hidden xl:block">
+                    <select
+                      value={selectedTrackId || "ALL"}
+                      onChange={(e) => onTrackChange(e.target.value)}
+                      className="appearance-none bg-[var(--sp-panel)] border border-[var(--sp-line)] hover:border-[var(--sp-gold)] text-[var(--sp-ink)] font-medium text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
+                    >
+                      <option value="ALL">All My Tracks</option>
+                      {user.enrollments.map((en) => (
+                        <option key={en.track.id} value={en.track.id}>
+                          {en.track.name}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute right-2 top-2 pointer-events-none" />
+                  </div>
+                )}
+
+                {/* Theme Toggle */}
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                  aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--sp-gold)] hover:bg-[var(--sp-panel)] transition-colors cursor-pointer"
+                >
+                  {isDark ? <Sun className="w-[20px] h-[20px]" strokeWidth={1.85} /> : <Moon className="w-[20px] h-[20px]" strokeWidth={1.85} />}
+                </button>
+
+                {/* Notifications Bell */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifOpen(!notifOpen);
+                      setProfileOpen(false);
+                    }}
+                    aria-label="Notifications"
+                    title="Announcements & notifications"
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--sp-ink)] hover:bg-[var(--sp-panel)] transition-colors relative cursor-pointer"
+                  >
+                    <Bell className="w-[20px] h-[20px]" strokeWidth={1.85} />
+                    {announcements.length > 0 && (
+                      <span className="w-[7px] h-[7px] rounded-full bg-[#ffbe3b] absolute top-[6px] right-[7px]" />
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div
+                      className="absolute right-0 mt-3 w-80 max-w-[90vw] rounded-[16px] shadow-2xl p-4 z-50 border"
+                      style={{
+                        backgroundColor: "var(--sp-panel)",
+                        borderColor: "var(--sp-line)",
+                        color: "var(--sp-ink)",
+                      }}
+                    >
+                      <div
+                        className="flex items-center justify-between pb-2.5 mb-2.5 border-b"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <span className="text-xs font-bold flex items-center gap-1.5">
+                          <Megaphone className="w-3.5 h-3.5 text-[var(--sp-gold)]" />
+                          Announcements ({announcements.length})
+                        </span>
+                        <Link
+                          href="/announcements"
+                          onClick={() => setNotifOpen(false)}
+                          className="text-xs font-semibold text-[var(--sp-gold)] hover:underline"
+                        >
+                          View all
+                        </Link>
+                      </div>
+
+                      <div className="space-y-2 max-h-64 overflow-y-auto">
+                        {announcements.length === 0 ? (
+                          <p className="text-xs text-[var(--sp-muted)] text-center py-4">
+                            No announcements yet.
+                          </p>
+                        ) : (
+                          announcements.slice(0, 4).map((item) => (
+                            <div
+                              key={item.id}
+                              className="p-3 rounded-xl border text-xs"
+                              style={{
+                                backgroundColor: "var(--sp-bg)",
+                                borderColor: "var(--sp-line)",
+                              }}
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--sp-gold)]">
+                                  {item.category || "Notice"}
+                                </span>
+                                <span className="text-[10px] text-[var(--sp-muted)]">
+                                  {new Date(item.createdAt).toLocaleDateString()}
+                                </span>
+                              </div>
+                              <h5 className="font-semibold text-[var(--sp-ink)] text-xs mb-0.5 line-clamp-1">
+                                {(item.title || "").replace(/<[^>]*>/g, "")}
+                              </h5>
+                              <p className="text-[11.5px] text-[var(--sp-muted)] line-clamp-2">
+                                {(item.content || "").replace(/<[^>]*>/g, "")}
+                              </p>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <span className="h-7 w-px bg-[var(--sp-line)]" aria-hidden="true" />
+
+                {/* Gold Circular Initials Avatar + Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(!profileOpen);
+                      setNotifOpen(false);
+                    }}
+                    aria-label="Open student account menu"
+                    className="flex items-center gap-2 cursor-pointer group"
+                  >
+                    <span className="w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] rounded-full bg-[#ffc34b] text-[#07162a] font-bold text-[14px] sm:text-[15px] flex items-center justify-center tracking-tight shadow-sm group-hover:brightness-105 transition-all">
+                      {studentInitials}
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors hidden sm:block" />
+                  </button>
+
+                  {profileOpen && (
+                    <div
+                      className="absolute right-0 mt-3 w-72 max-w-[90vw] rounded-[16px] shadow-2xl p-4 z-50 border text-sm"
+                      style={{
+                        backgroundColor: "var(--sp-panel)",
+                        borderColor: "var(--sp-line)",
+                        color: "var(--sp-ink)",
+                      }}
+                    >
+                      <div
+                        className="pb-3 mb-3 border-b"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <p className="font-bold text-[15px] text-[var(--sp-ink)] truncate">
+                          {user?.name}
+                        </p>
+                        <p className="text-xs text-[var(--sp-muted)] truncate mt-0.5">
+                          {user?.email}
+                        </p>
+                        {(user?.college || user?.academicYear) && (
+                          <p className="text-xs text-[var(--sp-muted)] mt-1">
+                            {user?.college || "IT / CS"}
+                            {user?.academicYear ? ` · Year ${user.academicYear}` : ""}
+                          </p>
+                        )}
+                        {user?.enrollments && user.enrollments.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mt-2">
+                            {user.enrollments.map((en) => (
+                              <span
+                                key={en.track.id}
+                                className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold"
+                                style={{
+                                  backgroundColor: "var(--sp-chip)",
+                                  color: "var(--sp-gold)",
+                                }}
+                              >
+                                {en.track.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-1 text-[13.5px]">
+                        <Link
+                          href="/certificates"
+                          onClick={() => setProfileOpen(false)}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
+                        >
+                          <GraduationCap className="w-4 h-4 text-[var(--sp-gold)]" />
+                          <span>My Certificates</span>
+                        </Link>
+                        <Link
+                          href="/report"
+                          onClick={() => setProfileOpen(false)}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
+                        >
+                          <FileText className="w-4 h-4 text-[var(--sp-gold)]" />
+                          <span>Academic Transcript</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileOpen(false);
+                            setSettingsModalOpen(true);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors cursor-pointer text-left"
+                        >
+                          <Settings className="w-4 h-4 text-[var(--sp-muted)]" />
+                          <span>Account Settings</span>
+                        </button>
+                      </div>
+
+                      <div
+                        className="mt-3 pt-3 border-t text-[11.5px] text-[var(--sp-muted)]"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <p className="font-medium text-[var(--sp-ink)]">Eng. Abdelrahman Mahmoud</p>
+                        <p>Branch Supervisor · Teaching Assistant</p>
+                      </div>
+
+                      <div
+                        className="mt-3 pt-2.5 border-t"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 font-semibold text-xs transition-colors cursor-pointer"
+                        >
+                          <span>Sign out</span>
+                          <LogOut className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Clean Sub-Tabs for Achievements Pages (Leaderboard / Certificates / Transcript) */}
+          {isAchievementsSection && (
+            <div
+              className="no-print border-b"
+              style={{
+                backgroundColor: "var(--sp-bg)",
+                borderColor: "var(--sp-line)",
+              }}
+            >
+              <div className="max-w-[1360px] w-[89%] mx-auto py-3 flex items-center gap-2 overflow-x-auto">
+                {[
+                  { label: "Leaderboard", href: "/leaderboard", active: pathname?.startsWith("/leaderboard") },
+                  { label: "Certificates", href: "/certificates", active: pathname?.startsWith("/certificates") },
+                  { label: "Academic Transcript", href: "/report", active: pathname?.startsWith("/report") },
+                ].map((tab) => (
+                  <Link
+                    key={tab.href}
+                    href={tab.href}
+                    className={`px-4 py-1.5 rounded-full text-xs sm:text-[13.5px] font-semibold whitespace-nowrap transition-colors border ${
+                      tab.active
+                        ? "bg-[#ffbd38] text-[#07162a] border-[#ffbd38]"
+                        : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-[var(--sp-line)]"
+                    }`}
+                  >
+                    {tab.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Mobile Fixed Bottom Navigation Bar (5 Tabs, Matches Reference) */}
+          <nav
+            aria-label="Mobile Student Navigation"
+            className="sm:hidden fixed bottom-0 left-0 right-0 z-50 student-bottom-nav grid grid-cols-5 px-1 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] no-print"
+          >
+            {studentNavItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex flex-col items-center justify-center gap-1 py-0.5 text-[10.5px] transition-colors ${
+                    item.isActive
+                      ? "text-[var(--sp-gold)] font-semibold"
+                      : "text-[var(--sp-muted)] font-medium"
+                  }`}
+                >
+                  <Icon className="w-[20px] h-[20px]" strokeWidth={item.isActive ? 2.1 : 1.75} />
+                  <span className="leading-none">{item.shortLabel}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </>
+      ) : (
       <header className="portal-header h-16 bg-[#071526] border-b border-[#162B45] px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-40 no-print select-none">
         {/* Left: Mobile Drawer Button + Brand (Mobile Only — Desktop brand lives once inside Sidebar) */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -549,6 +970,7 @@ export default function TopNav({
           )}
         </div>
       </header>
+      )}
 
       {/* Account Settings & Credentials Modal */}
       {settingsModalOpen && (

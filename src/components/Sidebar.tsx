@@ -326,6 +326,11 @@ export default function Sidebar({
 
   const isCollapsedDesktop = collapsed && !isDrawerOpen;
 
+  // Students use the clean horizontal TopNav + mobile bottom navigation bar across all portal pages
+  if (isStudent) {
+    return null;
+  }
+
   return (
     <>
       {isDrawerOpen && (

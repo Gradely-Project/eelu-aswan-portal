@@ -1,89 +1,284 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { computeStudentBadges } from "@/lib/badges";
 import {
-  Calendar,
-  FileCheck2,
-  Users,
-  Award,
-  CheckCircle2,
+  GraduationCap,
+  BookOpen,
   Clock,
-  Sparkles,
-  QrCode,
+  Play,
+  FileText,
+  FileCode,
+  Video,
+  FolderOpen,
+  Download,
+  ChevronRight,
+  ScanLine,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Lock,
   ExternalLink,
   Star,
+  Calendar,
+  MapPin,
   Send,
-  AlertCircle,
-  Megaphone,
-  GraduationCap,
-  ArrowRight,
-  Lock,
 } from "lucide-react";
 
 interface StudentPortalProps {
   user: any;
+  selectedTrackId?: string;
 }
 
-export default function StudentPortalView({ user }: StudentPortalProps) {
+interface ParsedMaterial {
+  id: string;
+  title: string;
+  url: string;
+  kind: "pdf" | "code" | "video" | "link";
+  typeLabel: string;
+  sessionTitle: string;
+  dateLabel: string;
+}
+
+function parseSessionMaterials(session: any): ParsedMaterial[] {
+  if (!session?.materials) return [];
+  const raw = String(session.materials).trim();
+  if (!raw) return [];
+
+  const dateLabel = session.date
+    ? new Date(session.date).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      })
+    : "";
+
+  const classify = (
+    title: string,
+    url: string,
+    explicitType?: string
+  ): { kind: "pdf" | "code" | "video" | "link"; typeLabel: string } => {
+    const t = (explicitType || "").toLowerCase();
+    const u = (url || "").toLowerCase();
+    const name = (title || "").toLowerCase();
+    if (t === "video" || u.includes("youtu") || u.includes("vimeo") || name.includes("video") || name.includes("recording")) {
+      return { kind: "video", typeLabel: "VIDEO" };
+    }
+    if (t === "code" || t === "dataset" || u.includes("github") || u.endsWith(".zip") || u.endsWith(".html") || name.includes("code") || name.includes("starter") || name.includes("notebook")) {
+      return { kind: "code", typeLabel: u.includes("github") ? "CODE" : "FILES" };
+    }
+    if (t === "slides" || u.endsWith(".pdf") || u.endsWith(".pptx") || name.includes("slide") || name.includes("pdf") || name.includes("lecture")) {
+      return { kind: "pdf", typeLabel: "PDF" };
+    }
+    return { kind: "link", typeLabel: "LINK" };
+  };
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .filter((m) => m && typeof m.url === "string" && m.url.trim())
+        .map((m, idx) => {
+          const title = (m.title || `${session.title} — Material ${idx + 1}`).trim();
+          const { kind, typeLabel } = classify(title, m.url, m.type);
+          return {
+            id: `${session.id}-mat-${idx}`,
+            title,
+            url: m.url.trim(),
+            kind,
+            typeLabel,
+            sessionTitle: session.title || "Lecture",
+            dateLabel,
+          };
+        });
+    }
+  } catch {
+    // Plain URL fallback
+  }
+
+  if (raw.startsWith("http://") || raw.startsWith("https://")) {
+    const { kind, typeLabel } = classify(session.title || "Lecture material", raw);
+    return [
+      {
+        id: `${session.id}-mat-0`,
+        title: `${session.title || "Lecture"} — Materials`,
+        url: raw,
+        kind,
+        typeLabel,
+        sessionTitle: session.title || "Lecture",
+        dateLabel,
+      },
+    ];
+  }
+
+  return [];
+}
+
+function formatDateChip(isoDate: string) {
+  const d = new Date(isoDate);
+  if (isNaN(d.getTime())) return { mon: "TBA", day: "--" };
+  return {
+    mon: d.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
+    day: String(d.getDate()).padStart(2, "0"),
+  };
+}
+
+function pad2(n: number) {
+  return String(Math.max(1, n)).padStart(2, "0");
+}
+
+function LessonCodeArt() {
+  return (
+    <div
+      className="relative flex items-center justify-center overflow-hidden min-h-[176px] sm:min-h-full select-none"
+      style={{
+        backgroundColor: "#16345b",
+        backgroundImage:
+          "radial-gradient(circle at 75% 18%, rgba(56, 152, 255, 0.28), transparent 56%)",
+      }}
+      aria-hidden="true"
+    >
+      {/* Subtle architectural grid lines matching reference */}
+      <div
+        className="absolute -inset-6 opacity-35"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(122, 179, 255, 0.25) 1px, transparent 1px), linear-gradient(90deg, rgba(122, 179, 255, 0.25) 1px, transparent 1px)",
+          backgroundSize: "32px 32px",
+          transform: "rotate(-9deg)",
+        }}
+      />
+      <svg
+        viewBox="0 0 220 170"
+        fill="none"
+        className="relative z-10 w-[76%] max-w-[196px] h-auto drop-shadow-[0_12px_24px_rgba(4,12,24,0.45)]"
+      >
+        <g transform="rotate(-7 110 85)">
+          <rect
+            x="44"
+            y="24"
+            width="136"
+            height="104"
+            rx="12"
+            fill="#1e4d8c"
+            fillOpacity="0.45"
+            stroke="#5ea3f8"
+            strokeOpacity="0.55"
+            strokeWidth="2"
+          />
+          <rect
+            x="28"
+            y="34"
+            width="138"
+            height="104"
+            rx="12"
+            fill="#11315c"
+            stroke="#6bb1ff"
+            strokeWidth="2.5"
+          />
+          <line
+            x1="28"
+            y1="57"
+            x2="166"
+            y2="57"
+            stroke="#6bb1ff"
+            strokeWidth="2"
+          />
+          <circle cx="43" cy="45.5" r="3" fill="#ffbe3b" />
+          <circle cx="54" cy="45.5" r="3" fill="#6bb1ff" />
+          <circle cx="65" cy="45.5" r="3" fill="#6bb1ff" />
+          <path
+            d="M78 79 62 93l16 14M116 79l16 14-16 14M104 75l-14 36"
+            stroke="#eef6ff"
+            strokeWidth="5.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+        <path
+          d="m148 106 32 14-13 5-5 13-14-32Z"
+          fill="#ffbe3b"
+          stroke="#061321"
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
+export default function StudentPortalView({
+  user,
+  selectedTrackId = "ALL",
+}: StudentPortalProps) {
   const [sessions, setSessions] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
-  const [announcements, setAnnouncements] = useState<any[]>([]);
   const [studentStats, setStudentStats] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Quick Self Check-in Code input
+  // Lecture Detail Modal
+  const [activeLecture, setActiveLecture] = useState<any | null>(null);
+
+  // Check-In Modal (6-digit token)
+  const [checkInModalOpen, setCheckInModalOpen] = useState(false);
+  const [checkInSessionId, setCheckInSessionId] = useState<string>("");
   const [checkInCode, setCheckInCode] = useState("");
   const [checkingIn, setCheckingIn] = useState(false);
-  const [checkInMsg, setCheckInMsg] = useState<{ text: string; isError: boolean } | null>(null);
+  const [checkInMsg, setCheckInMsg] = useState<{
+    text: string;
+    isError: boolean;
+  } | null>(null);
 
-  // Task Submission modal/inline
-  const [submittingTaskId, setSubmittingTaskId] = useState<string | null>(null);
+  // Task Submission Modal
+  const [activeTask, setActiveTask] = useState<any | null>(null);
   const [solutionLink, setSolutionLink] = useState("");
   const [taskSubmitting, setTaskSubmitting] = useState(false);
-  const [submissionAlert, setSubmissionAlert] = useState<{ title: string; message: string; type?: "error" | "info" } | null>(null);
+  const [taskFeedback, setTaskFeedback] = useState<{
+    text: string;
+    isError: boolean;
+  } | null>(null);
 
-  // Session Evaluation modal
+  // Session Evaluation Modal (Preserved 100%)
   const [evalSession, setEvalSession] = useState<any | null>(null);
-  const [selectedInstructor, setSelectedInstructor] = useState<{ name: string; role: string } | null>(null);
+  const [selectedInstructor, setSelectedInstructor] = useState<{
+    name: string;
+    role: string;
+  } | null>(null);
   const [clarityRating, setClarityRating] = useState(5);
   const [materialRating, setMaterialRating] = useState(5);
   const [overallRating, setOverallRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState("");
   const [savingEval, setSavingEval] = useState(false);
   const [evalSuccess, setEvalSuccess] = useState<string | null>(null);
-  const [existingEvaluations, setExistingEvaluations] = useState<Record<string, any>>({});
+  const [existingEvaluations, setExistingEvaluations] = useState<
+    Record<string, any>
+  >({});
 
   const fetchStudentData = async () => {
     try {
-      const [sessRes, annRes] = await Promise.all([
-        fetch("/api/sessions").then((r) => r.json()).catch(() => ({ sessions: [] })),
-        fetch("/api/announcements").then((r) => r.json()).catch(() => ({ announcements: [] })),
+      const enrolledTracks = user?.enrollments || [];
+      const [sessRes, statsRes, ...taskResults] = await Promise.all([
+        fetch("/api/sessions", { cache: "no-store" })
+          .then((r) => r.json())
+          .catch(() => ({ sessions: [] })),
+        user?.id
+          ? fetch(`/api/reports/student/${user.id}`, { cache: "no-store" })
+              .then((r) => r.json())
+              .catch(() => ({}))
+          : Promise.resolve({}),
+        ...enrolledTracks.map((en: any) =>
+          fetch(`/api/tasks?trackId=${en.trackId || en.track?.id}`, {
+            cache: "no-store",
+          })
+            .then((r) => r.json())
+            .catch(() => ({ tasks: [] }))
+        ),
       ]);
 
-      if (sessRes.sessions) setSessions(sessRes.sessions);
-      if (annRes.announcements) setAnnouncements(annRes.announcements);
+      if (sessRes?.sessions) setSessions(sessRes.sessions);
+      if (statsRes?.stats) setStudentStats(statsRes.stats);
 
-      if (user?.id) {
-        fetch(`/api/reports/student/${user.id}`)
-          .then((r) => r.json())
-          .then((d) => {
-            if (d?.stats) setStudentStats(d.stats);
-          })
-          .catch(() => {});
-      }
-
-      // Fetch tasks for each enrolled track
-      const enrolledTracks = user?.enrollments || [];
-      if (enrolledTracks.length > 0) {
-        const taskPromises = enrolledTracks.map((en: any) =>
-          fetch(`/api/tasks?trackId=${en.trackId}`).then((r) => r.json()).catch(() => ({ tasks: [] }))
-        );
-        const taskResults = await Promise.all(taskPromises);
-        const allTasks = taskResults.flatMap((res) => res.tasks || []);
-        setTasks(allTasks);
-      }
+      const allTasks = taskResults.flatMap((res: any) => res?.tasks || []);
+      setTasks(allTasks);
     } catch (e) {
       console.error(e);
     } finally {
@@ -132,76 +327,258 @@ export default function StudentPortalView({ user }: StudentPortalProps) {
       .catch(() => {});
   }, [evalSession]);
 
+  const enrolledTracks = user?.enrollments || [];
+
+  const filteredSessions = useMemo(() => {
+    if (!selectedTrackId || selectedTrackId === "ALL") return sessions;
+    return sessions.filter((s) => s.trackId === selectedTrackId);
+  }, [sessions, selectedTrackId]);
+
+  const filteredTasks = useMemo(() => {
+    if (!selectedTrackId || selectedTrackId === "ALL") return tasks;
+    return tasks.filter((t) => t.trackId === selectedTrackId);
+  }, [tasks, selectedTrackId]);
+
+  // Active Track Name
+  const activeTrackName = useMemo(() => {
+    if (selectedTrackId && selectedTrackId !== "ALL") {
+      const match = enrolledTracks.find(
+        (en: any) => (en.trackId || en.track?.id) === selectedTrackId
+      );
+      if (match?.track?.name) return match.track.name;
+    }
+    return enrolledTracks[0]?.track?.name || "EELU Aswan Track";
+  }, [enrolledTracks, selectedTrackId]);
+
+  // Chronological sessions for numbering (oldest -> newest)
+  const sortedSessionsAsc = useMemo(() => {
+    return [...filteredSessions].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+    );
+  }, [filteredSessions]);
+
+  // Featured "Continue learning" session: latest session or next upcoming
+  const featuredSessionInfo = useMemo(() => {
+    if (sortedSessionsAsc.length === 0) return null;
+    const now = Date.now();
+    // Prefer the most recent session that already occurred or is today; otherwise the nearest upcoming
+    let idx = sortedSessionsAsc.length - 1;
+    for (let i = sortedSessionsAsc.length - 1; i >= 0; i--) {
+      const t = new Date(sortedSessionsAsc[i].date).getTime();
+      if (t <= now + 24 * 60 * 60 * 1000) {
+        idx = i;
+        break;
+      }
+    }
+    const session = sortedSessionsAsc[idx];
+    return {
+      session,
+      number: idx + 1,
+      total: sortedSessionsAsc.length,
+      materials: parseSessionMaterials(session),
+    };
+  }, [sortedSessionsAsc]);
+
+  // Recent materials extracted from real sessions (newest first)
+  const recentMaterials = useMemo(() => {
+    const desc = [...filteredSessions].sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    );
+    const all: ParsedMaterial[] = [];
+    for (const s of desc) {
+      all.push(...parseSessionMaterials(s));
+      if (all.length >= 5) break;
+    }
+    return all.slice(0, 5);
+  }, [filteredSessions]);
+
+  // Upcoming items: real tasks + real sessions combined
+  const upcomingItems = useMemo(() => {
+    const now = Date.now();
+    type UpcomingEntry = {
+      id: string;
+      kind: "task" | "session";
+      title: string;
+      subtitle: string;
+      date: string;
+      timestamp: number;
+      raw: any;
+    };
+
+    const entries: UpcomingEntry[] = [];
+
+    for (const t of filteredTasks) {
+      const ts = new Date(t.deadline).getTime();
+      const timeStr = !isNaN(ts)
+        ? new Date(t.deadline).toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+          })
+        : "";
+      const statusSuffix = t.mySubmission
+        ? t.mySubmission.score !== null && t.mySubmission.score !== undefined
+          ? `Graded (${t.mySubmission.score}/${t.maxScore})`
+          : "Submitted"
+        : timeStr || "Due";
+      entries.push({
+        id: `task-${t.id}`,
+        kind: "task",
+        title: t.title,
+        subtitle: `Assignment · ${statusSuffix}`,
+        date: t.deadline,
+        timestamp: isNaN(ts) ? 0 : ts,
+        raw: t,
+      });
+    }
+
+    for (const s of filteredSessions) {
+      const ts = new Date(s.date).getTime();
+      const parts = ["Lecture"];
+      if (s.time) parts.push(s.time);
+      if (s.location) parts.push(s.location);
+      entries.push({
+        id: `session-${s.id}`,
+        kind: "session",
+        title: s.title,
+        subtitle: parts.join(" · "),
+        date: s.date,
+        timestamp: isNaN(ts) ? 0 : ts,
+        raw: s,
+      });
+    }
+
+    const future = entries
+      .filter((e) => e.timestamp >= now - 12 * 60 * 60 * 1000)
+      .sort((a, b) => a.timestamp - b.timestamp);
+
+    if (future.length >= 3) return future.slice(0, 4);
+
+    // Fill with most recent items so the schedule card is never empty if all dates passed
+    const past = entries
+      .filter((e) => e.timestamp < now - 12 * 60 * 60 * 1000)
+      .sort((a, b) => b.timestamp - a.timestamp);
+
+    return [...future, ...past].slice(0, 4);
+  }, [filteredTasks, filteredSessions]);
+
+  // Progress bar numbers
+  const totalSessionsCount =
+    studentStats?.totalSessions ?? filteredSessions.length;
+  const presentSessionsCount = studentStats?.presentCount ?? 0;
+  const attendancePct =
+    studentStats?.attendanceRate ??
+    (totalSessionsCount > 0
+      ? Math.round((presentSessionsCount / totalSessionsCount) * 100)
+      : 0);
+  const submittedTasksCount =
+    studentStats?.submittedTasks ??
+    filteredTasks.filter((t) => !!t.mySubmission).length;
+  const totalTasksCount = studentStats?.totalTasks ?? filteredTasks.length;
+
+  const firstName =
+    (user?.name || "Student").trim().split(/\s+/)[0] || "Student";
+
+  const openCheckInModal = () => {
+    setCheckInMsg(null);
+    setCheckInCode("");
+    const latest =
+      filteredSessions[0]?.id || sessions[0]?.id || "";
+    setCheckInSessionId(latest);
+    setCheckInModalOpen(true);
+  };
+
   const handleQuickCheckIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!checkInCode.trim()) return;
 
-    setCheckingIn(true);
-    setCheckInMsg(null);
-
-    // Look for active session in student's tracks
-    if (sessions.length === 0) {
-      setCheckInMsg({ text: "No active lecture found for your enrolled tracks.", isError: true });
-      setCheckingIn(false);
+    const targetId = checkInSessionId || filteredSessions[0]?.id || sessions[0]?.id;
+    if (!targetId) {
+      setCheckInMsg({
+        text: "No active lecture found for your enrolled tracks.",
+        isError: true,
+      });
       return;
     }
 
+    setCheckingIn(true);
+    setCheckInMsg(null);
+
     try {
-      const targetSession = sessions[0]; // Nearest or latest session
       const res = await fetch("/api/attendance/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "VERIFY",
-          sessionId: targetSession.id,
+          sessionId: targetId,
           code: checkInCode.trim(),
         }),
       });
       const data = await res.json();
 
       if (res.ok) {
-        setCheckInMsg({ text: data.message || "Attendance recorded successfully!", isError: false });
+        setCheckInMsg({
+          text: data.message || "Attendance recorded successfully.",
+          isError: false,
+        });
         setCheckInCode("");
         await fetchStudentData();
       } else {
-        setCheckInMsg({ text: data.error || "Invalid or expired check-in code.", isError: true });
+        setCheckInMsg({
+          text: data.error || "Invalid or expired check-in code.",
+          isError: true,
+        });
       }
     } catch {
-      setCheckInMsg({ text: "Connection error. Please try again.", isError: true });
+      setCheckInMsg({
+        text: "Connection error. Please try again.",
+        isError: true,
+      });
     } finally {
       setCheckingIn(false);
     }
   };
 
-  const handleSubmitTask = async (taskId: string) => {
-    if (!solutionLink.trim()) return;
+  const openTaskModal = (task: any) => {
+    setActiveTask(task);
+    setSolutionLink(task?.mySubmission?.solutionLink || "");
+    setTaskFeedback(null);
+  };
+
+  const handleSubmitTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTask || !solutionLink.trim()) return;
     setTaskSubmitting(true);
+    setTaskFeedback(null);
     try {
       const res = await fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          taskId,
+          taskId: activeTask.id,
           solutionLink: solutionLink.trim(),
         }),
       });
       const data = await res.json();
       if (res.ok) {
-        setSubmittingTaskId(null);
-        setSolutionLink("");
+        setTaskFeedback({
+          text: "Assignment link submitted successfully.",
+          isError: false,
+        });
         await fetchStudentData();
+        setTimeout(() => {
+          setActiveTask(null);
+          setTaskFeedback(null);
+        }, 1200);
       } else {
-        setSubmissionAlert({
-          title: "تنبيه تسليم التكليف",
-          message: data.error || "Failed to submit assignment.",
-          type: "error",
+        setTaskFeedback({
+          text: data.error || "Failed to submit assignment.",
+          isError: true,
         });
       }
     } catch {
-      setSubmissionAlert({
-        title: "خطأ في الاتصال",
-        message: "تعذر الاتصال بالخادم، يرجى المحاولة مرة أخرى.",
-        type: "error",
+      setTaskFeedback({
+        text: "Network error. Please try again.",
+        isError: true,
       });
     } finally {
       setTaskSubmitting(false);
@@ -239,10 +616,10 @@ export default function StudentPortalView({ user }: StudentPortalProps) {
             feedbackText,
           },
         }));
-        setEvalSuccess(`تم حفظ تقييمك بنجاح للمدرب (${instName}) ✓ يمكنك تقييم باقي المحاضرين أو إغلاق النافذة`);
-        setTimeout(() => {
-          setEvalSuccess(null);
-        }, 3500);
+        setEvalSuccess(
+          `Evaluation saved for ${instName}. You can rate another instructor or close this dialog.`
+        );
+        setTimeout(() => setEvalSuccess(null), 3500);
       } else {
         alert(data.error || "Failed to submit evaluation.");
       }
@@ -253,556 +630,930 @@ export default function StudentPortalView({ user }: StudentPortalProps) {
     }
   };
 
-  const enrolledTracks = user?.enrollments || [];
-  const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("eelu_student_onboarding_dismissed") === "true";
-    }
-    return false;
-  });
-
-  const dismissOnboarding = () => {
-    setOnboardingDismissed(true);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("eelu_student_onboarding_dismissed", "true");
-    }
-  };
-
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const todayLabel = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  const attendancePct = studentStats?.attendanceRate ?? 100;
-  const ringCircumference = 2 * Math.PI * 30;
-  const ringOffset = ringCircumference - (Math.min(100, Math.max(0, attendancePct)) / 100) * ringCircumference;
-
   return (
-    <div className="space-y-6">
-      {/* Athar-Style Personal Greeting + Date Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-1">
-        <div>
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#071526] dark:text-white">
-            {greeting}, {user?.name?.split(" ")[0] || user?.name}
+    <div
+      className="w-full min-h-[calc(100vh-84px)] flex flex-col"
+      style={{
+        backgroundColor: "var(--sp-bg)",
+        color: "var(--sp-ink)",
+        fontFamily: "'Outfit', system-ui, sans-serif",
+      }}
+    >
+      {/* 1. Full-Bleed Aswan Nile Panorama Hero Banner */}
+      <section
+        className="sp-hero w-full border-b"
+        style={{ borderColor: "var(--sp-line)" }}
+      >
+        <div className="max-w-[1360px] w-[89%] mx-auto py-8 sm:py-11">
+          <div className="sp-hero-eyebrow inline-flex items-center gap-2.5 text-[12.5px] sm:text-[13px] font-semibold uppercase tracking-[2.2px] text-[#ffc24b]">
+            <GraduationCap className="w-[19px] h-[19px]" strokeWidth={1.9} />
+            <span>Student Portal</span>
+          </div>
+
+          <h1 className="mt-2.5 text-[clamp(2rem,4vw,3.75rem)] font-bold leading-[1.06] tracking-[-0.028em] text-white">
+            Welcome back,{" "}
+            <span className="sp-hero-gold text-[#ffbc35]">{firstName}!</span>
           </h1>
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            {enrolledTracks.map((en: any) => (
-              <span
-                key={en.track.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#E9AD35]/15 border border-[#E9AD35]/35 px-3 py-0.5 text-xs font-semibold text-[#9A6B0E] dark:text-[#F5C65C]"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#E9AD35]" />
-                {en.track.name}
+
+          {/* Active Track Progress Bar */}
+          <div className="mt-5 max-w-[430px]">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="sp-hero-white text-[15.5px] sm:text-[16.5px] font-semibold text-white truncate">
+                {activeTrackName}
               </span>
-            ))}
+              <span className="sp-hero-muted text-[13.5px] sm:text-[14px] text-[#d9e5f3] whitespace-nowrap">
+                {presentSessionsCount} of {totalSessionsCount}{" "}
+                {totalSessionsCount === 1 ? "session" : "sessions"} complete
+              </span>
+            </div>
+            <div className="mt-2.5 h-[7px] w-full rounded-full bg-white/20 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#ffbe38] transition-[width] duration-500 ease-out"
+                style={{ width: `${Math.min(100, Math.max(0, attendancePct))}%` }}
+              />
+            </div>
           </div>
         </div>
-        <span className="text-xs font-medium text-[#5C6B7D] dark:text-[#8FA3B8]">
-          {todayLabel}
-        </span>
-      </div>
+      </section>
 
-      {/* Athar-Style Dismissible 3-Step Onboarding Strip */}
-      {!onboardingDismissed && (
-        <div className="relative rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#E9AD35]" />
-              <h2 className="text-sm sm:text-base font-bold text-[#071526] dark:text-white">
-                Welcome to EELU Aswan! Here&apos;s how to get started
+      {/* 2. Main 2-Column Workspace Grid */}
+      <div className="flex-1 max-w-[1360px] w-[89%] mx-auto pt-8 pb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(330px,1fr)] gap-8 items-start">
+          {/* LEFT COLUMN: Continue Learning + Recent Materials */}
+          <div className="min-w-0">
+            {/* Section: Continue learning */}
+            <div className="flex items-baseline justify-between gap-3 mb-4">
+              <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] text-[var(--sp-ink)]">
+                Continue learning
               </h2>
+              <Link
+                href="/sessions"
+                className="text-[14.5px] sm:text-[15px] font-medium text-[var(--sp-gold)] hover:underline whitespace-nowrap"
+              >
+                View track
+              </Link>
             </div>
-            <button
-              type="button"
-              onClick={dismissOnboarding}
-              aria-label="Dismiss guide"
-              className="text-xs font-semibold text-[#5C6B7D] dark:text-[#8FA3B8] hover:text-[#071526] dark:hover:text-white px-2 py-1 rounded-lg hover:bg-[#F3F5F7] dark:hover:bg-white/5 transition-colors cursor-pointer"
+
+            {loading ? (
+              <div
+                className="rounded-[17px] border h-[212px] animate-pulse"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              />
+            ) : featuredSessionInfo ? (
+              <article
+                className="rounded-[17px] border overflow-hidden grid grid-cols-1 sm:grid-cols-[34%_1fr] min-h-[212px]"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <LessonCodeArt />
+
+                <div className="p-6 sm:p-7 flex flex-col justify-center min-w-0">
+                  <span className="text-[12.5px] font-bold uppercase tracking-[1.4px] text-[#3b82f6] dark:text-[#86baff]">
+                    Session {pad2(featuredSessionInfo.number)} /{" "}
+                    {pad2(featuredSessionInfo.total)}
+                  </span>
+
+                  <h3 className="mt-1.5 text-[21px] sm:text-[25px] font-bold tracking-[-0.02em] leading-snug text-[var(--sp-ink)]">
+                    {featuredSessionInfo.session.title}
+                  </h3>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] sm:text-[14px] text-[var(--sp-muted)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookOpen className="w-[15px] h-[15px]" />
+                      {featuredSessionInfo.materials.length > 0
+                        ? `${featuredSessionInfo.materials.length} ${
+                            featuredSessionInfo.materials.length === 1
+                              ? "material"
+                              : "materials"
+                          }`
+                        : "Lecture notes"}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="w-[15px] h-[15px]" />
+                      {featuredSessionInfo.session.time ||
+                        new Date(
+                          featuredSessionInfo.session.date
+                        ).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                    </span>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveLecture(featuredSessionInfo.session)}
+                      className="inline-flex items-center justify-center gap-2.5 rounded-[12px] bg-[#ffbd38] hover:bg-[#ffca5c] text-[#07162a] font-semibold text-[14.5px] sm:text-[15px] px-5 py-2.5 sm:py-3 transition-colors cursor-pointer"
+                    >
+                      <Play className="w-4 h-4 fill-current" />
+                      <span>Open lecture</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setEvalSession(featuredSessionInfo.session)}
+                      className="inline-flex items-center gap-1.5 rounded-[12px] border px-4 py-2.5 sm:py-3 text-[13.5px] font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors cursor-pointer"
+                      style={{ borderColor: "var(--sp-line)" }}
+                    >
+                      <Star className="w-4 h-4 text-[var(--sp-gold)]" />
+                      <span>Rate lecture</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ) : (
+              <div
+                className="rounded-[17px] border p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <div>
+                  <p className="text-[16px] font-semibold text-[var(--sp-ink)]">
+                    No lectures published yet
+                  </p>
+                  <p className="text-[14px] text-[var(--sp-muted)] mt-1">
+                    Your track sessions and lecture materials will appear here once scheduled.
+                  </p>
+                </div>
+                <Link
+                  href="/sessions"
+                  className="inline-flex items-center justify-center rounded-[12px] bg-[#ffbd38] hover:bg-[#ffca5c] text-[#07162a] font-semibold text-sm px-5 py-2.5 shrink-0"
+                >
+                  Open My Learning
+                </Link>
+              </div>
+            )}
+
+            {/* Section: Recent materials */}
+            <div className="flex items-baseline justify-between gap-3 mt-8 mb-4">
+              <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] text-[var(--sp-ink)]">
+                Recent materials
+              </h2>
+              <Link
+                href="/sessions"
+                className="text-[14.5px] sm:text-[15px] font-medium text-[var(--sp-gold)] hover:underline whitespace-nowrap"
+              >
+                View all
+              </Link>
+            </div>
+
+            <div
+              className="rounded-[17px] border px-5 sm:px-6"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
             >
-              Got it
-            </button>
+              {loading ? (
+                <div className="py-6 space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="h-12 rounded-xl animate-pulse"
+                      style={{ backgroundColor: "var(--sp-chip)" }}
+                    />
+                  ))}
+                </div>
+              ) : recentMaterials.length === 0 ? (
+                <div className="py-9 text-center">
+                  <p className="text-[15px] font-medium text-[var(--sp-ink)]">
+                    No lecture materials uploaded yet
+                  </p>
+                  <p className="text-[13.5px] text-[var(--sp-muted)] mt-1">
+                    Slides, code notebooks, and reference files from your sessions will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y" style={{ borderColor: "var(--sp-line)" }}>
+                  {recentMaterials.map((mat) => {
+                    const chipStyles =
+                      mat.kind === "pdf"
+                        ? "bg-[#ef4444]/15 text-[#ef4444] dark:text-[#f87171]"
+                        : mat.kind === "code"
+                        ? "bg-[#ffbe3b]/15 text-[#b47400] dark:text-[#ffbe3b]"
+                        : mat.kind === "video"
+                        ? "bg-[#0ea5e9]/15 text-[#0284c7] dark:text-[#38bdf8]"
+                        : "bg-[#14b8a6]/15 text-[#0f766e] dark:text-[#2dd4bf]";
+
+                    const MatIcon =
+                      mat.kind === "pdf"
+                        ? FileText
+                        : mat.kind === "code"
+                        ? FileCode
+                        : mat.kind === "video"
+                        ? Video
+                        : FolderOpen;
+
+                    return (
+                      <a
+                        key={mat.id}
+                        href={mat.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group py-4 flex items-center gap-4 transition-colors"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <span
+                          className={`w-[44px] h-[46px] rounded-[11px] flex items-center justify-center shrink-0 ${chipStyles}`}
+                        >
+                          <MatIcon className="w-[20px] h-[20px]" strokeWidth={1.8} />
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] sm:text-[15.5px] font-semibold text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors truncate">
+                            {mat.title}
+                          </p>
+                          <p className="text-[13px] sm:text-[13.5px] text-[var(--sp-muted)] mt-0.5 truncate">
+                            {mat.typeLabel} · {mat.sessionTitle}
+                            {mat.dateLabel ? ` · ${mat.dateLabel}` : ""}
+                          </p>
+                        </div>
+
+                        <Download
+                          className="w-[18px] h-[18px] text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors shrink-0"
+                          strokeWidth={1.8}
+                        />
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <Link
-              href="/sessions"
-              className="group flex items-start gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-[#E9AD35]/60 p-3.5 transition-colors"
-            >
-              <span className="w-9 h-9 rounded-full bg-[#E9AD35]/15 border border-[#E9AD35]/40 text-[#B88214] dark:text-[#E9AD35] flex items-center justify-center shrink-0">
-                <Calendar className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-[#071526] dark:text-white group-hover:text-[#087BCB] dark:group-hover:text-[#E9AD35] transition-colors">
-                  1. Attend &amp; Check-In
-                </h3>
-                <p className="text-[11.5px] text-[#5C6B7D] dark:text-[#8FA3B8] mt-0.5 leading-snug">
-                  Join live sessions, access lecture files, and scan the hall QR code.
-                </p>
-              </div>
-            </Link>
+          {/* RIGHT COLUMN: Upcoming + Lecture Check-In + Track Progress */}
+          <aside className="min-w-0">
+            {/* Section: Upcoming */}
+            <div className="flex items-baseline justify-between gap-3 mb-4">
+              <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] text-[var(--sp-ink)]">
+                Upcoming
+              </h2>
+              <Link
+                href="/sessions"
+                className="text-[14.5px] sm:text-[15px] font-medium text-[var(--sp-gold)] hover:underline whitespace-nowrap"
+              >
+                View schedule
+              </Link>
+            </div>
 
-            <Link
-              href="/tasks"
-              className="group flex items-start gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-[#2EA8FF]/60 p-3.5 transition-colors"
+            <div
+              className="rounded-[17px] border px-5 sm:px-6"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
             >
-              <span className="w-9 h-9 rounded-full bg-[#2EA8FF]/15 border border-[#2EA8FF]/35 text-[#087BCB] dark:text-[#2EA8FF] flex items-center justify-center shrink-0">
-                <FileCheck2 className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-[#071526] dark:text-white group-hover:text-[#087BCB] dark:group-hover:text-[#2EA8FF] transition-colors">
-                  2. Practice &amp; Submit
-                </h3>
-                <p className="text-[11.5px] text-[#5C6B7D] dark:text-[#8FA3B8] mt-0.5 leading-snug">
-                  Complete hands-on assignments before deadlines to earn track points.
-                </p>
-              </div>
-            </Link>
+              {loading ? (
+                <div className="py-6 space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className="h-14 rounded-xl animate-pulse"
+                      style={{ backgroundColor: "var(--sp-chip)" }}
+                    />
+                  ))}
+                </div>
+              ) : upcomingItems.length === 0 ? (
+                <div className="py-8 text-center">
+                  <p className="text-[15px] font-medium text-[var(--sp-ink)]">
+                    You&apos;re all caught up
+                  </p>
+                  <p className="text-[13.5px] text-[var(--sp-muted)] mt-1">
+                    Upcoming deadlines and lectures will show here automatically.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y" style={{ borderColor: "var(--sp-line)" }}>
+                  {upcomingItems.map((item, idx) => {
+                    const chip = formatDateChip(item.date);
+                    const isFirst = idx === 0;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          if (item.kind === "task") {
+                            openTaskModal(item.raw);
+                          } else {
+                            setActiveLecture(item.raw);
+                          }
+                        }}
+                        className="w-full py-4 flex items-center gap-4 text-left group cursor-pointer"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <div
+                          className="w-[54px] h-[60px] rounded-[12px] flex flex-col items-center justify-center shrink-0"
+                          style={
+                            isFirst
+                              ? {
+                                  backgroundColor: "rgba(255, 188, 56, 0.14)",
+                                  color: "var(--sp-gold)",
+                                }
+                              : {
+                                  backgroundColor: "var(--sp-chip)",
+                                  color: "var(--sp-ink)",
+                                }
+                          }
+                        >
+                          <span className="text-[10.5px] font-bold tracking-[0.06em] uppercase leading-none">
+                            {chip.mon}
+                          </span>
+                          <span className="text-[22px] font-bold leading-none mt-1">
+                            {chip.day}
+                          </span>
+                        </div>
 
-            <Link
-              href="/certificates"
-              className="group flex items-start gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-emerald-500/60 p-3.5 transition-colors"
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[15px] sm:text-[15.5px] font-semibold text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors leading-snug line-clamp-2">
+                            {item.title}
+                          </p>
+                          <p className="text-[13px] sm:text-[13.5px] text-[var(--sp-muted)] mt-1 truncate">
+                            {item.subtitle}
+                          </p>
+                        </div>
+
+                        <ChevronRight className="w-[17px] h-[17px] text-[var(--sp-muted)] group-hover:text-[var(--sp-ink)] transition-colors shrink-0" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Lecture Check-In Action Button (Matches Reference) */}
+            <button
+              type="button"
+              onClick={openCheckInModal}
+              className="mt-4 w-full py-3.5 px-5 rounded-[12px] border font-semibold text-[15px] flex items-center justify-center gap-2.5 transition-colors cursor-pointer hover:bg-[#ffbd38]/10"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "rgba(255, 189, 56, 0.42)",
+                color: "var(--sp-gold)",
+              }}
             >
-              <span className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-xs sm:text-sm font-bold text-[#071526] dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                  3. Track to Graduation
+              <ScanLine className="w-[19px] h-[19px]" strokeWidth={1.85} />
+              <span>Lecture check-in</span>
+            </button>
+
+            {/* Section: Track progress */}
+            <h2 className="mt-8 mb-4 text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] text-[var(--sp-ink)]">
+              Track progress
+            </h2>
+
+            <div
+              className="rounded-[17px] border px-5 sm:px-6 divide-y"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
+            >
+              <Link
+                href="/attendance"
+                className="py-4 flex items-center justify-between gap-3 group"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <div className="min-w-0">
+                  <p className="text-[15.5px] font-semibold text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors">
+                    Attendance
+                  </p>
+                  <p className="text-[13.5px] text-[var(--sp-muted)] mt-0.5">
+                    {presentSessionsCount} of {totalSessionsCount} sessions attended ({attendancePct}%)
+                  </p>
+                </div>
+                <ChevronRight className="w-[17px] h-[17px] text-[var(--sp-muted)] shrink-0" />
+              </Link>
+
+              <Link
+                href="/tasks"
+                className="py-4 flex items-center justify-between gap-3 group"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <div className="min-w-0">
+                  <p className="text-[15.5px] font-semibold text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors">
+                    Assignments
+                  </p>
+                  <p className="text-[13.5px] text-[var(--sp-muted)] mt-0.5">
+                    {submittedTasksCount} of {totalTasksCount} assignments submitted
+                  </p>
+                </div>
+                <ChevronRight className="w-[17px] h-[17px] text-[var(--sp-muted)] shrink-0" />
+              </Link>
+
+              <Link
+                href="/leaderboard"
+                className="py-4 flex items-center justify-between gap-3 group"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <div className="min-w-0">
+                  <p className="text-[15.5px] font-semibold text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors">
+                    Leaderboard
+                  </p>
+                  <p className="text-[13.5px] text-[var(--sp-muted)] mt-0.5">
+                    View your track standing &amp; points
+                  </p>
+                </div>
+                <ChevronRight className="w-[17px] h-[17px] text-[var(--sp-muted)] shrink-0" />
+              </Link>
+
+              <Link
+                href="/certificates"
+                className="py-4 flex items-center justify-between gap-3 group"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <div className="min-w-0">
+                  <p className="text-[15.5px] font-semibold text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors">
+                    Certificates &amp; Transcript
+                  </p>
+                  <p className="text-[13.5px] text-[var(--sp-muted)] mt-0.5">
+                    View accredited certificates &amp; academic record
+                  </p>
+                </div>
+                <ChevronRight className="w-[17px] h-[17px] text-[var(--sp-muted)] shrink-0" />
+              </Link>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* 3. Minimal Institutional Footer */}
+      <footer
+        className="mt-auto border-t"
+        style={{ borderColor: "var(--sp-line)" }}
+      >
+        <div className="max-w-[1360px] w-[89%] mx-auto py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
+          <span>© 2026 EELU Aswan Student Branch</span>
+          <span>Branch Supervisor: Eng. Abdelrahman Mahmoud · Teaching Assistant</span>
+        </div>
+      </footer>
+
+      {/* MODAL 1: Lecture Check-In (6-Digit Code — Wired to /api/attendance/check-in) */}
+      {checkInModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCheckInModalOpen(false);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[18px] border p-6 shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 className="text-xl font-bold text-[var(--sp-ink)]">
+                  Lecture check-in
                 </h3>
-                <p className="text-[11.5px] text-[#5C6B7D] dark:text-[#8FA3B8] mt-0.5 leading-snug">
-                  Monitor your weighted leaderboard standing and accredited certificates.
+                <p className="text-sm text-[var(--sp-muted)] mt-1">
+                  Enter the 6-digit attendance code shown by your instructor.
                 </p>
               </div>
-            </Link>
+              <button
+                type="button"
+                onClick={() => setCheckInModalOpen(false)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleQuickCheckIn} className="space-y-4">
+              {filteredSessions.length > 1 && (
+                <div>
+                  <label className="block text-xs font-semibold text-[var(--sp-muted)] mb-1.5">
+                    Select Lecture
+                  </label>
+                  <select
+                    value={checkInSessionId}
+                    onChange={(e) => setCheckInSessionId(e.target.value)}
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#ffbe3b]"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  >
+                    {filteredSessions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title} ({new Date(s.date).toLocaleDateString()})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--sp-muted)] mb-1.5">
+                  6-Digit Check-In Code
+                </label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  autoFocus
+                  placeholder="000000"
+                  value={checkInCode}
+                  onChange={(e) => setCheckInCode(e.target.value)}
+                  className="w-full rounded-xl border px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] focus:outline-none focus:border-[#ffbe3b]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                    color: "var(--sp-ink)",
+                  }}
+                />
+              </div>
+
+              {checkInMsg && (
+                <div
+                  className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+                    checkInMsg.isError
+                      ? "bg-rose-500/10 border-rose-500/30 text-rose-500 dark:text-rose-400"
+                      : "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                  }`}
+                >
+                  {checkInMsg.isError ? (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{checkInMsg.text}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCheckInModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border text-sm font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+                  style={{ borderColor: "var(--sp-line)" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={checkingIn || checkInCode.trim().length < 6}
+                  className="px-5 py-2.5 rounded-xl bg-[#ffbd38] hover:bg-[#ffca5c] disabled:opacity-50 text-[#07162a] font-semibold text-sm cursor-pointer transition-colors"
+                >
+                  {checkingIn ? "Verifying..." : "Confirm check-in"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
 
-      {/* Athar-Style Progress Goal Ring + Academic Summary Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 flex items-center justify-between gap-4 shadow-sm">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#B88214] dark:text-[#E9AD35]">
-              Academic Progress Goal
-            </span>
-            <h3 className="text-base sm:text-lg font-bold text-[#071526] dark:text-white mt-1">
-              {attendancePct}% Attendance &amp; {studentStats?.submittedTasks ?? 0} Tasks Submitted
-            </h3>
-            <p className="text-xs text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
-              Every attended lecture and graded task moves you closer to certification.
-            </p>
-          </div>
-          <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
-            <svg className="w-20 h-20 -rotate-90" viewBox="0 0 72 72">
-              <circle
-                cx="36"
-                cy="36"
-                r="30"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="6"
-                className="text-slate-200 dark:text-[#16304D]"
-              />
-              <circle
-                cx="36"
-                cy="36"
-                r="30"
-                fill="none"
-                stroke="#E9AD35"
-                strokeWidth="6"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringOffset}
-              />
-            </svg>
-            <span className="absolute text-sm font-extrabold text-[#071526] dark:text-white">
-              {attendancePct}%
-            </span>
-          </div>
-        </div>
-
-        {/* Compact Academic Profile Card */}
-        <div className="lg:col-span-5 rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 text-xs shadow-sm flex flex-col justify-center">
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[10.5px] uppercase font-bold tracking-wider text-[#B88214] dark:text-[#E9AD35]">
-              Academic Profile
-            </span>
-            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-              Active Enrolled
-            </span>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-[#5C6B7D] dark:text-[#8FA3B8]">Faculty:</span>
-              <span className="font-semibold text-[#071526] dark:text-white">{user?.college || "IT / CS"}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[#5C6B7D] dark:text-[#8FA3B8]">Academic Year:</span>
-              <span className="font-semibold text-[#071526] dark:text-white">{user?.academicYear || "Year 1"}</span>
-            </div>
-            {user?.studentIdNumber && (
-              <div className="flex justify-between">
-                <span className="text-[#5C6B7D] dark:text-[#8FA3B8]">University ID:</span>
-                <span className="font-mono font-bold text-[#087BCB] dark:text-[#2EA8FF]">{user?.studentIdNumber}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Live Check-in Card (6-digit token) */}
-      <div className="bg-[#0D1D32] border border-[#269CF0]/40 rounded-3xl p-6 shadow-lg glow-blue">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#269CF0]/20 text-[#48D5F5] border border-[#269CF0]/30 flex items-center justify-center flex-shrink-0">
-              <QrCode className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-wider text-[#E5A93C] block mb-0.5">
-                CLASSROOM LIVE PRESENCE
-              </span>
-              <h3 className="text-lg font-black text-[#F5F7FB]">
-                Lecture Quick Check-In
-              </h3>
-              <p className="text-xs text-[#8FA4BD]">
-                Enter the 6-digit dynamic code projected on the hall screen to confirm your attendance.
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleQuickCheckIn} className="flex items-center gap-2">
-            <input
-              type="text"
-              maxLength={6}
-              placeholder="6-digit code..."
-              value={checkInCode}
-              onChange={(e) => setCheckInCode(e.target.value)}
-              className="bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-sm font-mono tracking-widest text-[#48D5F5] placeholder-[#8FA4BD] focus:outline-none focus:border-[#269CF0] w-36 text-center"
-            />
-            <button
-              type="submit"
-              disabled={checkingIn || checkInCode.length < 6}
-              className="px-5 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] disabled:opacity-50 text-white font-black text-xs shadow-md transition-all cursor-pointer whitespace-nowrap"
-            >
-              {checkingIn ? "Verifying..." : "Check-in"}
-            </button>
-          </form>
-        </div>
-
-        {checkInMsg && (
+      {/* MODAL 2: Lecture Details & Materials */}
+      {activeLecture && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveLecture(null);
+          }}
+        >
           <div
-            className={`mt-4 p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
-              checkInMsg.isError
-                ? "bg-rose-500/10 border border-rose-500/30 text-rose-400"
-                : "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
-            }`}
+            className="w-full max-w-lg rounded-[18px] border p-6 shadow-2xl max-h-[88vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
           >
-            {checkInMsg.isError ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-            <span>{checkInMsg.text}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Gamification & Academic Achievement Badges */}
-      {(() => {
-        const badges = computeStudentBadges(studentStats || {});
-        const unlockedCount = badges.filter((b) => b.isUnlocked).length;
-        return (
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 shadow-md">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center">
-                  <Award className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#E5A93C] block">
-                    ACADEMIC GAMIFICATION & ACHIEVEMENTS
+            <div className="flex items-start justify-between gap-3 pb-4 border-b" style={{ borderColor: "var(--sp-line)" }}>
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--sp-gold)]">
+                  {activeLecture.track?.name || activeTrackName}
+                </span>
+                <h3 className="text-xl font-bold text-[var(--sp-ink)] mt-1">
+                  {activeLecture.title}
+                </h3>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--sp-muted)] mt-2">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {new Date(activeLecture.date).toLocaleDateString("en-US", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                    })}
                   </span>
-                  <h2 className="text-xl font-black text-[#F5F7FB]">
-                    Student Badges & Honors (الأوسمة والإنجازات الأكاديمية)
-                  </h2>
-                </div>
-              </div>
-              <div className="text-xs text-[#8FA4BD] font-semibold bg-[#07172A] px-3 py-1.5 rounded-xl border border-[#1E3A5F] w-fit">
-                Unlocked: <span className="font-bold text-emerald-400">{unlockedCount}</span> / {badges.length} Badges
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {badges.map((badge) => (
-                <div
-                  key={badge.id}
-                  className={`p-4 rounded-2xl border transition-all ${
-                    badge.isUnlocked
-                      ? `${badge.bgColor} ${badge.color} shadow-sm shadow-blue-950/20 border-emerald-500/40`
-                      : "bg-slate-50 dark:bg-[#07172A] border-slate-300/80 dark:border-[#1E3A5F] text-slate-700 dark:text-[#8FA4BD] shadow-sm"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-2xl drop-shadow-sm">{badge.icon}</span>
-                    {badge.isUnlocked ? (
-                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40">
-                        مكتمل ✓
-                      </span>
-                    ) : (
-                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-200 dark:bg-[#10243C] text-slate-700 dark:text-[#8FA4BD] border border-slate-300 dark:border-[#1E3A5F]">
-                        قيد التقدم
-                      </span>
-                    )}
-                  </div>
-                  <h4 className="font-black text-xs text-slate-900 dark:text-white mb-0.5 leading-snug">{badge.nameAr}</h4>
-                  <span className="text-[10px] text-slate-500 dark:text-[#8FA4BD] block font-mono mb-2 font-semibold">{badge.name}</span>
-                  <p className="text-[11px] text-slate-600 dark:text-[#8FA4BD] line-clamp-2 leading-relaxed font-medium">
-                    {badge.description}
-                  </p>
-                  {badge.progressText && (
-                    <div className="mt-3 pt-2 border-t border-slate-200 dark:border-[#1E3A5F]/40 text-[10px] font-black text-[#1D6FB8] dark:text-[#48D5F5] flex items-center justify-between">
-                      <span>الإحصائية:</span>
-                      <span>{badge.progressText}</span>
-                    </div>
+                  {activeLecture.time && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      {activeLecture.time}
+                    </span>
+                  )}
+                  {activeLecture.location && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {activeLecture.location}
+                    </span>
                   )}
                 </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* Main Content Grid: Lectures & Tasks */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Track Announcements & Live Broadcasts (Replaces Lectures per user request) */}
-        <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 shadow-md flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Megaphone className="w-5 h-5 text-[#269CF0]" />
-                <h3 className="text-lg font-black text-[#F5F7FB]">Track Broadcasts & Announcements</h3>
               </div>
-              <Link
-                href="/announcements"
-                className="text-xs font-bold text-[#48D5F5] hover:underline flex items-center gap-1"
+              <button
+                type="button"
+                onClick={() => setActiveLecture(null)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
               >
-                All Notices <ArrowRight className="w-3 h-3" />
-              </Link>
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            {loading ? (
-              <div className="space-y-3">
-                {[1, 2].map((i) => (
-                  <div key={i} className="h-20 bg-[#07172A] rounded-2xl animate-pulse" />
-                ))}
-              </div>
-            ) : announcements.length === 0 ? (
-              <div className="py-12 text-center text-xs text-[#8FA4BD]">
-                <Megaphone className="w-8 h-8 text-[#8FA4BD] mx-auto mb-2 opacity-50" />
-                <p>No new broadcasts or announcements for your tracks yet.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {announcements.slice(0, 4).map((ann: any) => (
-                  <div
-                    key={ann.id}
-                    className="bg-[#07172A] border border-[#1E3A5F] rounded-2xl p-4 hover:border-[#269CF0] transition-colors"
-                  >
-                    <div className="flex items-start justify-between gap-3 mb-1.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[9px] font-black uppercase text-[#E5A93C] bg-[#E5A93C]/10 px-2 py-0.5 rounded-md border border-[#E5A93C]/20 flex-shrink-0">
-                          {ann.category || "BROADCAST"}
-                        </span>
-                        <h4 className="font-bold text-sm text-[#F5F7FB] truncate">{ann.title}</h4>
-                      </div>
-                      <span className="text-[10px] font-mono text-[#8FA4BD] bg-[#10243C] px-2 py-0.5 rounded border border-[#1E3A5F] flex-shrink-0">
-                        {new Date(ann.createdAt).toLocaleDateString()}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-[#CBD5E1] font-medium leading-relaxed mb-2 line-clamp-2">
-                      {ann.content}
-                    </p>
-
-                    <div className="pt-2 border-t border-[#1E3A5F]/60 flex items-center justify-between text-[10px] text-[#8FA4BD]">
-                      <span className="text-[#48D5F5] font-semibold">
-                        Posted by {ann.authorName}
-                      </span>
-                      <span>EELU ASWAN</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {activeLecture.description && (
+              <p className="mt-4 text-sm text-[var(--sp-muted)] leading-relaxed">
+                {activeLecture.description}
+              </p>
             )}
-          </div>
-        </div>
 
-        {/* Assignments to Submit */}
-        <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 shadow-md flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <FileCheck2 className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-lg font-black text-[#F5F7FB]">Assignments & Tasks</h3>
-              </div>
-              <Link
-                href="/tasks"
-                className="text-xs font-bold text-[#48D5F5] hover:underline flex items-center gap-1"
-              >
-                All Tasks <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {loading ? (
-              <div className="space-y-3">
-                {[1, 2].map((i) => (
-                  <div key={i} className="h-20 bg-[#07172A] rounded-2xl animate-pulse" />
-                ))}
-              </div>
-            ) : tasks.length === 0 ? (
-              <p className="text-xs text-[#8FA4BD] text-center py-8">No assignments posted for your tracks.</p>
-            ) : (
-              <div className="space-y-3">
-                {tasks.slice(0, 4).map((task) => {
-                  const mySub = task.mySubmission;
-                  const isSubmitted = !!mySub;
-                  const isGraded = mySub?.score !== null && mySub?.score !== undefined;
-                  const isLocked =
-                    task.isSubmissionLocked ??
-                    (!task.hasException && (task.isClosed || new Date(task.deadline).getTime() < Date.now()));
-
+            <div className="mt-5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--sp-muted)] mb-2.5">
+                Lecture Materials
+              </h4>
+              {(() => {
+                const mats = parseSessionMaterials(activeLecture);
+                if (mats.length === 0) {
                   return (
-                    <div
-                      key={task.id}
-                      className="bg-[#07172A] border border-[#1E3A5F] rounded-2xl p-4 hover:border-emerald-500/50 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-3 mb-2">
-                        <div>
-                          <h4 className="font-bold text-sm text-[#F5F7FB]">{task.title}</h4>
-                          <span className="text-[10px] text-[#8FA4BD] block">
-                            Max score: {task.maxScore} pts • Deadline: {new Date(task.deadline).toLocaleDateString()}
-                          </span>
-                        </div>
-
-                        {isGraded ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                            Grade: {mySub.score}/{task.maxScore}
-                          </span>
-                        ) : isSubmitted ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#269CF0]/20 text-[#48D5F5] border border-[#269CF0]/30">
-                            Under Review
-                          </span>
-                        ) : isLocked ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1">
-                            <Lock className="w-2.5 h-2.5" />
-                            Locked
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#E5A93C]/20 text-[#E5A93C] border border-[#E5A93C]/30">
-                            Due Soon
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Locked State vs Active Submission */}
-                      {isLocked ? (
-                        <div className="flex items-center justify-between pt-2.5 border-t border-[#1E3A5F]/60 text-xs">
-                          <span className="text-[11px] font-bold text-rose-400/90 flex items-center gap-1.5">
-                            <Lock className="w-3.5 h-3.5 text-rose-400" />
-                            Submission Closed (انتهت المهلة)
-                          </span>
-                          <span className="text-[10px] text-[#8FA4BD] font-medium">
-                            تواصل مع مدرب التراك في حال وجود عذر
-                          </span>
-                        </div>
-                      ) : submittingTaskId === task.id ? (
-                        <div className="mt-3 pt-3 border-t border-[#1E3A5F] space-y-2">
-                          <input
-                            type="url"
-                            required
-                            placeholder="Paste your Google Drive solution link..."
-                            value={solutionLink}
-                            onChange={(e) => setSolutionLink(e.target.value)}
-                            className="w-full bg-[#0D1D32] border border-[#1E3A5F] rounded-xl px-3 py-1.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-emerald-400"
-                          />
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => setSubmittingTaskId(null)}
-                              className="px-3 py-1 rounded-lg text-[11px] text-[#8FA4BD] hover:text-white"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              onClick={() => handleSubmitTask(task.id)}
-                              disabled={taskSubmitting || !solutionLink}
-                              className="px-4 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm"
-                            >
-                              {taskSubmitting ? "Submitting..." : "Submit Solution"}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex justify-end pt-2 border-t border-[#1E3A5F]/60">
-                          <button
-                            onClick={() => {
-                              setSubmittingTaskId(task.id);
-                              setSolutionLink(mySub?.solutionLink || "");
-                            }}
-                            className="text-[11px] font-bold text-[#48D5F5] hover:text-white flex items-center gap-1"
-                          >
-                            <Send className="w-3 h-3" />
-                            {isSubmitted ? "Update Submission Link" : "Submit Google Drive Solution"}
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    <p className="text-sm text-[var(--sp-muted)] py-3">
+                      No downloadable files attached to this session yet.
+                    </p>
                   );
-                })}
-              </div>
-            )}
+                }
+                return (
+                  <div className="space-y-2">
+                    {mats.map((m) => (
+                      <a
+                        key={m.id}
+                        href={m.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl border hover:border-[#ffbe3b] transition-colors"
+                        style={{
+                          backgroundColor: "var(--sp-bg)",
+                          borderColor: "var(--sp-line)",
+                        }}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[var(--sp-ink)] truncate">
+                            {m.title}
+                          </p>
+                          <p className="text-xs text-[var(--sp-muted)]">{m.typeLabel}</p>
+                        </div>
+                        <ExternalLink className="w-4 h-4 text-[var(--sp-gold)] shrink-0" />
+                      </a>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div className="mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-2.5" style={{ borderColor: "var(--sp-line)" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const s = activeLecture;
+                  setActiveLecture(null);
+                  setEvalSession(s);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-semibold text-[var(--sp-ink)] hover:border-[#ffbe3b] cursor-pointer"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                <Star className="w-3.5 h-3.5 text-[var(--sp-gold)]" />
+                <span>Rate lecture &amp; instructor</span>
+              </button>
+
+              <Link
+                href="/sessions"
+                onClick={() => setActiveLecture(null)}
+                className="px-4 py-2 rounded-xl bg-[#ffbd38] hover:bg-[#ffca5c] text-[#07162a] font-semibold text-xs"
+              >
+                Open in My Learning
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
+      {/* MODAL 3: Assignment Quick Submission (Wired to POST /api/submissions) */}
+      {activeTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveTask(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[18px] border p-6 shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b" style={{ borderColor: "var(--sp-line)" }}>
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--sp-gold)]">
+                  Assignment · Max {activeTask.maxScore} pts
+                </span>
+                <h3 className="text-lg font-bold text-[var(--sp-ink)] mt-0.5">
+                  {activeTask.title}
+                </h3>
+                <p className="text-xs text-[var(--sp-muted)] mt-1">
+                  Deadline:{" "}
+                  {new Date(activeTask.deadline).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTask(null)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
+            {activeTask.description && (
+              <p className="text-sm text-[var(--sp-muted)] mb-4 leading-relaxed">
+                {activeTask.description}
+              </p>
+            )}
 
-      {/* Evaluation Modal */}
+            {activeTask.mySubmission?.score !== null &&
+              activeTask.mySubmission?.score !== undefined && (
+                <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                  Graded: {activeTask.mySubmission.score} / {activeTask.maxScore}
+                  {activeTask.mySubmission.feedback
+                    ? ` — ${activeTask.mySubmission.feedback}`
+                    : ""}
+                </div>
+              )}
+
+            {(() => {
+              const isLocked =
+                activeTask.isSubmissionLocked ??
+                (!activeTask.hasException &&
+                  (activeTask.isClosed ||
+                    new Date(activeTask.deadline).getTime() < Date.now()));
+
+              if (isLocked) {
+                return (
+                  <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400 text-xs font-semibold flex items-center gap-2">
+                    <Lock className="w-4 h-4 shrink-0" />
+                    <span>Submissions are closed for this assignment.</span>
+                  </div>
+                );
+              }
+
+              return (
+                <form onSubmit={handleSubmitTask} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--sp-muted)] mb-1.5">
+                      Solution Link (Google Drive / GitHub)
+                    </label>
+                    <input
+                      type="url"
+                      required
+                      placeholder="https://drive.google.com/..."
+                      value={solutionLink}
+                      onChange={(e) => setSolutionLink(e.target.value)}
+                      className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#ffbe3b]"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                        color: "var(--sp-ink)",
+                      }}
+                    />
+                  </div>
+
+                  {taskFeedback && (
+                    <div
+                      className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+                        taskFeedback.isError
+                          ? "bg-rose-500/10 border-rose-500/30 text-rose-500 dark:text-rose-400"
+                          : "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                      }`}
+                    >
+                      {taskFeedback.isError ? (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{taskFeedback.text}</span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between pt-2">
+                    <Link
+                      href="/tasks"
+                      className="text-xs font-semibold text-[var(--sp-gold)] hover:underline"
+                    >
+                      View all assignments
+                    </Link>
+                    <button
+                      type="submit"
+                      disabled={taskSubmitting || !solutionLink.trim()}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#ffbd38] hover:bg-[#ffca5c] disabled:opacity-50 text-[#07162a] font-semibold text-sm cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>
+                        {taskSubmitting
+                          ? "Submitting..."
+                          : activeTask.mySubmission
+                          ? "Update link"
+                          : "Submit"}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: Session & Instructor Evaluation (Preserved Intact) */}
       {evalSession && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl">
-            <h3 className="text-xl font-black text-[#F5F7FB] mb-1 flex items-center gap-2">
-              <Star className="w-5 h-5 text-[#E5A93C] fill-current" />
-              Rate Lecture & Specific Instructor
-            </h3>
-            <span className="text-xs font-bold text-[#48D5F5] block mb-4">
-              {evalSession.title} ({evalSession.track?.name})
-            </span>
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEvalSession(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-[18px] border p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 className="text-lg font-bold text-[var(--sp-ink)] flex items-center gap-2">
+                  <Star className="w-4 h-4 text-[var(--sp-gold)] fill-current" />
+                  Rate Lecture &amp; Instructor
+                </h3>
+                <p className="text-xs font-medium text-[var(--sp-muted)] mt-0.5">
+                  {evalSession.title} ({evalSession.track?.name || activeTrackName})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEvalSession(null)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
             {evalSuccess ? (
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold text-center">
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold text-center">
                 {evalSuccess}
               </div>
             ) : (
               <form onSubmit={handleSaveEvaluation} className="space-y-4 text-xs">
-                {/* Specific Instructor Selection */}
                 <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Select Instructor / Team Member to Rate *
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1.5">
+                    Select Instructor *
                   </label>
-                  {evalSession.track?.instructors && evalSession.track.instructors.length > 0 ? (
+                  {evalSession.track?.instructors &&
+                  evalSession.track.instructors.length > 0 ? (
                     <div className="space-y-1.5">
                       {evalSession.track.instructors.map((inst: any) => {
                         const isChosen = selectedInstructor?.name === inst.name;
-                        const roleTitle = inst.trackTeamRole === "HEAD"
-                          ? "Lead Instructor (Head)"
-                          : inst.trackTeamRole === "VICE_HEAD"
-                          ? "Vice Lead"
-                          : "Core Instructor";
+                        const roleTitle =
+                          inst.trackTeamRole === "HEAD"
+                            ? "Lead Instructor (Head)"
+                            : inst.trackTeamRole === "VICE_HEAD"
+                            ? "Vice Lead"
+                            : "Core Instructor";
                         const prevEval = existingEvaluations[inst.name];
                         return (
                           <div
                             key={inst.id}
                             onClick={() => {
-                              setSelectedInstructor({ name: inst.name, role: roleTitle });
+                              setSelectedInstructor({
+                                name: inst.name,
+                                role: roleTitle,
+                              });
                               if (prevEval) {
                                 setClarityRating(prevEval.clarityRating || 5);
                                 setMaterialRating(prevEval.materialRating || 5);
@@ -815,22 +1566,27 @@ export default function StudentPortalView({ user }: StudentPortalProps) {
                                 setFeedbackText("");
                               }
                             }}
-                            className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                              isChosen
-                                ? "bg-[#10243C] border-[#E5A93C] text-white"
-                                : "bg-[#07172A] border-[#1E3A5F] text-[#8FA4BD] hover:border-slate-500"
-                            }`}
+                            className="p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-colors"
+                            style={{
+                              backgroundColor: isChosen
+                                ? "var(--sp-chip)"
+                                : "var(--sp-bg)",
+                              borderColor: isChosen
+                                ? "var(--sp-gold)"
+                                : "var(--sp-line)",
+                            }}
                           >
                             <div className="flex items-center gap-2">
-                              <span className={`w-2 h-2 rounded-full ${isChosen ? "bg-[#E5A93C]" : "bg-slate-600"}`} />
-                              <span className="font-bold text-xs text-white">{inst.name}</span>
+                              <span className="font-semibold text-[var(--sp-ink)]">
+                                {inst.name}
+                              </span>
                               {prevEval && (
-                                <span className="text-[10px] font-black text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                                  تم التقييم ✓ ({prevEval.overallRating}★)
+                                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                  Rated ({prevEval.overallRating}/5)
                                 </span>
                               )}
                             </div>
-                            <span className="text-[10px] font-black text-[#E5A93C] uppercase">
+                            <span className="text-[10px] font-semibold text-[var(--sp-gold)] uppercase">
                               {roleTitle}
                             </span>
                           </div>
@@ -840,135 +1596,109 @@ export default function StudentPortalView({ user }: StudentPortalProps) {
                   ) : (
                     <input
                       type="text"
-                      value={selectedInstructor?.name || "Assigned Track Lead & Instruction Team"}
+                      value={
+                        selectedInstructor?.name ||
+                        "Assigned Track Instruction Team"
+                      }
                       disabled
-                      className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white"
+                      className="w-full rounded-xl border px-3 py-2 text-xs"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                        color: "var(--sp-ink)",
+                      }}
                     />
                   )}
                 </div>
 
-                {/* Clarity */}
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Explanation Quality & Clarity (1 to 5 Stars)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        onClick={() => setClarityRating(star)}
-                        className={`p-2 rounded-xl border text-sm font-bold transition-all ${
-                          clarityRating >= star
-                            ? "bg-[#E5A93C] text-[#07172A] border-[#E5A93C]"
-                            : "bg-[#07172A] text-[#8FA4BD] border-[#1E3A5F]"
-                        }`}
-                      >
-                        ★ {star}
-                      </button>
-                    ))}
+                {[
+                  {
+                    label: "Explanation Quality & Clarity",
+                    val: clarityRating,
+                    set: setClarityRating,
+                  },
+                  {
+                    label: "Lecture Materials & Resources",
+                    val: materialRating,
+                    set: setMaterialRating,
+                  },
+                  {
+                    label: "Overall Lecture Experience",
+                    val: overallRating,
+                    set: setOverallRating,
+                  },
+                ].map((metric) => (
+                  <div key={metric.label}>
+                    <label className="block font-semibold text-[var(--sp-muted)] mb-1.5">
+                      {metric.label}
+                    </label>
+                    <div className="flex items-center gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          type="button"
+                          key={star}
+                          onClick={() => metric.set(star)}
+                          className="px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer"
+                          style={
+                            metric.val >= star
+                              ? {
+                                  backgroundColor: "#ffbd38",
+                                  color: "#07162a",
+                                  borderColor: "#ffbd38",
+                                }
+                              : {
+                                  backgroundColor: "var(--sp-bg)",
+                                  color: "var(--sp-muted)",
+                                  borderColor: "var(--sp-line)",
+                                }
+                          }
+                        >
+                          {star} ★
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                ))}
 
-                {/* Materials */}
                 <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Lecture Materials & Resources (1 to 5 Stars)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        onClick={() => setMaterialRating(star)}
-                        className={`p-2 rounded-xl border text-sm font-bold transition-all ${
-                          materialRating >= star
-                            ? "bg-[#269CF0] text-white border-[#269CF0]"
-                            : "bg-[#07172A] text-[#8FA4BD] border-[#1E3A5F]"
-                        }`}
-                      >
-                        ★ {star}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Overall */}
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">Overall Lecture Experience</label>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        type="button"
-                        key={star}
-                        onClick={() => setOverallRating(star)}
-                        className={`p-2 rounded-xl border text-sm font-bold transition-all ${
-                          overallRating >= star
-                            ? "bg-emerald-500 text-white border-emerald-500"
-                            : "bg-[#07172A] text-[#8FA4BD] border-[#1E3A5F]"
-                        }`}
-                      >
-                        ★ {star}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Feedback */}
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Constructive Feedback & Notes (Optional)
+                  <label className="block font-semibold text-[var(--sp-muted)] mb-1.5">
+                    Feedback &amp; Notes (Optional)
                   </label>
                   <textarea
                     rows={3}
-                    placeholder="Any suggestions or questions for the instructor team..."
+                    placeholder="Share any suggestions or questions for the instructors..."
                     value={feedbackText}
                     onChange={(e) => setFeedbackText(e.target.value)}
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0] resize-none"
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe3b] resize-none"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
                   />
                 </div>
 
-                <div className="pt-3 border-t border-[#1E3A5F] flex items-center justify-end gap-3">
+                <div
+                  className="pt-3 border-t flex items-center justify-end gap-2.5"
+                  style={{ borderColor: "var(--sp-line)" }}
+                >
                   <button
                     type="button"
                     onClick={() => setEvalSession(null)}
-                    className="px-4 py-2 rounded-xl text-xs text-[#8FA4BD] hover:text-white"
+                    className="px-4 py-2 rounded-xl text-xs font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
                   >
-                    Done / Close (إغلاق)
+                    Close
                   </button>
                   <button
                     type="submit"
                     disabled={savingEval}
-                    className="px-6 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all cursor-pointer"
+                    className="px-5 py-2 rounded-xl bg-[#ffbd38] hover:bg-[#ffca5c] text-[#07162a] font-semibold text-xs cursor-pointer"
                   >
-                    {savingEval ? "Saving..." : "Save Rating (حفظ التقييم)"}
+                    {savingEval ? "Saving..." : "Save Rating"}
                   </button>
                 </div>
               </form>
             )}
-          </div>
-        </div>
-      )}
-
-      {/* In-App Styled Alert Modal for Task Submissions */}
-      {submissionAlert && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-rose-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mb-4 mx-auto">
-              <Lock className="w-7 h-7" />
-            </div>
-            <h3 className="text-lg font-black text-[#F5F7FB] mb-2">
-              {submissionAlert.title}
-            </h3>
-            <p className="text-xs text-[#8FA4BD] leading-relaxed mb-6 font-medium">
-              {submissionAlert.message}
-            </p>
-            <button
-              onClick={() => setSubmissionAlert(null)}
-              className="w-full py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all cursor-pointer"
-            >
-              حسناً / إغلاق
-            </button>
           </div>
         </div>
       )}
