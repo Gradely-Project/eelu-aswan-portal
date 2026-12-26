@@ -551,6 +551,179 @@ html.light-mode main .sp-banner p {
   color: #d4dfef !important;
 }
 
+/* Attendance Adaptive Banner (Dark Navy Sunset in Dark Mode / Luminous Warm Daylight in Light Mode) */
+.att-banner {
+  position: relative;
+  overflow: hidden;
+  background-color: #061321;
+  color: #ffffff;
+}
+.att-banner-img {
+  position: absolute;
+  inset: 0;
+  background-image: url('/redesign/nile.webp');
+  background-repeat: no-repeat;
+  background-position: right 48%;
+  background-size: 74% auto;
+  pointer-events: none;
+}
+.att-banner-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #061321 0%,
+    #061321f2 25%,
+    #061321aa 40%,
+    rgba(6, 19, 33, 0.18) 58%,
+    rgba(6, 19, 33, 0.04) 80%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .att-banner-img {
+    background-size: cover;
+    background-position: 68% 48%;
+  }
+  .att-banner-overlay {
+    background: linear-gradient(90deg, rgba(6, 19, 33, 0.94) 0%, rgba(6, 19, 33, 0.72) 52%, rgba(6, 19, 33, 0.25) 100%);
+  }
+}
+
+html.light-mode .att-banner {
+  background-color: #faf6ee !important;
+  color: #081a31 !important;
+}
+html.light-mode .att-banner-img {
+  filter: brightness(1.18) contrast(0.92) saturate(0.95);
+}
+html.light-mode .att-banner-overlay {
+  background: linear-gradient(
+    90deg,
+    #faf6ee 0%,
+    rgba(250, 246, 238, 0.96) 26%,
+    rgba(250, 246, 238, 0.78) 42%,
+    rgba(250, 246, 238, 0.22) 60%,
+    rgba(250, 246, 238, 0.0) 82%
+  );
+}
+@media (max-width: 900px) {
+  html.light-mode .att-banner-overlay {
+    background: linear-gradient(
+      90deg,
+      rgba(250, 246, 238, 0.96) 0%,
+      rgba(250, 246, 238, 0.8) 54%,
+      rgba(250, 246, 238, 0.35) 100%
+    );
+  }
+}
+
+.att-banner-eyebrow {
+  color: #ffbe38;
+}
+html.light-mode .att-banner-eyebrow,
+html.light-mode main .att-banner select {
+  color: #0e6b6e !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+.att-banner-title {
+  color: #ffffff;
+}
+html.light-mode .att-banner-title,
+html.light-mode main .att-banner-title {
+  color: #081a31 !important;
+}
+.att-banner-accent {
+  color: #ffbe38;
+}
+html.light-mode .att-banner-accent {
+  color: #081a31 !important;
+}
+
+/* Attendance Mode-Aware Controls (Teal/Navy in Light Mode, Gold/Navy in Dark Mode) */
+.att-progress-track {
+  background-color: #20374e;
+}
+html.light-mode .att-progress-track {
+  background-color: #d8e4ec;
+}
+.att-progress-fill {
+  background-color: #ffbe38;
+}
+html.light-mode .att-progress-fill {
+  background-color: #0e7a7d;
+}
+
+.att-checkin-card {
+  background-color: #0d2035;
+  border-color: #20374e;
+}
+html.light-mode .att-checkin-card {
+  background-color: #ecf3f8;
+  border-color: #d5e2ec;
+}
+
+.att-primary-btn {
+  background-color: #ffbe38;
+  color: #061321 !important;
+}
+.att-primary-btn:hover {
+  background-color: #ffd068;
+}
+html.light-mode .att-primary-btn {
+  background-color: #0c223b;
+  color: #ffffff !important;
+}
+html.light-mode .att-primary-btn:hover {
+  background-color: #143254;
+}
+
+.att-segmented {
+  background-color: #0d2035;
+  border-color: #20374e;
+}
+html.light-mode .att-segmented {
+  background-color: #eaf1f6;
+  border-color: #d5e0eb;
+}
+.att-seg-active {
+  background-color: #ffbe38;
+  color: #061321 !important;
+}
+html.light-mode .att-seg-active {
+  background-color: #ffffff;
+  color: #081a31 !important;
+  box-shadow: 0 1px 3px rgba(8, 26, 49, 0.1);
+}
+
+.att-thead {
+  background-color: #12263d;
+  color: #cbd5e1;
+}
+html.light-mode .att-thead {
+  background-color: #eaf1f6 !important;
+  color: #081a31 !important;
+}
+html.light-mode main table thead.att-thead th {
+  color: #081a31 !important;
+}
+
+.att-status-present {
+  color: #4ade80;
+}
+html.light-mode .att-status-present {
+  color: #0e7a7d;
+}
+.att-status-absent {
+  color: #f07b67;
+}
+html.light-mode .att-status-absent {
+  color: #c2553d;
+}
+
 /* Unified Reference Component Helpers */
 .sp-box {
   background-color: var(--sp-panel);
