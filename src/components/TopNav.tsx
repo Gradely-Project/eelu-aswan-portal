@@ -408,10 +408,7 @@ export default function TopNav({
       ];
 
   const subTabs = (() => {
-    if (
-      pathname?.startsWith("/certificates") ||
-      pathname?.startsWith("/report")
-    ) {
+    if (pathname?.startsWith("/report")) {
       return [
         {
           label: "Leaderboard",
@@ -421,7 +418,7 @@ export default function TopNav({
         {
           label: "Certificates",
           href: "/certificates",
-          active: pathname?.startsWith("/certificates"),
+          active: false,
         },
         {
           label: isStudent ? "Academic Transcript" : "Reports & Export",
