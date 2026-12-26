@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   LayoutDashboard,
   Calendar,
@@ -19,8 +19,9 @@ import {
   Edit2,
   X,
   CheckCircle2,
-  PanelLeftClose,
-  PanelLeftOpen,
+  Search,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -38,6 +39,14 @@ interface SupervisorInfo {
   statusBadge: string;
 }
 
+interface NavItem {
+  name: string;
+  href: string;
+  icon: typeof LayoutDashboard;
+  group: string;
+  show?: boolean;
+}
+
 export default function Sidebar({
   userRole,
   mobileOpen: propMobileOpen,
@@ -46,6 +55,7 @@ export default function Sidebar({
   const pathname = usePathname();
   const [internalMobileOpen, setInternalMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [menuQuery, setMenuQuery] = useState("");
 
   const [effectiveRole, setEffectiveRole] = useState<string>(() => {
     if (typeof window !== "undefined") {
@@ -55,7 +65,6 @@ export default function Sidebar({
     return userRole || "STUDENT";
   });
 
-  // Official Fixed Branch Supervisor Information (consistent for all users; editable only by Main Admin)
   const [supervisor, setSupervisor] = useState<SupervisorInfo>(() => {
     if (typeof window !== "undefined") {
       const cached = localStorage.getItem("eelu_supervisor_card");
@@ -114,7 +123,6 @@ export default function Sidebar({
     }
   }, [userRole]);
 
-  // Fetch Official Branch Supervisor Info
   useEffect(() => {
     fetch("/api/admin/supervisor-info", { cache: "no-store" })
       .then((r) => r.json())
@@ -196,81 +204,114 @@ export default function Sidebar({
     }
   };
 
-  // Preserves 100% of existing routes, ordering, and exact RBAC visibility rules
-  const navigation = [
-    {
-      name: isStudent ? "Student Portal" : "Dashboard Overview",
-      href: "/dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      name: isStudent ? "My Lectures & Materials" : "Session Hubs",
-      href: "/sessions",
-      icon: Calendar,
-    },
-    {
-      name: isStudent ? "Assignments & Submissions" : "Tasks & Assignments",
-      href: "/tasks",
-      icon: FileCheck2,
-    },
-    {
-      name: isStudent ? "Attendance & Check-in" : "Classroom Attendance",
-      href: "/attendance",
-      icon: Users,
-    },
-    {
-      name: "Campus Timetables & Hall Booking",
-      href: "/halls",
-      icon: Building2,
-      show: !isStudent,
-    },
-    {
-      name: isStudent ? "Track Leaderboard" : "Weighted Leaderboard",
-      href: "/leaderboard",
-      icon: Award,
-    },
-    {
-      name: isStudent ? "My Certificates" : "Certificates Hub",
-      href: "/certificates",
-      icon: GraduationCap,
-    },
-    {
-      name: isStudent
-        ? "My Academic Transcript"
-        : isInstructor
-        ? "Track Performance Reports"
-        : "Reports & Export Suite",
-      href: "/report",
-      icon: FileText,
-      show: true,
-    },
-    {
-      name: "Student Admissions & Suspension",
-      href: "/admin/students",
-      icon: UserCheck,
-      show: isExec,
-    },
-    {
-      name: "Tracks & Team Structure",
-      href: "/admin/teams",
-      icon: Layers,
-      show: isAdmin,
-    },
-    {
-      name: "Manage Tracks (Add/Delete)",
-      href: "/admin/tracks",
-      icon: Layers,
-      show: isAdmin,
-    },
-    {
-      name: "Leadership Board",
-      href: "/admin/leadership",
-      icon: Crown,
-      show: isAdmin,
-    },
-  ];
+  const navigation: NavItem[] = useMemo(
+    () => [
+      {
+        name: isStudent ? "Student Portal" : "Dashboard Overview",
+        href: "/dashboard",
+        icon: LayoutDashboard,
+        group: isStudent ? "Learning" : "Workspace",
+      },
+      {
+        name: isStudent ? "My Lectures & Materials" : "Session Hubs",
+        href: "/sessions",
+        icon: Calendar,
+        group: isStudent ? "Learning" : "Workspace",
+      },
+      {
+        name: isStudent ? "Assignments & Submissions" : "Tasks & Assignments",
+        href: "/tasks",
+        icon: FileCheck2,
+        group: isStudent ? "Learning" : "Workspace",
+      },
+      {
+        name: isStudent ? "Attendance & Check-in" : "Classroom Attendance",
+        href: "/attendance",
+        icon: Users,
+        group: isStudent ? "Learning" : "Workspace",
+      },
+      {
+        name: "Campus Timetables & Hall Booking",
+        href: "/halls",
+        icon: Building2,
+        group: "Workspace",
+        show: !isStudent,
+      },
+      {
+        name: isStudent ? "Track Leaderboard" : "Weighted Leaderboard",
+        href: "/leaderboard",
+        icon: Award,
+        group: isStudent ? "Achievements" : "Performance",
+      },
+      {
+        name: isStudent ? "My Certificates" : "Certificates Hub",
+        href: "/certificates",
+        icon: GraduationCap,
+        group: isStudent ? "Achievements" : "Performance",
+      },
+      {
+        name: isStudent
+          ? "My Academic Transcript"
+          : isInstructor
+          ? "Track Performance Reports"
+          : "Reports & Export Suite",
+        href: "/report",
+        icon: FileText,
+        group: isStudent ? "Achievements" : "Performance",
+        show: true,
+      },
+      {
+        name: "Student Admissions & Suspension",
+        href: "/admin/students",
+        icon: UserCheck,
+        group: "Administration",
+        show: isExec,
+      },
+      {
+        name: "Tracks & Team Structure",
+        href: "/admin/teams",
+        icon: Layers,
+        group: "Administration",
+        show: isAdmin,
+      },
+      {
+        name: "Manage Tracks (Add/Delete)",
+        href: "/admin/tracks",
+        icon: Layers,
+        group: "Administration",
+        show: isAdmin,
+      },
+      {
+        name: "Leadership Board",
+        href: "/admin/leadership",
+        icon: Crown,
+        group: "Administration",
+        show: isAdmin,
+      },
+    ],
+    [isStudent, isInstructor, isExec, isAdmin]
+  );
 
-  // Clean academic title (avoid duplicating "Branch Supervisor" if already shown as Official Role)
+  const visibleNav = useMemo(() => {
+    const q = menuQuery.trim().toLowerCase();
+    return navigation.filter(
+      (item) => item.show !== false && (!q || item.name.toLowerCase().includes(q))
+    );
+  }, [navigation, menuQuery]);
+
+  const groupedNav = useMemo(() => {
+    const groups: Array<{ label: string; items: NavItem[] }> = [];
+    for (const item of visibleNav) {
+      let existing = groups.find((g) => g.label === item.group);
+      if (!existing) {
+        existing = { label: item.group, items: [] };
+        groups.push(existing);
+      }
+      existing.items.push(item);
+    }
+    return groups;
+  }, [visibleNav]);
+
   const academicPosition = supervisor.title
     ? supervisor.title.replace(/\s*&\s*Branch Supervisor/i, "").trim() || "Teaching Assistant"
     : "Teaching Assistant";
@@ -287,34 +328,62 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {isDrawerOpen && (
         <div
           onClick={handleClose}
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/65 backdrop-blur-[2px] z-40 lg:hidden"
         />
       )}
 
       <aside
         aria-label="Sidebar Navigation"
-        className={`no-print select-none flex-shrink-0 flex flex-col border-r transition-[width] duration-200 ease-out
-          bg-[#FFFFFF] dark:bg-[#071A2B] border-[#E4E7EB] dark:border-[#132E4A]
+        className={`no-print select-none relative flex-shrink-0 flex flex-col border-r transition-[width] duration-200 ease-out
+          bg-[#FFFFFF] dark:bg-[#071628] border-[#E4E7EB] dark:border-[#152D48]
           text-[#142B42] dark:text-[#F4F6F8]
           ${
             isDrawerOpen
-              ? "fixed inset-y-0 left-0 top-0 h-screen w-[264px] max-w-[82vw] z-50 flex shadow-xl"
+              ? "fixed inset-y-0 left-0 top-0 h-screen w-[272px] max-w-[84vw] z-50 flex shadow-2xl"
               : `hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] z-30 ${
-                  isCollapsedDesktop ? "w-[72px]" : "w-[252px]"
+                  isCollapsedDesktop ? "w-[78px]" : "w-[268px]"
                 }`
           }
         `}
       >
-        {/* Mobile Drawer Close Header Only (Desktop logo stays fixed once in TopNav) */}
+        {/* Athar-Style Floating Circular Edge Collapse Handle (Desktop) */}
+        {!isDrawerOpen && (
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            title={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 -right-3.5 z-40 w-7 h-7 rounded-full bg-white dark:bg-[#0C1F38] border border-[#DCE3EC] dark:border-[#234163] text-[#5C6B7D] dark:text-[#9AABBC] hover:text-[#071628] dark:hover:text-[#E9AD35] hover:border-[#E9AD35] shadow-md transition-colors cursor-pointer"
+          >
+            {isCollapsedDesktop ? (
+              <ChevronRight className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronLeft className="w-3.5 h-3.5" />
+            )}
+          </button>
+        )}
+
+        {/* Mobile Drawer Header */}
         {isDrawerOpen && (
-          <div className="lg:hidden shrink-0 flex items-center justify-between border-b border-[#E4E7EB] dark:border-[#132E4A] px-4 py-3.5">
-            <span className="text-sm font-bold text-[#142B42] dark:text-white">
-              EELU Aswan Portal
-            </span>
+          <div className="lg:hidden shrink-0 flex items-center justify-between border-b border-[#E4E7EB] dark:border-[#152D48] px-4 py-3.5">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/logo_icon.png"
+                alt="EELU Aswan"
+                className="w-8 h-8 rounded-lg bg-white p-1 border border-[#E4E7EB] object-contain"
+              />
+              <div>
+                <span className="block text-sm font-bold text-[#142B42] dark:text-white leading-tight">
+                  EELU Aswan
+                </span>
+                <span className="block text-[10px] font-medium text-[#B88214] dark:text-[#E9AD35]">
+                  Student Branch
+                </span>
+              </div>
+            </div>
             <button
               type="button"
               onClick={handleClose}
@@ -326,111 +395,109 @@ export default function Sidebar({
           </div>
         )}
 
-        {/* NAVIGATION MENU (Flexible scrollable area with hidden scrollbar) */}
-        <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll-hidden px-2.5 py-3.5">
-          <div
-            className={`flex items-center mb-2 ${
-              isCollapsedDesktop ? "justify-center" : "justify-between px-2.5"
-            }`}
-          >
-            {!isCollapsedDesktop && (
-              <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#B88214] dark:text-[#E9AD35]">
-                {isAdmin
-                  ? "System Administration"
-                  : isExec
-                  ? "Executive Portal"
-                  : isInstructor
-                  ? "Track Management"
-                  : "Academic Menu"}
-              </span>
-            )}
-            {!isDrawerOpen && (
-              <button
-                type="button"
-                onClick={toggleCollapse}
-                title={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
-                aria-label={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
-                className="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#F3F5F7] dark:hover:bg-[#0D2742] transition-colors cursor-pointer"
-              >
-                {isCollapsedDesktop ? (
-                  <PanelLeftOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
-                ) : (
-                  <PanelLeftClose className="w-3.5 h-3.5" strokeWidth={1.75} />
-                )}
-              </button>
-            )}
+        {/* Athar-Style Live Menu Search Box (Expanded Only) */}
+        {!isCollapsedDesktop && (
+          <div className="shrink-0 px-3 pt-3.5 pb-1">
+            <div className="relative">
+              <Search
+                className="w-3.5 h-3.5 text-[#68798A] dark:text-[#7F95AE] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={menuQuery}
+                onChange={(e) => setMenuQuery(e.target.value)}
+                placeholder="Search menu..."
+                className="w-full h-9 rounded-xl bg-[#F4F6F9] dark:bg-[#0B1E34] border border-[#E4E7EB] dark:border-[#183454] pl-8 pr-3 text-xs text-[#142B42] dark:text-white placeholder:text-[#68798A] dark:placeholder:text-[#7F95AE] focus:outline-none focus:border-[#E9AD35] transition-colors"
+              />
+            </div>
           </div>
+        )}
 
-          <nav className="space-y-1">
-            {navigation
-              .filter((item) => item.show !== false)
-              .map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  pathname === item.href ||
-                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+        {/* GROUPED NAVIGATION MENU (Athar Pill + Circular Icon Badge Style) */}
+        <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll-hidden px-3 py-3 space-y-4">
+          {groupedNav.map((group) => (
+            <div key={group.label}>
+              {!isCollapsedDesktop && (
+                <div className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#68798A] dark:text-[#7F95AE]">
+                  {group.label}
+                </div>
+              )}
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={handleClose}
-                    title={isCollapsedDesktop ? item.name : undefined}
-                    className={`group relative flex items-center rounded-[8px] transition-colors duration-150 ${
-                      isCollapsedDesktop
-                        ? "justify-center h-[42px] w-[42px] mx-auto"
-                        : "min-h-[42px] px-2.5 py-2 gap-2.5"
-                    } ${
-                      isActive
-                        ? "bg-[#E9AD35] text-[#071A2B] font-semibold"
-                        : "text-[#142B42] dark:text-[#F4F6F8]/85 font-medium hover:bg-[#F3F5F7] dark:hover:bg-[#0D2742] hover:text-[#071A2B] dark:hover:text-white"
-                    }`}
-                  >
-                    <Icon
-                      className={`w-[17px] h-[17px] shrink-0 transition-colors ${
+              <nav className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    pathname === item.href ||
+                    (item.href !== "/dashboard" && pathname.startsWith(item.href));
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={handleClose}
+                      title={isCollapsedDesktop ? item.name : undefined}
+                      className={`group relative flex items-center transition-all duration-150 ${
+                        isCollapsedDesktop
+                          ? "justify-center h-11 w-11 mx-auto rounded-full"
+                          : "min-h-[44px] px-2.5 py-2 gap-3 rounded-full"
+                      } ${
                         isActive
-                          ? "text-[#071A2B]"
-                          : "text-[#68798A] dark:text-[#9AABBC] group-hover:text-[#142B42] dark:group-hover:text-white"
+                          ? "bg-[#E9AD35]/15 dark:bg-[#E9AD35]/14 border border-[#E9AD35]/40 text-[#9A6B0E] dark:text-[#F5C65C] font-semibold"
+                          : "border border-transparent text-[#33475B] dark:text-[#CBD5E1] font-medium hover:bg-[#F3F5F7] dark:hover:bg-[#0C2139] hover:text-[#071628] dark:hover:text-white"
                       }`}
-                      strokeWidth={isActive ? 2 : 1.75}
-                      aria-hidden="true"
-                    />
-
-                    {!isCollapsedDesktop && (
-                      <span className="text-[13px] leading-tight whitespace-normal break-words">
-                        {item.name}
-                      </span>
-                    )}
-
-                    {isCollapsedDesktop && (
+                    >
                       <span
-                        role="tooltip"
-                        className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#061525] border border-[#1D3A5C] px-2.5 py-1.5 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+                        className={`flex items-center justify-center shrink-0 rounded-full transition-colors ${
+                          isActive
+                            ? "w-7 h-7 bg-[#E9AD35] text-[#071628] shadow-sm"
+                            : "w-7 h-7 text-[#68798A] dark:text-[#8FA3B8] group-hover:text-[#071628] dark:group-hover:text-white"
+                        }`}
                       >
-                        {item.name}
+                        <Icon
+                          className="w-[16px] h-[16px]"
+                          strokeWidth={isActive ? 2.2 : 1.75}
+                          aria-hidden="true"
+                        />
                       </span>
-                    )}
-                  </Link>
-                );
-              })}
-          </nav>
+
+                      {!isCollapsedDesktop && (
+                        <span className="text-[13px] leading-tight whitespace-normal break-words pr-1">
+                          {item.name}
+                        </span>
+                      )}
+
+                      {isCollapsedDesktop && (
+                        <span
+                          role="tooltip"
+                          className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#061525] border border-[#1D3A5C] px-2.5 py-1.5 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                        >
+                          {item.name}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
         </div>
 
-        {/* OFFICIAL BRANCH SUPERVISOR CARD (Fixed for all users) */}
-        <div className="shrink-0 border-t border-[#E4E7EB] dark:border-[#132E4A] p-2.5">
+        {/* OFFICIAL BRANCH SUPERVISOR CARD (Fixed at bottom) */}
+        <div className="shrink-0 border-t border-[#E4E7EB] dark:border-[#152D48] p-2.5">
           {isCollapsedDesktop ? (
             <div
               title={`${supervisor.name} — Branch Supervisor (${academicPosition})`}
-              className="relative mx-auto flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#071A2B] border border-[#E9AD35]/40 text-[11px] font-bold text-[#E9AD35]"
+              className="relative mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#071A2B] border border-[#E9AD35]/45 text-[11px] font-bold text-[#E9AD35]"
             >
               {supervisorInitials}
               <span
-                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#071A2B]"
+                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#071628]"
                 aria-label="Active"
               />
             </div>
           ) : (
-            <div className="dark-preserve relative overflow-hidden rounded-[10px] bg-gradient-to-br from-[#0B223B] via-[#081A2E] to-[#061322] border border-[#E9AD35]/30 p-3">
+            <div className="dark-preserve relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B223B] via-[#081A2E] to-[#061322] border border-[#E9AD35]/30 p-3">
               <span
                 className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-[#E9AD35] via-[#F5C65C] to-transparent"
                 aria-hidden="true"

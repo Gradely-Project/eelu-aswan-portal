@@ -60,12 +60,78 @@ export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signInModalOpen, setSignInModalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<"home" | "tracks" | "team">("home");
+  const [activeMethodStep, setActiveMethodStep] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const signInTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const methodologySteps = [
+    {
+      num: 1,
+      title: "Practical Session",
+      subtitle: "Real-world engineering foundations",
+      badge: "Step 01 • Live Workshop",
+      heading: "Interactive Campus & Hybrid Sessions",
+      description:
+        "Learn directly from senior student leads and teaching assistants through live coding demonstrations, real case studies, and verified hall QR attendance.",
+      outcomes: [
+        "Structured weekly curriculum with downloadable materials",
+        "Instant live Q&A and concept walkthroughs",
+        "Verified attendance points toward track standing",
+      ],
+      meta: "Weekly Live Sessions",
+    },
+    {
+      num: 2,
+      title: "Mentor Guidance",
+      subtitle: "Clear steps from track instructors",
+      badge: "Step 02 • Technical Mentorship",
+      heading: "Direct Track Head & Core Team Support",
+      description:
+        "Every track is led by a dedicated Head, Vice Head, and Core Team who guide you through engineering challenges, architecture decisions, and best practices.",
+      outcomes: [
+        "Dedicated track instructors for code & project review",
+        "Clear roadmap from fundamentals to production skills",
+        "Continuous feedback tailored to your progress",
+      ],
+      meta: "Dedicated Track Team",
+    },
+    {
+      num: 3,
+      title: "Hands-on Task",
+      subtitle: "Apply skills on real deliverables",
+      badge: "Step 03 • Practical Application",
+      heading: "Graded Assignments & Real Projects",
+      description:
+        "Turn theory into portfolio-ready projects through structured assignments submitted directly on the portal with transparent deadlines and grading rubrics.",
+      outcomes: [
+        "Real-world tasks aligned with industry tools",
+        "Direct portal submission with GitHub / Drive links",
+        "Bonus points for standout creative solutions",
+      ],
+      meta: "Portfolio Deliverables",
+    },
+    {
+      num: 4,
+      title: "Review & Certification",
+      subtitle: "Weighted scoring & official accreditation",
+      badge: "Step 04 • Recognition",
+      heading: "Weighted Leaderboard & Official Certificate",
+      description:
+        "Track your performance transparently across attendance, task scores, and bonus achievements—culminating in an accredited EELU Aswan Student Branch certificate.",
+      outcomes: [
+        "Transparent weighted track leaderboard",
+        "Detailed individual performance transcript",
+        "Official EELU Aswan accredited certificate upon completion",
+      ],
+      meta: "Accredited Graduation",
+    },
+  ];
 
   // Active section detection on scroll
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY;
+      setShowScrollTop(scrollY > 420);
       const tracksEl = document.getElementById("tracks-section");
       const teamEl = document.getElementById("governance-section");
 
@@ -708,6 +774,175 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* 02.5 — ATHAR-STYLE INSTITUTIONAL IMPACT STATS + INTERACTIVE 4-STEP METHODOLOGY */}
+      <section className="relative w-full bg-[#F1ECE1] dark:bg-[#061424] border-y border-[#E2D7C3] dark:border-slate-700/40 py-10 sm:py-14 transition-colors duration-200">
+        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%] space-y-12">
+          {/* 4-Column Horizontal Impact Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[#DFDBD2] dark:divide-slate-700/50 rounded-2xl border border-[#DFDBD2] dark:border-slate-700/60 bg-white dark:bg-[#0B1D32] shadow-sm overflow-hidden">
+            <div className="p-5 sm:p-6 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#E9AD35]/15 border border-[#E9AD35]/35 text-[#B88214] dark:text-[#E9AD35] flex items-center justify-center shrink-0">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#071629] dark:text-white leading-none">
+                  {dynamicTracks.length || 5}+
+                </p>
+                <p className="text-xs sm:text-sm font-medium text-[#5C6B7D] dark:text-[#9AABBC] mt-1">
+                  Specialized Tracks
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#087BCB]/12 border border-[#087BCB]/30 text-[#087BCB] dark:text-[#2EA8FF] flex items-center justify-center shrink-0">
+                <Code className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#071629] dark:text-white leading-none">
+                  100%
+                </p>
+                <p className="text-xs sm:text-sm font-medium text-[#5C6B7D] dark:text-[#9AABBC] mt-1">
+                  Hands-On Projects
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#E9AD35]/15 border border-[#E9AD35]/35 text-[#B88214] dark:text-[#E9AD35] flex items-center justify-center shrink-0">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#071629] dark:text-white leading-none">
+                  8–10
+                </p>
+                <p className="text-xs sm:text-sm font-medium text-[#5C6B7D] dark:text-[#9AABBC] mt-1">
+                  Intensive Weeks
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6 flex items-center gap-4">
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-2xl sm:text-3xl font-extrabold text-[#071629] dark:text-white leading-none">
+                  2026–27
+                </p>
+                <p className="text-xs sm:text-sm font-medium text-[#5C6B7D] dark:text-[#9AABBC] mt-1">
+                  Official Academic Season
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive 4-Step Learning Methodology (Athar Signature Pattern in EELU Navy & Gold) */}
+          <div>
+            <div className="text-center max-w-2xl mx-auto mb-8">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E9AD35]/40 bg-[#E9AD35]/10 px-3.5 py-1 text-xs font-bold text-[#B88214] dark:text-[#E9AD35] mb-3">
+                Learning Methodology
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#071629] dark:text-white">
+                How Knowledge Becomes <span className="text-[#C88A1A] dark:text-[#FFBE2E]">Real Skill</span>
+              </h2>
+              <p className="mt-2.5 text-sm sm:text-base text-[#5C6B7D] dark:text-[#9AABBC]">
+                A structured 4-stage journey from live technical workshops to accredited portfolio graduation.
+              </p>
+            </div>
+
+            {/* 4 Clickable Step Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+              {methodologySteps.map((step, idx) => {
+                const isSelected = activeMethodStep === idx;
+                return (
+                  <button
+                    key={step.num}
+                    type="button"
+                    onClick={() => setActiveMethodStep(idx)}
+                    className={`relative text-left rounded-2xl border p-5 transition-all duration-200 cursor-pointer ${
+                      isSelected
+                        ? "bg-gradient-to-br from-[#E9AD35] to-[#D49722] border-[#F5C65C] text-[#061526] shadow-lg shadow-[#E9AD35]/20 -translate-y-0.5"
+                        : "bg-white dark:bg-[#0B1D32] border-[#DFDBD2] dark:border-slate-700/60 text-[#071629] dark:text-white hover:border-[#E9AD35]/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <span
+                        className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-extrabold ${
+                          isSelected
+                            ? "bg-[#061526] text-[#E9AD35]"
+                            : "bg-[#F1ECE1] dark:bg-[#132B47] text-[#5C6B7D] dark:text-[#9AABBC]"
+                        }`}
+                      >
+                        {step.num}
+                      </span>
+                      <span
+                        className={`text-[11px] font-bold uppercase tracking-wider ${
+                          isSelected ? "text-[#061526]/80" : "text-[#B88214] dark:text-[#E9AD35]"
+                        }`}
+                      >
+                        Stage {step.num}/4
+                      </span>
+                    </div>
+                    <h3 className="text-base font-extrabold leading-snug">
+                      {step.title}
+                    </h3>
+                    <p
+                      className={`text-xs mt-1 leading-relaxed ${
+                        isSelected ? "text-[#061526]/85 font-medium" : "text-[#5C6B7D] dark:text-[#9AABBC]"
+                      }`}
+                    >
+                      {step.subtitle}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Step Live Preview Card */}
+            {(() => {
+              const current = methodologySteps[activeMethodStep];
+              return (
+                <div className="rounded-2xl border border-[#DFDBD2] dark:border-slate-700/60 bg-white dark:bg-[#0B1D32] p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center shadow-sm">
+                  <div className="lg:col-span-7">
+                    <span className="inline-block rounded-full bg-[#087BCB]/12 dark:bg-[#2EA8FF]/15 text-[#087BCB] dark:text-[#2EA8FF] px-3 py-1 text-xs font-bold mb-3">
+                      {current.badge}
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-[#071629] dark:text-white">
+                      {current.heading}
+                    </h3>
+                    <p className="mt-2.5 text-sm sm:text-[15px] text-[#5C6B7D] dark:text-[#AEBBCC] leading-relaxed">
+                      {current.description}
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-5 rounded-xl border border-[#DFDBD2] dark:border-slate-700/60 bg-[#F7F6F2] dark:bg-[#071628] p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-[#DFDBD2] dark:border-slate-700/50 pb-2.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#B88214] dark:text-[#E9AD35]">
+                        Key Outcomes
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#5C6B7D] dark:text-[#9AABBC]">
+                        {current.meta}
+                      </span>
+                    </div>
+                    <ul className="space-y-2.5">
+                      {current.outcomes.map((out, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-2.5 text-xs sm:text-sm text-[#071629] dark:text-[#E2EAF4] font-medium"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-[#E9AD35] shrink-0 mt-0.5" />
+                          <span>{out}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      </section>
+
       {/* 03 — TRAINING TRACKS SECTION */}
       <section
         id="tracks-section"
@@ -1106,6 +1341,18 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Floating Back-to-Top Button (Athar Signature UX) */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Back to top"
+          title="Back to top"
+          className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] text-[#061526] shadow-lg shadow-[#E9AD35]/30 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+        >
+          <ArrowDown className="w-5 h-5 rotate-180" strokeWidth={2.4} />
+        </button>
       )}
     </div>
   );

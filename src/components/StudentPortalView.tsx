@@ -254,62 +254,201 @@ export default function StudentPortalView({ user }: StudentPortalProps) {
   };
 
   const enrolledTracks = user?.enrollments || [];
+  const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("eelu_student_onboarding_dismissed") === "true";
+    }
+    return false;
+  });
+
+  const dismissOnboarding = () => {
+    setOnboardingDismissed(true);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("eelu_student_onboarding_dismissed", "true");
+    }
+  };
+
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const todayLabel = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const attendancePct = studentStats?.attendanceRate ?? 100;
+  const ringCircumference = 2 * Math.PI * 30;
+  const ringOffset = ringCircumference - (Math.min(100, Math.max(0, attendancePct)) / 100) * ringCircumference;
 
   return (
     <div className="space-y-6">
-      {/* Student Welcome Banner */}
-      <div className="student-welcome-banner dark-preserve bg-gradient-to-r from-[#0D1D32] to-[#10243C] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 shadow-md relative overflow-hidden text-white">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider bg-[#E5A93C]/15 px-2.5 py-0.5 rounded-full border border-[#E5A93C]/30 shadow-sm">
-                Official Student Portal
+      {/* Athar-Style Personal Greeting + Date Row */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-1">
+        <div>
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#071526] dark:text-white">
+            {greeting}, {user?.name?.split(" ")[0] || user?.name}
+          </h1>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            {enrolledTracks.map((en: any) => (
+              <span
+                key={en.track.id}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#E9AD35]/15 border border-[#E9AD35]/35 px-3 py-0.5 text-xs font-semibold text-[#9A6B0E] dark:text-[#F5C65C]"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#E9AD35]" />
+                {en.track.name}
               </span>
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
-                Active Enrolled
-              </span>
+            ))}
+          </div>
+        </div>
+        <span className="text-xs font-medium text-[#5C6B7D] dark:text-[#8FA3B8]">
+          {todayLabel}
+        </span>
+      </div>
+
+      {/* Athar-Style Dismissible 3-Step Onboarding Strip */}
+      {!onboardingDismissed && (
+        <div className="relative rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#E9AD35]" />
+              <h2 className="text-sm sm:text-base font-bold text-[#071526] dark:text-white">
+                Welcome to EELU Aswan! Here&apos;s how to get started
+              </h2>
             </div>
-
-            <h1 className="text-2xl sm:text-3xl font-black text-white mb-1 drop-shadow-sm">
-              Welcome back, {user?.name}! 👋
-            </h1>
-
-            <p className="text-xs text-[#93C5FD] font-medium max-w-xl leading-relaxed">
-              Track your lecture schedules, submit practical assignments, confirm live classroom attendance, and review certified materials.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2 mt-4">
-              <span className="text-xs font-bold text-[#8FA4BD]">Enrolled Tracks:</span>
-              {enrolledTracks.map((en: any) => (
-                <span
-                  key={en.track.id}
-                  className="px-3 py-1 rounded-xl text-xs font-black bg-[#269CF0]/20 text-[#48D5F5] border border-[#269CF0]/30 shadow-sm"
-                >
-                  {en.track.name}
-                </span>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={dismissOnboarding}
+              aria-label="Dismiss guide"
+              className="text-xs font-semibold text-[#5C6B7D] dark:text-[#8FA3B8] hover:text-[#071526] dark:hover:text-white px-2 py-1 rounded-lg hover:bg-[#F3F5F7] dark:hover:bg-white/5 transition-colors cursor-pointer"
+            >
+              Got it
+            </button>
           </div>
 
-          {/* Academic Info Card */}
-          <div className="bg-[#07172A] border border-[#1E3A5F] rounded-2xl p-4 min-w-[220px] text-xs shadow-inner">
-            <span className="text-[10px] uppercase font-black text-[#E5A93C] block mb-2">Academic Profile</span>
-            <div className="space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-[#8FA4BD]">Faculty:</span>
-                <span className="font-bold text-white">{user?.college || "IT / CS"}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <Link
+              href="/sessions"
+              className="group flex items-start gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-[#E9AD35]/60 p-3.5 transition-colors"
+            >
+              <span className="w-9 h-9 rounded-full bg-[#E9AD35]/15 border border-[#E9AD35]/40 text-[#B88214] dark:text-[#E9AD35] flex items-center justify-center shrink-0">
+                <Calendar className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-bold text-[#071526] dark:text-white group-hover:text-[#087BCB] dark:group-hover:text-[#E9AD35] transition-colors">
+                  1. Attend &amp; Check-In
+                </h3>
+                <p className="text-[11.5px] text-[#5C6B7D] dark:text-[#8FA3B8] mt-0.5 leading-snug">
+                  Join live sessions, access lecture files, and scan the hall QR code.
+                </p>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#8FA4BD]">Year:</span>
-                <span className="font-bold text-white">{user?.academicYear || "Year 1"}</span>
+            </Link>
+
+            <Link
+              href="/tasks"
+              className="group flex items-start gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-[#2EA8FF]/60 p-3.5 transition-colors"
+            >
+              <span className="w-9 h-9 rounded-full bg-[#2EA8FF]/15 border border-[#2EA8FF]/35 text-[#087BCB] dark:text-[#2EA8FF] flex items-center justify-center shrink-0">
+                <FileCheck2 className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-bold text-[#071526] dark:text-white group-hover:text-[#087BCB] dark:group-hover:text-[#2EA8FF] transition-colors">
+                  2. Practice &amp; Submit
+                </h3>
+                <p className="text-[11.5px] text-[#5C6B7D] dark:text-[#8FA3B8] mt-0.5 leading-snug">
+                  Complete hands-on assignments before deadlines to earn track points.
+                </p>
               </div>
-              {user?.studentIdNumber && (
-                <div className="flex justify-between">
-                  <span className="text-[#8FA4BD]">University ID:</span>
-                  <span className="font-mono font-bold text-[#48D5F5]">{user?.studentIdNumber}</span>
-                </div>
-              )}
+            </Link>
+
+            <Link
+              href="/certificates"
+              className="group flex items-start gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#183454] bg-[#F7F6F2] dark:bg-[#081627] hover:border-emerald-500/60 p-3.5 transition-colors"
+            >
+              <span className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-xs sm:text-sm font-bold text-[#071526] dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                  3. Track to Graduation
+                </h3>
+                <p className="text-[11.5px] text-[#5C6B7D] dark:text-[#8FA3B8] mt-0.5 leading-snug">
+                  Monitor your weighted leaderboard standing and accredited certificates.
+                </p>
+              </div>
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Athar-Style Progress Goal Ring + Academic Summary Card */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-7 rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 flex items-center justify-between gap-4 shadow-sm">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#B88214] dark:text-[#E9AD35]">
+              Academic Progress Goal
+            </span>
+            <h3 className="text-base sm:text-lg font-bold text-[#071526] dark:text-white mt-1">
+              {attendancePct}% Attendance &amp; {studentStats?.submittedTasks ?? 0} Tasks Submitted
+            </h3>
+            <p className="text-xs text-[#5C6B7D] dark:text-[#8FA3B8] mt-1">
+              Every attended lecture and graded task moves you closer to certification.
+            </p>
+          </div>
+          <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+            <svg className="w-20 h-20 -rotate-90" viewBox="0 0 72 72">
+              <circle
+                cx="36"
+                cy="36"
+                r="30"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="6"
+                className="text-slate-200 dark:text-[#16304D]"
+              />
+              <circle
+                cx="36"
+                cy="36"
+                r="30"
+                fill="none"
+                stroke="#E9AD35"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+              />
+            </svg>
+            <span className="absolute text-sm font-extrabold text-[#071526] dark:text-white">
+              {attendancePct}%
+            </span>
+          </div>
+        </div>
+
+        {/* Compact Academic Profile Card */}
+        <div className="lg:col-span-5 rounded-2xl border border-[#DFDBD2] dark:border-[#1B3554] bg-white dark:bg-[#0B1D32] p-5 text-xs shadow-sm flex flex-col justify-center">
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-[10.5px] uppercase font-bold tracking-wider text-[#B88214] dark:text-[#E9AD35]">
+              Academic Profile
+            </span>
+            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+              Active Enrolled
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex justify-between">
+              <span className="text-[#5C6B7D] dark:text-[#8FA3B8]">Faculty:</span>
+              <span className="font-semibold text-[#071526] dark:text-white">{user?.college || "IT / CS"}</span>
             </div>
+            <div className="flex justify-between">
+              <span className="text-[#5C6B7D] dark:text-[#8FA3B8]">Academic Year:</span>
+              <span className="font-semibold text-[#071526] dark:text-white">{user?.academicYear || "Year 1"}</span>
+            </div>
+            {user?.studentIdNumber && (
+              <div className="flex justify-between">
+                <span className="text-[#5C6B7D] dark:text-[#8FA3B8]">University ID:</span>
+                <span className="font-mono font-bold text-[#087BCB] dark:text-[#2EA8FF]">{user?.studentIdNumber}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

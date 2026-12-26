@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import AswanBrand from "@/components/AswanBrand";
 import {
@@ -29,6 +29,7 @@ import {
   Phone,
   Mail,
   Settings,
+  Globe,
 } from "lucide-react";
 
 interface UserData {
@@ -58,6 +59,22 @@ export default function TopNav({
   onTrackChange?: (trackId: string) => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const currentPageLabel = (() => {
+    if (!pathname || pathname === "/dashboard") return "Dashboard Overview";
+    if (pathname.startsWith("/sessions")) return "Session Hubs";
+    if (pathname.startsWith("/tasks")) return "Tasks & Assignments";
+    if (pathname.startsWith("/attendance")) return "Classroom Attendance";
+    if (pathname.startsWith("/halls")) return "Campus Timetables & Halls";
+    if (pathname.startsWith("/leaderboard")) return "Weighted Leaderboard";
+    if (pathname.startsWith("/certificates")) return "Certificates Hub";
+    if (pathname.startsWith("/report")) return "Reports & Analytics";
+    if (pathname.startsWith("/admin/students")) return "Student Admissions";
+    if (pathname.startsWith("/admin/teams")) return "Tracks & Team Structure";
+    if (pathname.startsWith("/admin/tracks")) return "Manage Tracks";
+    if (pathname.startsWith("/admin/leadership")) return "Leadership Board";
+    return "Branch Portal";
+  })();
   const [user, setUser] = useState<UserData | null>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -310,10 +327,30 @@ export default function TopNav({
               </span>
             </div>
           </Link>
+
+          {/* Athar-Style Current Workspace / Page Indicator (Desktop) */}
+          <div className="hidden lg:flex items-center gap-3 pl-3 ml-1 border-l border-[#183454]">
+            <div className="leading-tight">
+              <span className="block text-[10px] font-medium text-[#8FA3B8]">
+                {isStudent ? "Student Workspace" : isInstructor ? "Instructor Workspace" : "Executive Workspace"}
+              </span>
+              <span className="block text-xs font-bold text-white">
+                {currentPageLabel}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Right: Scoped Track Filter + Clean Theme Toggle + Notifications + Profile */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Right: Scoped Track Filter + Main Website Pill + Clean Theme Toggle + Notifications + Profile */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Athar-Style Main Website Quick Link Pill */}
+          <Link
+            href="/"
+            className="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-[#0C1F38] border border-[#1D3554] hover:border-[#E9AD35] px-3 py-1.5 text-xs font-semibold text-[#D5DFEB] hover:text-white transition-colors"
+          >
+            <Globe className="w-3.5 h-3.5 text-[#E9AD35]" />
+            <span>Main Website</span>
+          </Link>
           {/* Track Selector Pill: Strictly Role Scoped */}
           {isInstructor ? (
             <div className="hidden md:flex bg-[#0C1F38] border border-[#1D3554] text-[#E2E8F0] font-semibold text-xs py-1.5 px-3 rounded-lg items-center gap-2">
