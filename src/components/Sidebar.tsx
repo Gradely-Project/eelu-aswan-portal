@@ -407,21 +407,13 @@ export default function Sidebar({
                         : "text-[#142B42] dark:text-[#F4F6F8]/85 font-medium hover:bg-[#F3F5F7] dark:hover:bg-[#0D2742] hover:text-[#071A2B] dark:hover:text-white"
                     }`}
                   >
-                    {/* Subtle Thin Side Indicator */}
-                    {isActive && !isCollapsedDesktop && (
-                      <span
-                        className="absolute left-1 top-2.5 bottom-2.5 w-[2.5px] rounded-full bg-[#071A2B]/80"
-                        aria-hidden="true"
-                      />
-                    )}
-
                     <Icon
-                      className={`w-[19px] h-[19px] shrink-0 transition-colors ${
+                      className={`w-[18px] h-[18px] shrink-0 transition-colors ${
                         isActive
                           ? "text-[#071A2B]"
                           : "text-[#68798A] dark:text-[#9AABBC] group-hover:text-[#142B42] dark:group-hover:text-white"
                       }`}
-                      strokeWidth={isActive ? 2.1 : 1.75}
+                      strokeWidth={isActive ? 2 : 1.75}
                       aria-hidden="true"
                     />
 
@@ -460,23 +452,18 @@ export default function Sidebar({
               />
             </div>
           ) : (
-            <div className="rounded-[10px] bg-[#F7F7F3] dark:bg-[#0D2742] border border-[#E4E7EB] dark:border-[#183656] p-[14px]">
+            <div className="rounded-[10px] bg-[#F7F7F3] dark:bg-[#0D2742] border border-[#E4E7EB] dark:border-[#183656] p-3.5">
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-[8px] bg-[#071A2B] dark:bg-[#061525] border border-[#183656] text-[#E9AD35] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
-                    {supervisorInitials}
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-[14px] font-bold text-[#142B42] dark:text-[#F4F6F8] leading-snug whitespace-normal break-words">
-                      {supervisor.name}
-                    </h4>
-                    <p className="text-[12px] font-semibold text-[#B88214] dark:text-[#E9AD35] leading-snug mt-0.5">
-                      Branch Supervisor
-                    </p>
-                    <p className="text-[11.5px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-snug mt-0.5">
-                      {academicPosition}
-                    </p>
-                  </div>
+                <div className="min-w-0">
+                  <h4 className="text-[13.5px] font-bold text-[#142B42] dark:text-[#F4F6F8] leading-snug whitespace-normal break-words">
+                    {supervisor.name}
+                  </h4>
+                  <p className="text-[12px] font-semibold text-[#B88214] dark:text-[#E9AD35] leading-snug mt-0.5">
+                    Branch Supervisor
+                  </p>
+                  <p className="text-[11.5px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-snug mt-0.5">
+                    {academicPosition}
+                  </p>
                 </div>
 
                 {isAdmin && (
