@@ -78,7 +78,7 @@ html.light-mode body {
   color: #071526 !important;
 }
 
-/* 1. Portal Shell: TopNav (.portal-header) & Sidebar (aside) ALWAYS stay signature Primary Navy #071526 in BOTH modes */
+/* 1. Portal TopNav (.portal-header) stays Primary Navy #071526 in BOTH modes; Sidebar adapts cleanly to Light (#F7F7F3) & Dark (#071A2B) */
 html.light-mode .portal-header {
   background-color: #071526 !important;
   border-color: #162B45 !important;
@@ -87,29 +87,6 @@ html.light-mode .portal-header {
 
 html.light-mode .portal-header * {
   border-color: #162B45;
-}
-
-html.light-mode aside {
-  background-color: #071526 !important;
-  border-color: #162B45 !important;
-  color: #F5F7FA !important;
-}
-
-html.light-mode aside .bg-\[\#07172A\] {
-  background-color: #07172A !important;
-}
-
-html.light-mode aside .bg-\[\#0D1D32\] {
-  background-color: #0D1D32 !important;
-  border-color: #1E3A5F !important;
-}
-
-html.light-mode aside .text-\[\#8FA4BD\] {
-  color: #8FA4BD !important;
-}
-
-html.light-mode aside .text-\[\#F5F7FB\] {
-  color: #F5F7FB !important;
 }
 
 /* Landing Page Light Mode: Bright, luxurious, high-contrast */

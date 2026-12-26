@@ -9,21 +9,18 @@ import {
   FileCheck2,
   Users,
   Award,
-  CalendarDays,
   FileText,
   UserCheck,
   Layers,
   Crown,
-  Sparkles,
   GraduationCap,
-  ExternalLink,
   ShieldCheck,
   Building2,
   Edit2,
-  Phone,
-  Mail,
   X,
   CheckCircle2,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -48,6 +45,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const [internalMobileOpen, setInternalMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const [effectiveRole, setEffectiveRole] = useState<string>(() => {
     if (typeof window !== "undefined") {
@@ -57,7 +55,7 @@ export default function Sidebar({
     return userRole || "STUDENT";
   });
 
-  // Dynamic Supervisor Card State (Cached in localStorage to eliminate flicker)
+  // Official Fixed Branch Supervisor Information (consistent for all users; editable only by Main Admin)
   const [supervisor, setSupervisor] = useState<SupervisorInfo>(() => {
     if (typeof window !== "undefined") {
       const cached = localStorage.getItem("eelu_supervisor_card");
@@ -69,11 +67,11 @@ export default function Sidebar({
     }
     return {
       name: "Abdelrahman Mahmoud",
-      title: "Teaching Assistant & Branch Supervisor",
+      title: "Teaching Assistant",
       phone: "01126575146",
       email: "amhmooudsaber@eelu.edu.eg",
       linkedin: "https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0",
-      statusBadge: "Active Supervision",
+      statusBadge: "Active",
     };
   });
 
@@ -88,6 +86,23 @@ export default function Sidebar({
   const [supervisorSavedMsg, setSupervisorSavedMsg] = useState(false);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedCollapsed = localStorage.getItem("eelu_sidebar_collapsed");
+      if (savedCollapsed === "true") setCollapsed(true);
+    }
+  }, []);
+
+  const toggleCollapse = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("eelu_sidebar_collapsed", String(next));
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
     if (userRole) {
       setEffectiveRole(userRole);
       if (typeof window !== "undefined") {
@@ -99,7 +114,7 @@ export default function Sidebar({
     }
   }, [userRole]);
 
-  // Fetch Supervisor Info
+  // Fetch Official Branch Supervisor Info
   useEffect(() => {
     fetch("/api/admin/supervisor-info", { cache: "no-store" })
       .then((r) => r.json())
@@ -110,10 +125,12 @@ export default function Sidebar({
             localStorage.setItem("eelu_supervisor_card", JSON.stringify(data.info));
           }
           setEditName(data.info.name || "Abdelrahman Mahmoud");
-          setEditTitle(data.info.title || "Software Engineer & Branch Supervisor");
+          setEditTitle(data.info.title || "Teaching Assistant");
           setEditPhone(data.info.phone || "");
           setEditEmail(data.info.email || "");
-          setEditLinkedin(data.info.linkedin || "https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0");
+          setEditLinkedin(
+            data.info.linkedin || "https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"
+          );
         }
       })
       .catch(() => {});
@@ -161,6 +178,9 @@ export default function Sidebar({
       const data = await res.json();
       if (res.ok) {
         setSupervisor(data.info);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("eelu_supervisor_card", JSON.stringify(data.info));
+        }
         setSupervisorSavedMsg(true);
         setTimeout(() => {
           setSupervisorSavedMsg(false);
@@ -176,87 +196,94 @@ export default function Sidebar({
     }
   };
 
+  // Preserves 100% of existing routes, ordering, and exact RBAC visibility rules
   const navigation = [
     {
       name: isStudent ? "Student Portal" : "Dashboard Overview",
       href: "/dashboard",
       icon: LayoutDashboard,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
     },
     {
       name: isStudent ? "My Lectures & Materials" : "Session Hubs",
       href: "/sessions",
       icon: Calendar,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
     },
     {
       name: isStudent ? "Assignments & Submissions" : "Tasks & Assignments",
       href: "/tasks",
       icon: FileCheck2,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
     },
     {
       name: isStudent ? "Attendance & Check-in" : "Classroom Attendance",
       href: "/attendance",
       icon: Users,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
     },
     {
       name: "Campus Timetables & Hall Booking",
       href: "/halls",
       icon: Building2,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
-      show: !isStudent, // Available to Admin, Chairperson, Head, Vice Head, Core
+      show: !isStudent,
     },
     {
       name: isStudent ? "Track Leaderboard" : "Weighted Leaderboard",
       href: "/leaderboard",
       icon: Award,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
     },
     {
       name: isStudent ? "My Certificates" : "Certificates Hub",
       href: "/certificates",
       icon: GraduationCap,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
-      badge: undefined, // Removed per user request
     },
     {
-      name: isStudent ? "My Academic Transcript" : isInstructor ? "Track Performance Reports" : "Reports & Export Suite",
+      name: isStudent
+        ? "My Academic Transcript"
+        : isInstructor
+        ? "Track Performance Reports"
+        : "Reports & Export Suite",
       href: "/report",
       icon: FileText,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
       show: true,
     },
     {
       name: "Student Admissions & Suspension",
       href: "/admin/students",
       icon: UserCheck,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
       show: isExec,
     },
     {
       name: "Tracks & Team Structure",
       href: "/admin/teams",
       icon: Layers,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
       show: isAdmin,
     },
     {
       name: "Manage Tracks (Add/Delete)",
       href: "/admin/tracks",
       icon: Layers,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
       show: isAdmin,
     },
     {
       name: "Leadership Board",
       href: "/admin/leadership",
       icon: Crown,
-      activeColor: "bg-[#E5A93C] text-[#07172A] font-black shadow-lg shadow-[#E5A93C]/25",
       show: isAdmin,
     },
   ];
+
+  // Clean academic title (avoid duplicating "Branch Supervisor" if already shown as Official Role)
+  const academicPosition = supervisor.title
+    ? supervisor.title.replace(/\s*&\s*Branch Supervisor/i, "").trim() || "Teaching Assistant"
+    : "Teaching Assistant";
+
+  const supervisorInitials = supervisor.name
+    .split(" ")
+    .filter(Boolean)
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  const isCollapsedDesktop = collapsed && !isDrawerOpen;
 
   return (
     <>
@@ -264,219 +291,333 @@ export default function Sidebar({
       {isDrawerOpen && (
         <div
           onClick={handleClose}
-          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
         />
       )}
 
       <aside
-        className={`w-64 bg-[#071A2E] border-r border-[#1B324B] flex flex-col flex-shrink-0 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto p-4 no-print select-none z-40 transition-all duration-300 ${
-          isDrawerOpen
-            ? "fixed inset-y-0 left-0 top-0 h-full z-50 shadow-2xl flex"
-            : "hidden lg:flex"
-        }`}
+        aria-label="Sidebar Navigation"
+        className={`no-print select-none flex-shrink-0 flex flex-col border-r transition-[width] duration-200 ease-out
+          bg-[#F7F7F3] dark:bg-[#071A2B] border-[#E2E1D9] dark:border-[#132E4A]
+          text-[#071A2B] dark:text-white
+          ${
+            isDrawerOpen
+              ? "fixed inset-y-0 left-0 top-0 h-screen w-[296px] z-50 flex shadow-2xl"
+              : `hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] z-30 ${
+                  isCollapsedDesktop ? "w-[80px]" : "w-[296px]"
+                }`
+          }
+        `}
       >
-        {/* Role-Contextual Section Label & Close Button on Mobile */}
-        <div className="flex items-center justify-between px-2.5 py-1.5 mb-2 border-b border-[#1B324B]/80">
-          <div className="text-[10px] font-bold tracking-[0.16em] text-[#E6AC35] uppercase">
-            {isAdmin
-              ? "System Administration"
-              : isExec
-              ? "Executive Portal"
-              : isInstructor
-              ? "Track Management"
-              : "Student Portal"}
-          </div>
-          {isDrawerOpen && (
+        {/* SECTION 1: BRANDING HEADER + COLLAPSE TOGGLE */}
+        <div
+          className={`shrink-0 flex items-center border-b border-[#E2E1D9] dark:border-[#132E4A] px-4 py-4 ${
+            isCollapsedDesktop ? "justify-center flex-col gap-2.5" : "justify-between gap-3"
+          }`}
+        >
+          <Link
+            href="/dashboard"
+            onClick={handleClose}
+            className="flex items-center gap-3 min-w-0 group"
+            title="EELU Aswan Student Branch"
+          >
+            <div className="w-10 h-10 rounded-[10px] bg-white p-1.5 border border-[#E2E1D9] dark:border-white/15 flex items-center justify-center shrink-0">
+              <img
+                src="/logo_icon.png"
+                alt="EELU Aswan Student Branch Logo"
+                className="w-full h-full object-contain"
+              />
+            </div>
+            {!isCollapsedDesktop && (
+              <div className="min-w-0">
+                <span className="block text-[15px] font-bold tracking-tight text-[#071A2B] dark:text-white leading-tight">
+                  EELU Aswan
+                </span>
+                <span className="block text-[11px] font-medium text-[#5A6D82] dark:text-[#8FA3B8] leading-tight mt-0.5">
+                  Student Branch
+                </span>
+              </div>
+            )}
+          </Link>
+
+          {/* Mobile Close Button */}
+          {isDrawerOpen ? (
             <button
+              type="button"
               onClick={handleClose}
-              className="lg:hidden p-1 rounded-lg text-[#A8B6C7] hover:text-white"
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 rounded-lg text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white hover:bg-[#EAEAE3] dark:hover:bg-[#0D2742] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
+            </button>
+          ) : (
+            /* Desktop Collapse / Expand Toggle */
+            <button
+              type="button"
+              onClick={toggleCollapse}
+              title={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white hover:bg-[#EAEAE3] dark:hover:bg-[#0D2742] transition-colors cursor-pointer shrink-0"
+            >
+              {isCollapsedDesktop ? (
+                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+              )}
             </button>
           )}
         </div>
 
-        <nav className="space-y-1 flex-1 overflow-y-auto pr-1">
-          {navigation
-            .filter((item) => item.show !== false)
-            .map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+        {/* SECTION 2: NAVIGATION MENU */}
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          {!isCollapsedDesktop && (
+            <div className="px-3 mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B88214] dark:text-[#E9AD35]">
+              {isAdmin
+                ? "System Administration"
+                : isExec
+                ? "Executive Portal"
+                : isInstructor
+                ? "Track Management"
+                : "Academic Menu"}
+            </div>
+          )}
 
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={handleClose}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] transition-colors group ${
-                    isActive
-                      ? "bg-[#E6AC35] text-[#071A2E] font-bold shadow-sm"
-                      : "text-[#A8B6C7] font-medium hover:text-white hover:bg-[#102B46]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
+          <nav className="space-y-1.5">
+            {navigation
+              .filter((item) => item.show !== false)
+              .map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  pathname === item.href ||
+                  (item.href !== "/dashboard" && pathname.startsWith(item.href));
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={handleClose}
+                    title={isCollapsedDesktop ? item.name : undefined}
+                    className={`group relative flex items-center rounded-[10px] transition-colors duration-150 ${
+                      isCollapsedDesktop
+                        ? "justify-center h-12 w-12 mx-auto"
+                        : "min-h-[48px] px-3.5 py-2.5 gap-3"
+                    } ${
+                      isActive
+                        ? "bg-[#E9AD35] text-[#071A2B] font-semibold"
+                        : "text-[#33475B] dark:text-[#CBD5E1] font-medium hover:bg-[#EAEAE3] dark:hover:bg-[#0D2742] hover:text-[#071A2B] dark:hover:text-white"
+                    }`}
+                  >
+                    {/* Crisp Vertical Active Indicator */}
+                    {isActive && !isCollapsedDesktop && (
+                      <span
+                        className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-[#071A2B]"
+                        aria-hidden="true"
+                      />
+                    )}
+
                     <Icon
-                      className={`w-4 h-4 flex-shrink-0 transition-colors ${
+                      className={`w-[18px] h-[18px] shrink-0 transition-colors ${
                         isActive
-                          ? "text-[#071A2E]"
-                          : "text-[#7B93AD] group-hover:text-[#E6AC35]"
+                          ? "text-[#071A2B]"
+                          : "text-[#5A6D82] dark:text-[#8FA3B8] group-hover:text-[#071A2B] dark:group-hover:text-[#F5C65C]"
                       }`}
-                      strokeWidth={isActive ? 2.25 : 1.75}
+                      strokeWidth={isActive ? 2.1 : 1.75}
+                      aria-hidden="true"
                     />
-                    <span className="truncate">{item.name}</span>
+
+                    {!isCollapsedDesktop && (
+                      <span className="text-[13.5px] leading-snug whitespace-normal break-words">
+                        {item.name}
+                      </span>
+                    )}
+
+                    {/* Hover Tooltip when Collapsed */}
+                    {isCollapsedDesktop && (
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#061525] border border-[#1D3A5C] px-3 py-1.5 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                      >
+                        {item.name}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+          </nav>
+        </div>
+
+        {/* SECTION 3: OFFICIAL BRANCH SUPERVISOR INFORMATION (Fixed across all users — NOT a User Profile) */}
+        <div className="shrink-0 border-t border-[#E2E1D9] dark:border-[#132E4A] p-3.5">
+          {isCollapsedDesktop ? (
+            <div
+              title={`${supervisor.name} — Branch Supervisor (${academicPosition})`}
+              className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#ECECE5] dark:bg-[#0D2742] border border-[#DBD9CE] dark:border-[#1A395B] text-xs font-bold text-[#071A2B] dark:text-[#E9AD35]"
+            >
+              {supervisorInitials}
+              <span
+                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-[#F7F7F3] dark:ring-[#071A2B]"
+                aria-label="Active"
+              />
+            </div>
+          ) : (
+            <div className="rounded-[12px] bg-[#EFEFE9] dark:bg-[#0D2742] border border-[#DFDDD4] dark:border-[#183656] p-3.5">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-[10px] bg-[#071A2B] dark:bg-[#061525] border border-[#183656] text-[#E9AD35] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
+                    {supervisorInitials}
                   </div>
-                </Link>
-              );
-            })}
-        </nav>
+                  <div className="min-w-0">
+                    <h4 className="text-[14px] font-bold text-[#071A2B] dark:text-white leading-snug whitespace-normal break-words">
+                      {supervisor.name}
+                    </h4>
+                    <p className="text-[12px] font-semibold text-[#B88214] dark:text-[#E9AD35] leading-snug mt-0.5">
+                      Branch Supervisor
+                    </p>
+                    <p className="text-[11.5px] font-medium text-[#5A6D82] dark:text-[#8FA3B8] leading-snug mt-0.5">
+                      {academicPosition}
+                    </p>
+                  </div>
+                </div>
 
-        {/* Bottom Professional User Identity Panel (Full Name Never Truncated) */}
-        <div className="pt-3 mt-3 border-t border-[#162B45]">
-          <div className="bg-[#0C1F38] p-3.5 rounded-xl border border-[#1D3554] transition-colors relative">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-[#D6A64A]/15 border border-[#D6A64A]/35 text-[#D6A64A] flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">
-                  {supervisor.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .slice(0, 2)
-                    .join("")
-                    .toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <h4 className="text-[13px] font-bold text-white leading-snug break-words">
-                    {supervisor.name}
-                  </h4>
-                  <p className="text-[11px] font-semibold text-[#D6A64A] mt-0.5 leading-snug">
-                    Branch Supervisor
-                  </p>
-                </div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setShowEditSupervisorModal(true)}
+                    title="Edit Branch Supervisor Information"
+                    aria-label="Edit Branch Supervisor Information"
+                    className="p-1.5 rounded-lg text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white hover:bg-[#E2E1D9] dark:hover:bg-[#061525] transition-colors cursor-pointer shrink-0"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
-              {isAdmin && (
-                <button
-                  onClick={() => setShowEditSupervisorModal(true)}
-                  title="Edit Supervisor Details"
-                  className="p-1.5 rounded-lg bg-[#071526] text-[#9EB0C4] hover:text-white transition-colors cursor-pointer shrink-0"
-                >
-                  <Edit2 className="w-3 h-3" />
-                </button>
-              )}
-            </div>
 
-            <p className="text-[11px] text-[#9EB0C4] leading-snug mb-2">
-              {supervisor.title}
-            </p>
-
-            <div className="flex items-center justify-between pt-2 border-t border-[#162B45] text-[10px]">
-              <span className="text-[#8095AD] font-medium">EELU Aswan Student Branch</span>
-              <span className="inline-flex items-center gap-1 font-semibold text-emerald-400 shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Active
-              </span>
+              <div className="mt-3 pt-2.5 border-t border-[#DFDDD4] dark:border-[#183656] flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-[#475569] dark:text-[#8FA3B8] leading-tight">
+                  EELU Aswan Student Branch
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Active
+                </span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </aside>
 
-      {/* Main Admin Supervisor Edit Modal */}
+      {/* Main Admin Supervisor Edit Modal (Preserved Intact) */}
       {showEditSupervisorModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 max-w-md w-full shadow-2xl relative">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#1E3A5F]">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-[#E5A93C]/20 text-[#E5A93C] border border-[#E5A93C]/30 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#0D2742] border border-[#E2E1D9] dark:border-[#183656] rounded-2xl p-6 max-w-md w-full shadow-xl relative">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E2E1D9] dark:border-[#183656]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#E9AD35]/15 text-[#B88214] dark:text-[#E9AD35] border border-[#E9AD35]/30 flex items-center justify-center">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-[#F5F7FB]">Edit Branch Supervisor Card</h3>
-                  <span className="text-[10px] text-[#8FA4BD]">Updates the bottom-left profile card across the site</span>
+                  <h3 className="text-sm font-bold text-[#071A2B] dark:text-white">
+                    Edit Branch Supervisor Information
+                  </h3>
+                  <span className="text-[11px] text-[#5A6D82] dark:text-[#8FA3B8]">
+                    Updates the official supervisor card across all pages
+                  </span>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowEditSupervisorModal(false)}
-                className="p-1 rounded-lg text-[#8FA4BD] hover:text-white"
+                className="p-1 rounded-lg text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {supervisorSavedMsg && (
-              <div className="mb-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                <span>Supervisor details updated successfully!</span>
+              <div className="mb-3 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Supervisor information updated successfully.</span>
               </div>
             )}
 
             <form onSubmit={handleSaveSupervisor} className="space-y-3 text-xs">
               <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">Supervisor Name *</label>
+                <label className="block text-[#475569] dark:text-[#8FA3B8] font-semibold mb-1">
+                  Supervisor Name *
+                </label>
                 <input
                   type="text"
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                  className="w-full bg-[#F7F7F3] dark:bg-[#071A2B] border border-[#DFDDD4] dark:border-[#183656] rounded-lg px-3 py-2 text-xs text-[#071A2B] dark:text-white focus:outline-none focus:border-[#E9AD35]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">Role / Job Title *</label>
+                <label className="block text-[#475569] dark:text-[#8FA3B8] font-semibold mb-1">
+                  Academic Position *
+                </label>
                 <input
                   type="text"
                   required
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                  className="w-full bg-[#F7F7F3] dark:bg-[#071A2B] border border-[#DFDDD4] dark:border-[#183656] rounded-lg px-3 py-2 text-xs text-[#071A2B] dark:text-white focus:outline-none focus:border-[#E9AD35]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">Contact Phone Number</label>
+                <label className="block text-[#475569] dark:text-[#8FA3B8] font-semibold mb-1">
+                  Contact Phone Number
+                </label>
                 <input
                   type="tel"
                   placeholder="e.g. +20 100 123 4567"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                  className="w-full bg-[#F7F7F3] dark:bg-[#071A2B] border border-[#DFDDD4] dark:border-[#183656] rounded-lg px-3 py-2 text-xs text-[#071A2B] dark:text-white focus:outline-none focus:border-[#E9AD35]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">Official Email Address</label>
+                <label className="block text-[#475569] dark:text-[#8FA3B8] font-semibold mb-1">
+                  Official Email Address
+                </label>
                 <input
                   type="email"
                   placeholder="e.g. abdelrahman@branch.eelu.edu.eg"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                  className="w-full bg-[#F7F7F3] dark:bg-[#071A2B] border border-[#DFDDD4] dark:border-[#183656] rounded-lg px-3 py-2 text-xs text-[#071A2B] dark:text-white focus:outline-none focus:border-[#E9AD35]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">LinkedIn Profile URL</label>
+                <label className="block text-[#475569] dark:text-[#8FA3B8] font-semibold mb-1">
+                  LinkedIn Profile URL
+                </label>
                 <input
                   type="url"
                   placeholder="https://www.linkedin.com/in/..."
                   value={editLinkedin}
                   onChange={(e) => setEditLinkedin(e.target.value)}
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#269CF0]"
+                  className="w-full bg-[#F7F7F3] dark:bg-[#071A2B] border border-[#DFDDD4] dark:border-[#183656] rounded-lg px-3 py-2 text-xs text-[#071A2B] dark:text-white focus:outline-none focus:border-[#E9AD35]"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[#1E3A5F]">
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-[#E2E1D9] dark:border-[#183656]">
                 <button
                   type="button"
                   onClick={() => setShowEditSupervisorModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-[#8FA4BD] hover:text-white"
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-[#5A6D82] dark:text-[#8FA3B8] hover:text-[#071A2B] dark:hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingSupervisor}
-                  className="px-5 py-2 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white text-xs font-black shadow-md cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-lg bg-[#E9AD35] hover:bg-[#F5C65C] text-[#071A2B] text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   {savingSupervisor ? "Saving..." : "Save Changes"}
                 </button>
