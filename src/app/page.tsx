@@ -61,37 +61,7 @@ export default function LandingPage() {
   const [signInModalOpen, setSignInModalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<"home" | "tracks" | "team">("home");
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [countProgress, setCountProgress] = useState(0);
   const signInTriggerRef = useRef<HTMLButtonElement | null>(null);
-
-  // Smooth count-up animation for Hero impact statistics bar
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      setCountProgress(1);
-      return;
-    }
-
-    let frameId = 0;
-    const duration = 1400;
-    const start = performance.now();
-
-    const step = (now: number) => {
-      const elapsed = now - start;
-      const t = Math.min(1, elapsed / duration);
-      // Ease-out cubic for smooth natural deceleration
-      const eased = 1 - Math.pow(1 - t, 3);
-      setCountProgress(eased);
-      if (t < 1) {
-        frameId = requestAnimationFrame(step);
-      }
-    };
-
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
-  }, []);
 
   // Active section detection on scroll
   useEffect(() => {
@@ -735,59 +705,6 @@ export default function LandingPage() {
                 <span>Explore Tracks</span>
                 <ArrowDown className="h-5 w-5 transition-transform duration-200 group-hover:translate-y-0.5" strokeWidth={2.2} aria-hidden="true" />
               </button>
-            </div>
-          </div>
-
-          {/* Floating Animated Count-Up Statistics Bar docked cleanly inside the bottom of the Hero */}
-          <div className="mt-12 sm:mt-16 w-full">
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-white/12 rounded-2xl border border-white/15 bg-[#07182C]/85 backdrop-blur-md shadow-2xl overflow-hidden">
-              {[
-                {
-                  value: Math.round((dynamicTracks.length || 5) * countProgress),
-                  suffix: "",
-                  label: "Specialized Training Tracks",
-                  Icon: Layers,
-                },
-                {
-                  value: Math.round(10 * countProgress),
-                  suffix: "+",
-                  label: "Weeks of Intensive Practice",
-                  Icon: Clock,
-                },
-                {
-                  value: Math.round(100 * countProgress),
-                  suffix: "%",
-                  label: "Practical Real-World Projects",
-                  Icon: Code,
-                },
-                {
-                  value: Math.round(2026 * countProgress),
-                  suffix: "",
-                  label: "Official EELU Aswan Season",
-                  Icon: GraduationCap,
-                },
-              ].map((stat, idx) => {
-                const StatIcon = stat.Icon;
-                return (
-                  <div
-                    key={idx}
-                    className="px-5 py-5 sm:px-7 sm:py-6 flex items-center justify-between gap-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-2xl sm:text-[34px] font-extrabold tracking-tight text-white leading-none tabular-nums">
-                        {stat.value}
-                        {stat.suffix}
-                      </p>
-                      <p className="mt-2 text-xs sm:text-[13px] font-medium text-[#CBD5E1] leading-snug">
-                        {stat.label}
-                      </p>
-                    </div>
-                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-[#E9AD35]/35 bg-[#E9AD35]/10 text-[#E9AD35] flex items-center justify-center shrink-0">
-                      <StatIcon className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </div>
         </div>
