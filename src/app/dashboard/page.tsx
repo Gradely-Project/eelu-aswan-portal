@@ -404,27 +404,27 @@ export default function DashboardPage() {
         <Sidebar userRole={user?.role} />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl mx-auto w-full min-w-0">
-          {/* 1. Panoramic Aswan Nile Welcome Banner (Matches Approved Reference) */}
-          <div className="dark-preserve relative overflow-hidden rounded-2xl border border-[#162B45] bg-[#071526] shadow-md min-h-[155px] sm:min-h-[180px] flex items-center">
+          {/* 1. Refined Panoramic Aswan Nile Welcome Banner */}
+          <div className="dark-preserve relative overflow-hidden rounded-xl border border-[#162B45] bg-[#071526] min-h-[136px] sm:min-h-[154px] flex items-center">
             <img
               src="/redesign/dashboard-nile-banner.jpg"
               alt="Aswan Nile and Felucca"
-              className="absolute inset-0 h-full w-full object-cover object-center select-none pointer-events-none"
+              className="absolute inset-0 h-full w-full object-cover object-[70%_45%] select-none pointer-events-none"
             />
             <div
-              className="absolute inset-0 bg-gradient-to-r from-[#071526] via-[#071526]/75 to-transparent"
+              className="absolute inset-0 bg-gradient-to-r from-[#071526] via-[#071526]/72 to-transparent"
               aria-hidden="true"
             />
-            <div className="relative z-10 px-6 sm:px-9 py-6 max-w-xl">
-              <p className="text-xs sm:text-sm font-medium text-[#E2E8F0] mb-0.5">
+            <div className="relative z-10 px-5 sm:px-8 py-5 max-w-xl">
+              <p className="text-xs font-medium text-[#CBD5E1] mb-0.5">
                 Welcome to
               </p>
-              <h1 className="text-2xl sm:text-[32px] font-extrabold tracking-tight text-white leading-tight">
+              <h1 className="text-xl sm:text-[26px] font-bold tracking-tight text-white leading-tight">
                 EELU Aswan <span className="text-[#E6AC35]">Student Branch</span>
               </h1>
-              <div className="mt-2.5 flex items-center gap-2.5">
-                <span className="h-4 w-1 rounded-full bg-[#E6AC35]" aria-hidden="true" />
-                <span className="text-xs sm:text-sm font-semibold text-[#E2E8F0]">
+              <div className="mt-2 flex items-center gap-2">
+                <span className="h-3.5 w-1 rounded-full bg-[#E6AC35]" aria-hidden="true" />
+                <span className="text-xs font-medium text-[#E2E8F0]">
                   {user?.role === "ADMIN"
                     ? "System Administration"
                     : user?.role === "CHAIR_PERSON"
@@ -520,39 +520,39 @@ export default function DashboardPage() {
                   <span className="h-px flex-1 bg-[#DCE3EC] dark:bg-[#263D55]" />
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowBroadcastModal(true)}
+                    className="dark-preserve flex items-center justify-center gap-2 rounded-lg bg-[#E6AC35] hover:bg-[#F0BC4D] text-[#071526] px-3 py-3 text-center transition-colors cursor-pointer"
+                  >
+                    <Megaphone className="w-4 h-4 shrink-0" strokeWidth={2} />
+                    <span className="text-xs font-bold leading-tight">Send Announcement</span>
+                  </button>
+
                   <a
                     href="#student-directory-section"
-                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#0B2A4A] hover:bg-[#103860] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] text-[#071526] dark:text-white px-3 py-3 text-center transition-colors"
                   >
-                    <Users className="w-6 h-6 text-white" strokeWidth={1.75} />
-                    <span className="text-xs font-bold leading-tight">View Students</span>
+                    <Users className="w-4 h-4 shrink-0 text-[#5C6B7D] dark:text-[#9EB0C4]" strokeWidth={1.75} />
+                    <span className="text-xs font-semibold leading-tight">View Students</span>
                   </a>
 
                   <Link
                     href="/tasks"
-                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E5A935] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] text-[#071526] dark:text-white px-3 py-3 text-center transition-colors"
                   >
-                    <FileCheck2 className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
-                    <span className="text-xs font-bold leading-tight">Create Task</span>
+                    <FileCheck2 className="w-4 h-4 shrink-0 text-[#5C6B7D] dark:text-[#9EB0C4]" strokeWidth={1.75} />
+                    <span className="text-xs font-semibold leading-tight">Create Task</span>
                   </Link>
 
                   <Link
                     href="/sessions"
-                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#0B2A4A] hover:bg-[#103860] text-white p-4 text-center transition-all shadow-sm hover:-translate-y-0.5"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827] hover:bg-[#EFECE5] dark:hover:bg-[#122B4B] text-[#071526] dark:text-white px-3 py-3 text-center transition-colors"
                   >
-                    <Calendar className="w-6 h-6 text-white" strokeWidth={1.75} />
-                    <span className="text-xs font-bold leading-tight">Manage Sessions</span>
+                    <Calendar className="w-4 h-4 shrink-0 text-[#5C6B7D] dark:text-[#9EB0C4]" strokeWidth={1.75} />
+                    <span className="text-xs font-semibold leading-tight">Manage Sessions</span>
                   </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowBroadcastModal(true)}
-                    className="dark-preserve flex flex-col items-center justify-center gap-2.5 rounded-xl bg-[#E5A935] hover:bg-[#F0BC4D] text-[#071A2E] p-4 text-center transition-all shadow-sm hover:-translate-y-0.5 cursor-pointer"
-                  >
-                    <Megaphone className="w-6 h-6 text-[#071A2E]" strokeWidth={1.75} />
-                    <span className="text-xs font-bold leading-tight">Send Announcement</span>
-                  </button>
                 </div>
               </div>
 
@@ -579,29 +579,35 @@ export default function DashboardPage() {
                     No announcements published yet.
                   </p>
                 ) : (
-                  <div className="space-y-3">
-                    {recentAnnouncements.map((ann) => (
-                      <div
-                        key={ann.id}
-                        className="flex items-start justify-between gap-3 rounded-xl border border-[#DCE3EC] dark:border-[#263D55] bg-[#F4F6FA] dark:bg-[#091827]/60 p-3.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-sm font-bold text-[#182B43] dark:text-white truncate">
-                            {ann.title}
-                          </h4>
-                          <p className="text-xs text-[#66758A] dark:text-[#A8B6C7] mt-1 line-clamp-2">
-                            {ann.content}
-                          </p>
+                  <div className="space-y-2.5">
+                    {recentAnnouncements.map((ann) => {
+                      const safeTitle = (ann.title || "").replace(/<[^>]*>/g, "").trim() || "Branch Announcement";
+                      const safeContent = (ann.content || "").replace(/<[^>]*>/g, "").trim();
+                      return (
+                        <div
+                          key={ann.id}
+                          className="flex items-start justify-between gap-3 rounded-xl border border-[#DFDBD2] dark:border-[#1D3554] bg-[#F7F6F2] dark:bg-[#091827]/60 p-3.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-sm font-semibold text-[#071526] dark:text-white truncate">
+                              {safeTitle}
+                            </h4>
+                            {safeContent && (
+                              <p className="text-xs text-[#5C6B7D] dark:text-[#9EB0C4] mt-1 line-clamp-2">
+                                {safeContent}
+                              </p>
+                            )}
+                          </div>
+                          <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5C6B7D] dark:text-[#9EB0C4]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#E6AC35]" />
+                            {new Date(ann.createdAt).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </span>
                         </div>
-                        <span className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#66758A] dark:text-[#A8B6C7]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#E6AC35]" />
-                          {new Date(ann.createdAt).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
