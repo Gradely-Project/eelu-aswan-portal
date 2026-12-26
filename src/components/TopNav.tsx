@@ -409,7 +409,6 @@ export default function TopNav({
 
   const subTabs = (() => {
     if (
-      pathname?.startsWith("/leaderboard") ||
       pathname?.startsWith("/certificates") ||
       pathname?.startsWith("/report")
     ) {
@@ -417,7 +416,7 @@ export default function TopNav({
         {
           label: "Leaderboard",
           href: "/leaderboard",
-          active: pathname?.startsWith("/leaderboard"),
+          active: false,
         },
         {
           label: "Certificates",
