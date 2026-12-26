@@ -297,90 +297,44 @@ export default function Sidebar({
 
       <aside
         aria-label="Sidebar Navigation"
-        className={`no-print select-none flex-shrink-0 flex flex-col border-r transition-[width] duration-200 ease-out
+        className={`no-print select-none flex-shrink-0 flex flex-col border-r transition-colors duration-200
           bg-[#FFFFFF] dark:bg-[#071A2B] border-[#E4E7EB] dark:border-[#132E4A]
           text-[#142B42] dark:text-[#F4F6F8]
           ${
             isDrawerOpen
-              ? "fixed inset-y-0 left-0 top-0 h-screen w-[280px] max-w-[82vw] z-50 flex shadow-xl"
-              : `hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] z-30 ${
-                  isCollapsedDesktop ? "w-[76px]" : "w-[280px]"
-                }`
+              ? "fixed inset-y-0 left-0 top-0 h-screen w-[272px] max-w-[82vw] z-50 flex shadow-xl"
+              : "hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] z-30 w-[268px]"
           }
         `}
       >
-        {/* SECTION 1: BRANDING HEADER (Fixed at top — single brand instance on Desktop) */}
-        <div
-          className={`shrink-0 flex items-center border-b border-[#E4E7EB] dark:border-[#132E4A] px-4 py-3.5 ${
-            isCollapsedDesktop ? "justify-center flex-col gap-2" : "justify-between gap-2.5"
-          }`}
-        >
-          <Link
-            href="/dashboard"
-            onClick={handleClose}
-            className="flex items-center gap-3 min-w-0"
-            title="EELU Aswan Student Branch"
-          >
-            <div className="w-9 h-9 rounded-[8px] bg-white p-1 border border-[#E4E7EB] dark:border-white/15 flex items-center justify-center shrink-0">
-              <img
-                src="/logo_icon.png"
-                alt="EELU Aswan Student Branch Logo"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            {!isCollapsedDesktop && (
-              <div className="min-w-0">
-                <span className="block text-[15px] font-bold tracking-tight text-[#142B42] dark:text-[#F4F6F8] leading-tight">
-                  EELU Aswan
-                </span>
-                <span className="block text-[11px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-tight mt-0.5">
-                  Student Branch
-                </span>
-              </div>
-            )}
-          </Link>
-
-          {/* Mobile Close Button */}
-          {isDrawerOpen ? (
+        {/* Mobile Drawer Close Header Only (Desktop logo stays fixed once in TopNav) */}
+        {isDrawerOpen && (
+          <div className="lg:hidden shrink-0 flex items-center justify-between border-b border-[#E4E7EB] dark:border-[#132E4A] px-4 py-3.5">
+            <span className="text-sm font-bold text-[#142B42] dark:text-white">
+              EELU Aswan Portal
+            </span>
             <button
               type="button"
               onClick={handleClose}
               aria-label="Close navigation menu"
-              className="lg:hidden p-1.5 rounded-lg text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#0D2742] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#0D2742] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
-          ) : (
-            /* Desktop Collapse / Expand Toggle */
-            <button
-              type="button"
-              onClick={toggleCollapse}
-              title={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label={isCollapsedDesktop ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#0D2742] transition-colors cursor-pointer shrink-0"
-            >
-              {isCollapsedDesktop ? (
-                <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
-              )}
-            </button>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* SECTION 2: NAVIGATION MENU (Flexible scrollable area with hidden scrollbar) */}
-        <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll-hidden px-3 py-3.5">
-          {!isCollapsedDesktop && (
-            <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#B88214] dark:text-[#E9AD35]">
-              {isAdmin
-                ? "System Administration"
-                : isExec
-                ? "Executive Portal"
-                : isInstructor
-                ? "Track Management"
-                : "Academic Menu"}
-            </div>
-          )}
+        {/* NAVIGATION MENU (Flexible scrollable area with hidden scrollbar) */}
+        <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll-hidden px-3 py-4">
+          <div className="px-3 mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#B88214] dark:text-[#E9AD35]">
+            {isAdmin
+              ? "System Administration"
+              : isExec
+              ? "Executive Portal"
+              : isInstructor
+              ? "Track Management"
+              : "Academic Menu"}
+          </div>
 
           <nav className="space-y-1">
             {navigation
@@ -396,12 +350,7 @@ export default function Sidebar({
                     key={item.href}
                     href={item.href}
                     onClick={handleClose}
-                    title={isCollapsedDesktop ? item.name : undefined}
-                    className={`group relative flex items-center rounded-[8px] transition-colors duration-150 ${
-                      isCollapsedDesktop
-                        ? "justify-center h-[46px] w-[46px] mx-auto"
-                        : "min-h-[46px] px-3 py-2 gap-3"
-                    } ${
+                    className={`group relative flex items-center min-h-[46px] px-3 py-2 gap-3 rounded-[8px] transition-colors duration-150 ${
                       isActive
                         ? "bg-[#E9AD35] text-[#071A2B] font-semibold"
                         : "text-[#142B42] dark:text-[#F4F6F8]/85 font-medium hover:bg-[#F3F5F7] dark:hover:bg-[#0D2742] hover:text-[#071A2B] dark:hover:text-white"
@@ -417,79 +366,68 @@ export default function Sidebar({
                       aria-hidden="true"
                     />
 
-                    {!isCollapsedDesktop && (
-                      <span className="text-[14px] leading-snug whitespace-normal break-words">
-                        {item.name}
-                      </span>
-                    )}
-
-                    {/* Hover Tooltip when Collapsed */}
-                    {isCollapsedDesktop && (
-                      <span
-                        role="tooltip"
-                        className="pointer-events-none absolute left-full ml-3 z-50 whitespace-nowrap rounded-lg bg-[#061525] border border-[#1D3A5C] px-3 py-1.5 text-xs font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
-                      >
-                        {item.name}
-                      </span>
-                    )}
+                    <span className="text-[14px] leading-snug whitespace-normal break-words">
+                      {item.name}
+                    </span>
                   </Link>
                 );
               })}
           </nav>
         </div>
 
-        {/* SECTION 3: OFFICIAL BRANCH SUPERVISOR INFORMATION (Fixed at bottom — never clipped or overlapping) */}
+        {/* OFFICIAL BRANCH SUPERVISOR CARD (Executive Navy & Gold with Aswan Skyline Accent) */}
         <div className="shrink-0 border-t border-[#E4E7EB] dark:border-[#132E4A] p-3">
-          {isCollapsedDesktop ? (
-            <div
-              title={`${supervisor.name} — Branch Supervisor (${academicPosition})`}
-              className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#F7F7F3] dark:bg-[#0D2742] border border-[#E4E7EB] dark:border-[#183656] text-xs font-bold text-[#142B42] dark:text-[#E9AD35]"
-            >
-              {supervisorInitials}
-              <span
-                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#071A2B]"
-                aria-label="Active"
-              />
-            </div>
-          ) : (
-            <div className="rounded-[10px] bg-[#F7F7F3] dark:bg-[#0D2742] border border-[#E4E7EB] dark:border-[#183656] p-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h4 className="text-[13.5px] font-bold text-[#142B42] dark:text-[#F4F6F8] leading-snug whitespace-normal break-words">
-                    {supervisor.name}
-                  </h4>
-                  <p className="text-[12px] font-semibold text-[#B88214] dark:text-[#E9AD35] leading-snug mt-0.5">
-                    Branch Supervisor
-                  </p>
-                  <p className="text-[11.5px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-snug mt-0.5">
-                    {academicPosition}
-                  </p>
-                </div>
+          <div className="dark-preserve relative overflow-hidden rounded-[12px] bg-gradient-to-br from-[#0B223B] via-[#081A2E] to-[#061322] border border-[#E9AD35]/35 p-3.5 shadow-md">
+            {/* Golden Top Accent Bar */}
+            <span
+              className="absolute top-0 inset-x-0 h-[2.5px] bg-gradient-to-r from-[#E9AD35] via-[#F5C65C] to-transparent"
+              aria-hidden="true"
+            />
 
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setShowEditSupervisorModal(true)}
-                    title="Edit Branch Supervisor Information"
-                    aria-label="Edit Branch Supervisor Information"
-                    className="p-1.5 rounded-lg text-[#68798A] dark:text-[#9AABBC] hover:text-[#142B42] dark:hover:text-white hover:bg-[#E4E7EB] dark:hover:bg-[#061525] transition-colors cursor-pointer shrink-0"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
+            {/* Subtle Golden Aswan Skyline Watermark */}
+            <img
+              src="/redesign/aswan-skyline.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -bottom-1 right-0 w-36 opacity-20 object-contain"
+            />
+
+            <div className="relative z-10 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="inline-block text-[10px] font-bold uppercase tracking-[0.14em] text-[#E9AD35] mb-1">
+                  Branch Supervisor
+                </span>
+                <h4 className="text-[14px] font-bold text-white leading-snug whitespace-normal break-words">
+                  {supervisor.name}
+                </h4>
+                <p className="text-[11.5px] font-medium text-[#A8BDD4] leading-snug mt-0.5">
+                  {academicPosition}
+                </p>
               </div>
 
-              <div className="mt-2.5 pt-2 border-t border-[#E4E7EB] dark:border-[#183656] flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-[#68798A] dark:text-[#9AABBC] leading-tight">
-                  EELU Aswan Student Branch
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Active
-                </span>
-              </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setShowEditSupervisorModal(true)}
+                  title="Edit Branch Supervisor Information"
+                  aria-label="Edit Branch Supervisor Information"
+                  className="p-1.5 rounded-lg text-[#9AABBC] hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-          )}
+
+            <div className="relative z-10 mt-3 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+              <span className="text-[10.5px] font-medium text-[#9AABBC] leading-tight">
+                EELU Aswan Student Branch
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold text-emerald-400 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Active
+              </span>
+            </div>
+          </div>
         </div>
       </aside>
 

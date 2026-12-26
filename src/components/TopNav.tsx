@@ -287,9 +287,9 @@ export default function TopNav({
             <Menu className="w-5 h-5" />
           </button>
 
-          <Link href="/dashboard" className="lg:hidden flex items-center gap-2.5 group min-w-0">
+          <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3 group min-w-0">
             <div
-              className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-1 shadow-sm flex items-center justify-center shrink-0"
+              className="relative w-9 h-9 rounded-lg overflow-hidden bg-white p-1 shadow-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform"
               style={{ width: "36px", height: "36px", minWidth: "36px", minHeight: "36px" }}
             >
               <Image
