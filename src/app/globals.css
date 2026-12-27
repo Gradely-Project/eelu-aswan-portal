@@ -956,9 +956,13 @@ html.light-mode .lb-row-me {
   .print-cert {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    background-color: #0A1628 !important;
-    color: #ffffff !important;
-    border: 8px solid #D4AF37 !important;
+    background-color: #ffffff !important;
+    width: 297mm !important;
+    height: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
