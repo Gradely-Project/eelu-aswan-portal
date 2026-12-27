@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>EELU Aswan QA Automation Report</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#061321;color:#f3f6fa;margin:0;padding:32px}
+h1{margin:0 0 8px;color:#ffbe38}
+.meta{color:#94a3b8;margin-bottom:24px}
+table{width:100%;border-collapse:collapse;background:#0b1e34;border-radius:12px;overflow:hidden}
+th,td{padding:12px 14px;border-bottom:1px solid #1e3a5f;text-align:left;font-size:13px}
+th{background:#091829;color:#ffbe38;text-transform:uppercase;font-size:11px;letter-spacing:1px}
+.badge{padding:3px 8px;border-radius:999px;font-weight:700;font-size:11px}
+.pass{background:#065f46;color:#a7f3d0}.fail{background:#7f1d1d;color:#fecaca}
+</style></head><body>
+<h1>EELU Aswan — Automated QA Execution Report</h1>
+<p class="meta">Target: http://localhost:3099 · Executed: 2026-12-27T07:57:31.412Z · Passed: 17/17 · Failed: 0</p>
+<table><thead><tr><th>Test ID</th><th>Phase</th><th>Portal</th><th>Scenario</th><th>Status</th><th>Actual Result</th><th>Time</th></tr></thead>
+<tbody><tr>
+      <td><code>TC-AUTH-01</code></td>
+      <td>Phase 2</td>
+      <td>Public / All</td>
+      <td>Multi-role login, HttpOnly cookie, /api/auth/me hydration, invalid login rejection</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>bad=401, admin=200, chair=200, vice=200, inst=200, stu1=200, stu2=200</td>
+      <td>1760ms</td>
+    </tr>
+<tr>
+      <td><code>TC-AUTH-02</code></td>
+      <td>Phase 2/6</td>
+      <td>Public -> Student</td>
+      <td>Pending student blocked at login (403) before Admin approval</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>HTTP 403: Your registration is pending approval by the Main Administrator. Access will be unlocked once approved.</td>
+      <td>103ms</td>
+    </tr>
+<tr>
+      <td><code>TC-AUTH-03</code></td>
+      <td>Phase 2</td>
+      <td>Student Portal</td>
+      <td>Account Settings phone update persists across /api/auth/me reload</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>update=200, persistedPhone=01099887766</td>
+      <td>202ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-01</code></td>
+      <td>Phase 3</td>
+      <td>Public -> Admin -> Student</td>
+      <td>Student Signup -> Admin Pending Queue -> Approve -> Login -> Suspend -> Re-block -> Cleanup</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>reg=200(verifiedRole=STUDENT,status=PENDING), inPending=true, blockedLogin=403, approve=200, okLogin=200, enrollments=1, suspend=200, meAfterSuspend=403, del=200</td>
+      <td>1675ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-02</code></td>
+      <td>Phase 3</td>
+      <td>Admin -> Public Homepage & Signup</td>
+      <td>Admin Create/Update Track (icon, color, duration, registrationOpen=false) syncs across /api/tracks</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>create=200, openIcon=data, patch=200, hiddenFromSignup=true, adminIcon=cyber, adminDuration=12 Weeks, del=200</td>
+      <td>1307ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-03</code></td>
+      <td>Phase 3</td>
+      <td>Admin -> Public Homepage</td>
+      <td>Admin Leadership Board create, hide (isVisible=false), verify public exclusion, and delete</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>create=200, seenPublic=true, hide=200, leakedPublic=false, leakedParam=false, visibleToAdmin=true, del=200</td>
+      <td>1025ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-05</code></td>
+      <td>Phase 3</td>
+      <td>Instructor <-> Student -> Leaderboard</td>
+      <td>Task Create -> Student Submit -> Score Bounds Reject -> Grade & Feedback -> Student Sees Grade & Leaderboard Updates</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>create=200, visibleToStu=true, submit=200, badHigh=400, badNeg=400, grade=200, stuSeesGrade=true, taskPts(95->137), del=200</td>
+      <td>896ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-06</code></td>
+      <td>Phase 3</td>
+      <td>Instructor <-> Student -> Leaderboard</td>
+      <td>Session Create -> Add Material -> Open Live QR Code -> Student Check-In -> Register & Leaderboard Sync</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>createSess=200, badMat=400, goodMat=200, openQr=200(code=226421), wrongCode=400, checkIn=200, stuPresent=true, attPts(10->20), delSess=200</td>
+      <td>1011ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-07</code></td>
+      <td>Phase 3</td>
+      <td>Admin -> Student / Instructor</td>
+      <td>Announcement audience targeting (STAFF_ONLY hidden from students; STUDENTS_ONLY visible to enrolled track)</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>p1=200, p2=200, stuSeesStaff=false, stuSeesOwn=true, instSeesStaff=true</td>
+      <td>345ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-08</code></td>
+      <td>Phase 3/5</td>
+      <td>Admin -> Student -> Public /verify</td>
+      <td>Certificate Batch Issuance, Student Privacy Isolation, Immutability after Signatory Change, Public /verify & Revocation</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>batchCount=2, stu1Own=true, stu1Leaks=false, frozenSig="Original Frozen Signatory", verifyOk=true, revokeVerify=404</td>
+      <td>2158ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-09</code></td>
+      <td>Phase 3</td>
+      <td>Admin /settings -> Leaderboard & Footer</td>
+      <td>Platform Settings update (ScoreSetting & supervisor_card) synchronizes to Leaderboard & Supervisor API</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>saveScore=200, recalcAttScore=20, supSave=200, supReadName=Eng. Abdelrahman Mahmoud</td>
+      <td>494ms</td>
+    </tr>
+<tr>
+      <td><code>TC-XP-10</code></td>
+      <td>Phase 3/5</td>
+      <td>Staff Halls & Timetables</td>
+      <td>Hall Slot Create -> Reserve -> Conflict Block -> Release -> Delete</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>create=200, book1=200, conflict=400, release=200, del=200</td>
+      <td>659ms</td>
+    </tr>
+<tr>
+      <td><code>TC-RBAC-01</code></td>
+      <td>Phase 6</td>
+      <td>Edge Middleware</td>
+      <td>Unauthenticated access to ALL protected pages (including /settings) redirects 307 to /login</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>All 13 protected pages redirected 307 -> /login</td>
+      <td>97ms</td>
+    </tr>
+<tr>
+      <td><code>TC-RBAC-02</code></td>
+      <td>Phase 6</td>
+      <td>Backend APIs</td>
+      <td>Vertical Privilege Escalation Matrix (STUDENT, INSTRUCTOR, VICE_CHAIR, CHAIR_PERSON blocked from higher endpoints)</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>All 14 RBAC denials enforced</td>
+      <td>287ms</td>
+    </tr>
+<tr>
+      <td><code>TC-RBAC-03</code></td>
+      <td>Phase 6</td>
+      <td>Horizontal Isolation</td>
+      <td>IDOR & Track Scope Isolation (Student 1 cannot read Student 2 report; Web Instructor cannot modify AI track)</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>studentIDOR=403, instructorCrossTrack=403</td>
+      <td>53ms</td>
+    </tr>
+<tr>
+      <td><code>TC-RBAC-04</code></td>
+      <td>Phase 6</td>
+      <td>Edge CSRF Protection</td>
+      <td>Cross-Origin state-changing API request blocked with 403</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>HTTP 403: Forbidden: Cross-site request blocked.</td>
+      <td>11ms</td>
+    </tr>
+<tr>
+      <td><code>TC-EDGE-01</code></td>
+      <td>Phase 7</td>
+      <td>Forms & APIs</td>
+      <td>XSS/javascript: URL rejection on Leadership, Supervisor, and empty required field validation</td>
+      <td><span class="badge pass">PASS</span></td>
+      <td>badLeader=400, badSup=400, emptyTrack=400, emptyTask=400</td>
+      <td>91ms</td>
+    </tr></tbody></table></body></html>
