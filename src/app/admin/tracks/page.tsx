@@ -5,6 +5,13 @@ import TopNav from "@/components/TopNav";
 import AdminShell from "@/components/AdminShell";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import {
+  OfficialTrackIcon,
+  TRACK_ACCENT_SWATCHES,
+  TRACK_ICON_OPTIONS,
+  TrackIconKey,
+  resolveTrackIdentity,
+} from "@/lib/trackIdentity";
+import {
   GraduationCap,
   Plus,
   Search,
@@ -21,6 +28,12 @@ interface TrackItem {
   id: string;
   name: string;
   description: string | null;
+  icon?: string | null;
+  accentColor?: string | null;
+  duration?: string | null;
+  isActive?: boolean;
+  registrationOpen?: boolean;
+  displayOrder?: number;
   _count: {
     enrollments: number;
     sessions: number;
@@ -49,6 +62,12 @@ export default function AdminTracksPage() {
   const [newDesc, setNewDesc] = useState("");
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editIcon, setEditIcon] = useState<TrackIconKey>("default");
+  const [editColor, setEditColor] = useState<string>("#FFBE2E");
+  const [editDuration, setEditDuration] = useState<string>("8 Weeks");
+  const [editIsActive, setEditIsActive] = useState<boolean>(true);
+  const [editRegOpen, setEditRegOpen] = useState<boolean>(true);
+  const [editOrder, setEditOrder] = useState<number>(0);
 
   const [submitting, setSubmitting] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -140,6 +159,12 @@ export default function AdminTracksPage() {
           id: editTrack.id,
           name: editName,
           description: editDesc,
+          icon: editIcon,
+          accentColor: editColor,
+          duration: editDuration,
+          isActive: editIsActive,
+          registrationOpen: editRegOpen,
+          displayOrder: editOrder,
         }),
       });
       const data = await res.json();
@@ -352,7 +377,12 @@ export default function AdminTracksPage() {
                                     borderColor: "var(--sp-line)",
                                   }}
                                 >
-                                  <TrackBadgeIcon name={trk.name} size="sm" />
+                                  <TrackBadgeIcon
+                                    name={trk.name}
+                                    icon={trk.icon}
+                                    accentColor={trk.accentColor}
+                                    size="sm"
+                                  />
                                 </span>
                                 <span className="text-[15px] font-bold">{trk.name}</span>
                               </div>
@@ -386,9 +416,16 @@ export default function AdminTracksPage() {
                                 <button
                                   type="button"
                                   onClick={() => {
+                                    const idInfo = resolveTrackIdentity(trk);
                                     setEditTrack(trk);
                                     setEditName(trk.name);
                                     setEditDesc(trk.description || "");
+                                    setEditIcon(idInfo.iconKey);
+                                    setEditColor(idInfo.accentColor);
+                                    setEditDuration(idInfo.duration);
+                                    setEditIsActive(idInfo.isActive);
+                                    setEditRegOpen(idInfo.registrationOpen);
+                                    setEditOrder(idInfo.displayOrder);
                                     setError(null);
                                   }}
                                   className="min-h-[38px] px-3.5 rounded-[9px] border text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:border-[#FFBE38] cursor-pointer"
@@ -452,7 +489,11 @@ export default function AdminTracksPage() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <TrackBadgeIcon name={trk.name} />
+                          <TrackBadgeIcon
+                            name={trk.name}
+                            icon={trk.icon}
+                            accentColor={trk.accentColor}
+                          />
                           <span className="text-[16px] font-bold">{trk.name}</span>
                         </div>
                         <span className="text-[13px] font-medium text-emerald-400">• Active</span>
@@ -465,9 +506,16 @@ export default function AdminTracksPage() {
                         <button
                           type="button"
                           onClick={() => {
+                            const idInfo = resolveTrackIdentity(trk);
                             setEditTrack(trk);
                             setEditName(trk.name);
                             setEditDesc(trk.description || "");
+                            setEditIcon(idInfo.iconKey);
+                            setEditColor(idInfo.accentColor);
+                            setEditDuration(idInfo.duration);
+                            setEditIsActive(idInfo.isActive);
+                            setEditRegOpen(idInfo.registrationOpen);
+                            setEditOrder(idInfo.displayOrder);
                           }}
                           className="flex-1 min-h-[42px] rounded-[9px] border text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                           style={{ borderColor: "var(--sp-line)" }}
@@ -543,12 +591,135 @@ export default function AdminTracksPage() {
               <div>
                 <label className="block text-[13.5px] font-semibold mb-2">Description</label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
                   className="w-full rounded-[10px] border p-3.5 text-[14.5px] leading-relaxed focus:outline-none focus:border-[#FFBE38]"
                   style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
                 />
+              </div>
+
+              {/* Centralized Official Icon Picker */}
+              <div>
+                <label className="block text-[13.5px] font-semibold mb-2">
+                  Official Track Icon
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {TRACK_ICON_OPTIONS.map((opt) => {
+                    const active = editIcon === opt.key;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setEditIcon(opt.key);
+                          setEditColor(opt.defaultColor);
+                        }}
+                        title={opt.label}
+                        className={`p-2.5 rounded-xl border flex flex-col items-center gap-1.5 transition-colors cursor-pointer ${
+                          active
+                            ? "border-[#FFBE38] bg-[#FFBE38]/15"
+                            : "border-[var(--sp-line)] hover:border-[#FFBE38]/50"
+                        }`}
+                        style={!active ? { backgroundColor: "var(--sp-bg)" } : undefined}
+                      >
+                        <OfficialTrackIcon
+                          iconKey={opt.key}
+                          color={active ? editColor : opt.defaultColor}
+                          className="w-7 h-7"
+                        />
+                        <span className="text-[10px] font-semibold truncate w-full text-center">
+                          {opt.key.toUpperCase()}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Accent Color Swatches */}
+              <div>
+                <label className="block text-[13.5px] font-semibold mb-2">
+                  Accent Color
+                </label>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {TRACK_ACCENT_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setEditColor(hex)}
+                      aria-label={`Select accent color ${hex}`}
+                      className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${
+                        editColor.toLowerCase() === hex.toLowerCase()
+                          ? "scale-110 border-white ring-2 ring-[#FFBE38]"
+                          : "border-transparent"
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                  <input
+                    type="text"
+                    value={editColor}
+                    onChange={(e) => setEditColor(e.target.value)}
+                    aria-label="Custom hex color"
+                    className="w-24 h-8 rounded-lg border px-2 text-xs font-mono focus:outline-none focus:border-[#FFBE38]"
+                    style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                  />
+                </div>
+              </div>
+
+              {/* Duration & Display Order */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[13px] font-semibold mb-1.5">Duration</label>
+                  <input
+                    type="text"
+                    value={editDuration}
+                    onChange={(e) => setEditDuration(e.target.value)}
+                    placeholder="8 Weeks"
+                    className="w-full min-h-[42px] rounded-[10px] border px-3 text-[14px] focus:outline-none focus:border-[#FFBE38]"
+                    style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[13px] font-semibold mb-1.5">Display order</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editOrder}
+                    onChange={(e) => setEditOrder(Number(e.target.value) || 0)}
+                    className="w-full min-h-[42px] rounded-[10px] border px-3 text-[14px] focus:outline-none focus:border-[#FFBE38]"
+                    style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                  />
+                </div>
+              </div>
+
+              {/* Active Status & Registration Availability */}
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <label
+                  className="flex items-center gap-2 p-3 rounded-xl border cursor-pointer"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editIsActive}
+                    onChange={(e) => setEditIsActive(e.target.checked)}
+                    className="w-4 h-4 accent-[#FFBE38]"
+                  />
+                  <span className="font-semibold">Active track</span>
+                </label>
+                <label
+                  className="flex items-center gap-2 p-3 rounded-xl border cursor-pointer"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editRegOpen}
+                    onChange={(e) => setEditRegOpen(e.target.checked)}
+                    className="w-4 h-4 accent-[#FFBE38]"
+                  />
+                  <span className="font-semibold">Open for signup</span>
+                </label>
               </div>
 
               {/* Read-Only Track Details Summary */}

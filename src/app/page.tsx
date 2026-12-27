@@ -809,7 +809,9 @@ export default function LandingPage() {
                     id={trk.id}
                     name={trk.name}
                     description={description}
-                    duration={duration}
+                    duration={trk.duration || duration}
+                    icon={trk.icon}
+                    accentColor={trk.accentColor}
                     colSpanClass={colSpanClass}
                   />
                 );

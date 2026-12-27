@@ -19,75 +19,21 @@ import {
   CreditCard,
   ChevronDown,
 } from "lucide-react";
+import {
+  OfficialTrackIcon,
+  resolveTrackIdentity,
+} from "@/lib/trackIdentity";
 
 interface Track {
   id: string;
   name: string;
   description: string | null;
+  icon?: string | null;
+  accentColor?: string | null;
+  duration?: string | null;
+  isActive?: boolean;
+  registrationOpen?: boolean;
 }
-
-type TrackVisualKey = "ai" | "cyber" | "marketing" | "programming" | "web";
-
-function resolveTrackVisual(name: string): TrackVisualKey {
-  const lower = name.toLowerCase();
-  if (lower.includes("artificial") || lower.includes("intelligence") || lower === "ai") return "ai";
-  if (lower.includes("cyber") || lower.includes("security")) return "cyber";
-  if (lower.includes("marketing")) return "marketing";
-  if (lower.includes("programming") || lower.includes("code") || lower.includes("software")) return "programming";
-  return "web";
-}
-
-const TRACK_VISUAL_CONFIG: Record<
-  TrackVisualKey,
-  {
-    image: string;
-    selectedCard: string;
-    hoverCard: string;
-    checkboxSelected: string;
-    dropShadow: string;
-  }
-> = {
-  ai: {
-    image: "/redesign/ai.png",
-    selectedCard:
-      "border-[#A855F7] bg-gradient-to-b from-[#2A1648]/80 via-[#151535]/90 to-[#08162D] shadow-[0_0_24px_-4px_rgba(168,85,247,0.45)]",
-    hoverCard: "hover:border-[#A855F7]/70 hover:bg-[#191438]/60",
-    checkboxSelected: "bg-[#A855F7] border-[#A855F7]",
-    dropShadow: "drop-shadow-[0_6px_14px_rgba(168,85,247,0.35)]",
-  },
-  cyber: {
-    image: "/redesign/cybersecurity.png",
-    selectedCard:
-      "border-[#00D9FF] bg-gradient-to-b from-[#072B47]/85 via-[#07213B]/90 to-[#06182F] shadow-[0_0_24px_-4px_rgba(0,217,255,0.42)]",
-    hoverCard: "hover:border-[#00D9FF]/70 hover:bg-[#07253F]/60",
-    checkboxSelected: "bg-[#00D9FF] border-[#00D9FF]",
-    dropShadow: "drop-shadow-[0_6px_14px_rgba(0,217,255,0.35)]",
-  },
-  marketing: {
-    image: "/redesign/marketing.png",
-    selectedCard:
-      "border-[#00E5B0] bg-gradient-to-b from-[#062E32]/85 via-[#06222B]/90 to-[#06182A] shadow-[0_0_24px_-4px_rgba(0,229,176,0.42)]",
-    hoverCard: "hover:border-[#00E5B0]/70 hover:bg-[#06272C]/60",
-    checkboxSelected: "bg-[#00E5B0] border-[#00E5B0]",
-    dropShadow: "drop-shadow-[0_6px_14px_rgba(0,229,176,0.35)]",
-  },
-  programming: {
-    image: "/redesign/programming.png",
-    selectedCard:
-      "border-[#FF806B] bg-gradient-to-b from-[#3A192A]/85 via-[#22152A]/90 to-[#0A172B] shadow-[0_0_24px_-4px_rgba(255,128,107,0.42)]",
-    hoverCard: "hover:border-[#FF806B]/70 hover:bg-[#2B1728]/60",
-    checkboxSelected: "bg-[#FF806B] border-[#FF806B]",
-    dropShadow: "drop-shadow-[0_6px_14px_rgba(255,128,107,0.35)]",
-  },
-  web: {
-    image: "/redesign/web-development.png",
-    selectedCard:
-      "border-[#00A8FF] bg-gradient-to-b from-[#072B54]/85 via-[#072042]/90 to-[#061730] shadow-[0_0_24px_-4px_rgba(0,168,255,0.45)]",
-    hoverCard: "hover:border-[#00A8FF]/70 hover:bg-[#082446]/60",
-    checkboxSelected: "bg-[#00A8FF] border-[#00A8FF]",
-    dropShadow: "drop-shadow-[0_6px_14px_rgba(0,168,255,0.38)]",
-  },
-};
 
 export default function RegisterPage() {
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -110,7 +56,7 @@ export default function RegisterPage() {
   const [isSuccess, setIsSuccess] = useState(false);
 
   useEffect(() => {
-    fetch("/api/tracks")
+    fetch("/api/tracks?summary=true&registrationOnly=true", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.tracks) setTracks(data.tracks);
@@ -574,7 +520,7 @@ export default function RegisterPage() {
 
                   <span
                     aria-live="polite"
-                    className="inline-flex items-center rounded-full border border-[#00E5FF]/65 bg-[#03162B] px-4 py-1.5 text-xs sm:text-sm font-semibold text-[#00E5FF]"
+                    className="inline-flex items-center rounded-full border border-[#FFBE38]/60 bg-[#FFBE38]/12 px-4 py-1.5 text-xs sm:text-sm font-bold text-[#FFBE38]"
                   >
                     {selectedTrackIds.length} selected
                   </span>
@@ -585,7 +531,7 @@ export default function RegisterPage() {
                     {[0, 1, 2, 3, 4].map((i) => (
                       <div
                         key={i}
-                        className="h-[205px] rounded-[18px] animate-pulse border border-[#2386C8]/40 bg-[#03162B]"
+                        className="h-[170px] rounded-[16px] animate-pulse border border-slate-400/20 bg-[#071A30]"
                       />
                     ))}
                   </div>
@@ -593,9 +539,7 @@ export default function RegisterPage() {
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
                     {tracks.map((t, idx) => {
                       const isSelected = selectedTrackIds.includes(t.id);
-                      const visualKey = resolveTrackVisual(t.name);
-                      const visual = TRACK_VISUAL_CONFIG[visualKey];
-                      // On 2-column mobile grid, center the 5th card cleanly if odd count
+                      const identity = resolveTrackIdentity(t);
                       const mobileCenterClass =
                         tracks.length % 2 === 1 && idx === tracks.length - 1
                           ? "col-span-2 max-w-[220px] mx-auto w-full md:col-span-1 md:max-w-none"
@@ -615,37 +559,44 @@ export default function RegisterPage() {
                               toggleTrack(t.id);
                             }
                           }}
-                          className={`${mobileCenterClass} group relative flex min-h-[195px] sm:min-h-[212px] cursor-pointer select-none flex-col items-center justify-center rounded-[18px] border px-3 py-5 text-center transition-all duration-200 hover:-translate-y-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+                          className={`${mobileCenterClass} group relative flex min-h-[164px] sm:min-h-[178px] cursor-pointer select-none flex-col items-center justify-center rounded-[16px] border px-3.5 py-5 text-center transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBE38] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                             isSelected
-                              ? visual.selectedCard
-                              : `border-[#4BA9DF]/45 bg-[#03162B]/90 ${visual.hoverCard}`
+                              ? "border-[#FFBE38] bg-[#FFBE38]/[0.11]"
+                              : "border-slate-400/25 bg-[#071A30]/90 hover:border-[#FFBE38]/55 hover:bg-[#0B223D]"
                           }`}
                         >
-                          {/* Top-Right Checkbox */}
+                          {/* Top-Right Gold Checkmark */}
                           <span
                             aria-hidden="true"
-                            className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-[5px] border transition-colors duration-200 ${
+                            className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-[6px] border transition-colors duration-200 ${
                               isSelected
-                                ? `${visual.checkboxSelected} text-white`
-                                : "border-[#A8BED3]/60 bg-transparent"
+                                ? "bg-[#FFBE38] border-[#FFBE38] text-[#061321]"
+                                : "border-slate-400/45 bg-transparent"
                             }`}
                           >
                             {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                           </span>
 
-                          {/* Centered Transparent 3D Glass Icon */}
-                          <div className="mb-3 flex h-[78px] w-[78px] sm:h-[96px] sm:w-[96px] items-center justify-center">
-                            <img
-                              src={visual.image}
-                              alt={`${t.name} icon`}
-                              className={`h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none ${visual.dropShadow} select-none pointer-events-none`}
+                          {/* Centered Official Homepage Vector Track Icon */}
+                          <div className="mb-3 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-[#041223]/70 border border-white/10 p-2.5 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
+                            <OfficialTrackIcon
+                              iconKey={identity.iconKey}
+                              name={t.name}
+                              color={identity.accentColor}
+                              className="h-full w-full"
                             />
                           </div>
 
                           {/* Centered Bold Track Title */}
-                          <span className="text-[14px] sm:text-[15px] font-bold leading-snug text-white">
+                          <span className="text-[14px] sm:text-[14.5px] font-bold leading-snug text-white">
                             {t.name}
                           </span>
+
+                          {identity.duration && (
+                            <span className="mt-1 text-[11px] font-medium text-slate-300/75">
+                              {identity.duration}
+                            </span>
+                          )}
 
                           {t.description && (
                             <span className="sr-only" lang="ar" dir="rtl">
