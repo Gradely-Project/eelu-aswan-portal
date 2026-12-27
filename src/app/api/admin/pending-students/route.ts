@@ -19,7 +19,11 @@ export async function GET(req: Request) {
     const filterTrackId = searchParams.get("trackId");
 
     const whereClause: any = { role: "STUDENT" };
+    const ALLOWED_STATUSES = ["PENDING", "APPROVED", "SUSPENDED", "REJECTED", "ALL"];
     if (filterStatus && filterStatus !== "ALL") {
+      if (!ALLOWED_STATUSES.includes(filterStatus)) {
+        return NextResponse.json({ error: "Invalid status filter." }, { status: 400 });
+      }
       whereClause.status = filterStatus;
     }
 
@@ -149,6 +153,7 @@ export async function DELETE(req: Request) {
 
     const targetStudent = await prisma.user.findUnique({
       where: { id: studentId },
+      select: { id: true, name: true, role: true },
     });
 
     if (!targetStudent) {

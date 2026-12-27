@@ -27,3 +27,14 @@ Branched cleanly from `qa/full-system-audit` (`b82920d`), which already includes
 18. **`src/app/api/certificates/route.ts`**: Added `CERT_ISSUED` and `CERT_REVOKED` audit events.
 19. **`.env.example`**: Replaced realistic-looking `JWT_SECRET` example with clear placeholder; documented `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, optional public fallbacks, and Transaction Pooler `connection_limit=1`.
 20. **`.vercelignore`**: Excluded `SECURITY/`, `QA/`, `tests/`, `*.db`, `*.db-journal`, `*.db-wal`, `*.db-shm` from deployments.
+
+### Round 2 Remediation (External Live Report `L-03`–`L-09`, `AC-15`, `AC-30`)
+21. **`src/app/api/admin/schedule/route.ts` (`L-03`)**: Strictly scoped `STUDENT` `GET` requests to enrolled track IDs (returning `403` for foreign `trackId`), and returned `[]` for instructors with no assigned track (and `403` for foreign `trackId`).
+22. **`src/app/api/reports/student/[id]/route.ts` (`L-04`, `PRV-04`)**: Replaced `include` with explicit `select` omitting `password`, forced `INSTRUCTOR` queries strictly to `user.assignedTrackId` (ignoring omitted/`ALL`/foreign `trackId` — returning `403` on foreign), scoped `student.tracks` to assigned track, and added `Cache-Control: private, no-store, no-cache, must-revalidate`.
+23. **`src/app/api/certificates/route.ts` (`AC-15`)**: Enforced deny-by-default for `INSTRUCTOR` without `assignedTrackId` (returns `certificates: []` instead of querying all branch certificates).
+24. **`src/app/api/sessions/evaluate/route.ts` (`L-05`)**: Added enrollment verification on `STUDENT` `GET` requests (`404` if missing, `403` if not enrolled in session's track).
+25. **`src/app/api/attendance/route.ts` (`AC-30`)**: Validated in `POST` that every submitted `studentId` is an `APPROVED` student enrolled in `session.trackId` before executing the transaction (`400` otherwise).
+26. **`src/app/api/leaderboard/route.ts` (`L-06`, `PRV-01`, `PRV-02`)**: Masked `attendanceRate: 0` and `bonusList: []` for peer entries in `STUDENT` mode, and aligned `INSTRUCTOR` contact masking (`phone: null`, university email only).
+27. **`src/app/api/auth/register/route.ts` (`L-07`)**: Replaced explicit `"already registered"` message with a neutral non-oracle message.
+28. **`src/app/api/sessions/[id]/route.ts` (`L-09` hardening)**: Enforced `requireAuth()` and student `403` check before DB lookups in `PUT`/`PATCH`/`DELETE`, and upgraded `ADD_MATERIAL` URL validation to strictly reject non-`http:`/`https:` protocols via `new URL()`.
+29. **`src/app/api/admin/pending-students/route.ts` (`L-09` hardening)**: Added explicit `ALLOWED_STATUSES` filter validation (`400` on invalid value) and omitted `password` from `DELETE` lookup.

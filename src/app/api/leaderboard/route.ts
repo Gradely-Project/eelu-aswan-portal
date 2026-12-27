@@ -50,6 +50,7 @@ export async function GET(req: Request) {
           id: true,
           name: true,
           email: true,
+          universityEmail: true,
           phone: true,
           college: true,
           academicYear: true,
@@ -117,6 +118,7 @@ export async function GET(req: Request) {
         id: st.id,
         name: st.name,
         email: st.email,
+        universityEmail: st.universityEmail,
         phone: st.phone,
         college: st.college,
         academicYear: st.academicYear,
@@ -155,29 +157,44 @@ export async function GET(req: Request) {
       };
     });
 
-    // Privacy protection: If requester is a student, protect classmates' personal phone numbers and emails
+    // Privacy protection: Mask personal/sensitive peer details for students and align instructor contact masking (L-06, PRV-01, PRV-02)
     const finalLeaderboard = rankedLeaderboard.map((st) => {
+      const { universityEmail, ...rest } = st;
       if (user.role === "STUDENT" && st.id !== user.id) {
         if (isAnonymousMode) {
           return {
-            ...st,
+            ...rest,
             name: `Participant #${st.rank} (مشارك)`,
             email: "masked@academy.internal",
             phone: null,
             college: "Confidential",
             academicYear: "-",
+            presentCount: 0,
+            absentCount: 0,
+            excusedCount: 0,
+            attendanceRate: 0,
+            bonusList: [],
           };
         }
         return {
-          ...st,
+          ...rest,
           phone: null, // Keep personal WhatsApp/phone private among peers
           email: "confidential@student.eelu.edu.eg",
           presentCount: 0, // Protect private absence/attendance counts from peer harvesting
           absentCount: 0,
           excusedCount: 0,
+          attendanceRate: 0,
+          bonusList: [],
         };
       }
-      return st;
+      if (user.role === "INSTRUCTOR") {
+        return {
+          ...rest,
+          phone: null,
+          email: universityEmail || "confidential@student.eelu.edu.eg",
+        };
+      }
+      return rest;
     });
 
     return NextResponse.json(

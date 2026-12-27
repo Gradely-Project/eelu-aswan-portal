@@ -174,7 +174,10 @@ export async function POST(req: Request) {
 
     if (existingUser) {
       return NextResponse.json(
-        { error: "This email address is already registered." },
+        {
+          error:
+            "Unable to complete registration with these details. If you already have an account, please sign in or contact branch administration.",
+        },
         { status: 400 }
       );
     }

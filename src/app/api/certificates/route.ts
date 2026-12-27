@@ -71,16 +71,19 @@ export async function GET(req: Request) {
         orderBy: { createdAt: "desc" },
       });
     } else if (user.role === "INSTRUCTOR") {
-      // Instructor/Head: Read-only access to certificates issued in their assigned track
-      const whereClause: { trackId?: string } = {};
-      if (user.assignedTrackId) {
-        whereClause.trackId = user.assignedTrackId;
+      // Instructor/Head: Read-only access strictly to certificates issued in their assigned track (AC-15)
+      isReadOnly = true;
+      if (!user.assignedTrackId) {
+        return NextResponse.json({
+          certificates: [],
+          isReadOnly,
+          trackPresets: {},
+        });
       }
       certificates = await prisma.certificate.findMany({
-        where: whereClause,
+        where: { trackId: user.assignedTrackId },
         orderBy: { createdAt: "desc" },
       });
-      isReadOnly = true;
     } else {
       const isExec = ["ADMIN", "CHAIR_PERSON", "VICE_CHAIR"].includes(user.role);
       if (!isExec) {

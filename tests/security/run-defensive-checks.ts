@@ -304,6 +304,180 @@ async function main() {
     `status=${logoutRes.status} cookieOk=${logoutCookie.includes("max-age=0")}`
   );
 
+  // Re-login admin after logout for L-03..L-09 verification
+  const admin2 = await login("admin@branch.org", "admin123");
+  const meStuJson = await (await fetch(`${BASE}/api/auth/me`, { headers: { Cookie: studentLogin.cookie } })).json();
+  const meInstJson = await (await fetch(`${BASE}/api/auth/me`, { headers: { Cookie: instructorLogin.cookie } })).json();
+  const tracksJson = await (await fetch(`${BASE}/api/tracks`)).json();
+  const allTracks: any[] = tracksJson.tracks || [];
+  const stuTrackIds: string[] = (meStuJson.user?.enrollments || []).map((e: any) => e.trackId);
+  const instTrackId: string = meInstJson.user?.assignedTrackId || "";
+  const foreignStuTrack = allTracks.find((t) => !stuTrackIds.includes(t.id));
+  const foreignInstTrack = allTracks.find((t) => t.id !== instTrackId);
+
+  // SEC-16 (L-03): Student schedule scoping & foreign track rejection
+  const schedAllStuRes = await fetch(`${BASE}/api/admin/schedule`, { headers: { Cookie: studentLogin.cookie } });
+  const schedAllStuJson = await schedAllStuRes.json();
+  const onlyEnrolledScheds = (schedAllStuJson.schedules || []).every((s: any) => stuTrackIds.includes(s.trackId));
+  const schedForeignStuRes = foreignStuTrack
+    ? await fetch(`${BASE}/api/admin/schedule?trackId=${foreignStuTrack.id}`, { headers: { Cookie: studentLogin.cookie } })
+    : { status: 403 };
+  record(
+    "SEC-16 (L-03) Student Schedule Scoped to Enrolled Tracks",
+    schedAllStuRes.status === 200 && onlyEnrolledScheds && schedForeignStuRes.status === 403,
+    `list=${schedAllStuRes.status} onlyEnrolled=${onlyEnrolledScheds} foreign=${schedForeignStuRes.status}`
+  );
+
+  // SEC-17 (L-04): Instructor student report forced to assigned track + cache header
+  const stuId = meStuJson.user?.id;
+  const repInstForeignRes = foreignInstTrack
+    ? await fetch(`${BASE}/api/reports/student/${stuId}?trackId=${foreignInstTrack.id}`, {
+        headers: { Cookie: instructorLogin.cookie },
+      })
+    : { status: 403 };
+  const repInstRes = await fetch(`${BASE}/api/reports/student/${stuId}`, {
+    headers: { Cookie: instructorLogin.cookie },
+  });
+  const repInstCache = repInstRes.headers.get("cache-control") || "";
+  const repInstJson = repInstRes.status === 200 ? await repInstRes.json() : null;
+  const instTrackName = meInstJson.user?.assignedTrack?.name || "";
+  const instOnlyOwnTracks =
+    repInstRes.status === 200 &&
+    (repInstJson?.student?.tracks || []).every((n: string) => n === instTrackName) &&
+    (repInstJson?.attendanceHistory || []).every((a: any) => a.trackName === instTrackName);
+  record(
+    "SEC-17 (L-04) Instructor Student Report Scoped & No-Store",
+    repInstForeignRes.status === 403 && instOnlyOwnTracks && repInstCache.includes("no-store"),
+    `foreign=${repInstForeignRes.status} ownTracksOnly=${instOnlyOwnTracks} cacheOk=${repInstCache.includes("no-store")}`
+  );
+
+  // SEC-18 (L-05): Student GET /api/sessions/evaluate on a REAL foreign session returns 403
+  let foreignSessionId = "";
+  let createdTempSession = false;
+  if (foreignStuTrack) {
+    const fSessRes = await fetch(`${BASE}/api/sessions?trackId=${foreignStuTrack.id}`, {
+      headers: { Cookie: admin2.cookie },
+    });
+    const fSessJson = await fSessRes.json();
+    foreignSessionId = fSessJson.sessions?.[0]?.id || "";
+    if (!foreignSessionId) {
+      const createRes = await fetch(`${BASE}/api/sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: admin2.cookie, Origin: BASE },
+        body: JSON.stringify({
+          trackId: foreignStuTrack.id,
+          title: "SEC-18 Temp Session",
+          date: "2026-12-30",
+          time: "18:00",
+          location: "Room 1",
+        }),
+      });
+      if (createRes.status === 200 || createRes.status === 201) {
+        const createdJson = await createRes.json();
+        foreignSessionId = createdJson.session?.id || "";
+        createdTempSession = Boolean(foreignSessionId);
+      }
+    }
+  }
+  const evalForeignRes = foreignSessionId
+    ? await fetch(`${BASE}/api/sessions/evaluate?sessionId=${foreignSessionId}`, {
+        headers: { Cookie: studentLogin.cookie },
+      })
+    : { status: 0 };
+  if (createdTempSession && foreignSessionId) {
+    await fetch(`${BASE}/api/sessions/${foreignSessionId}`, {
+      method: "DELETE",
+      headers: { Cookie: admin2.cookie, Origin: BASE },
+    });
+  }
+  record(
+    "SEC-18 (L-05) Student Evaluate GET Foreign Session Blocked",
+    Boolean(foreignSessionId) && evalForeignRes.status === 403,
+    `status=${evalForeignRes.status} realForeignSession=${Boolean(foreignSessionId)}`
+  );
+
+  // SEC-19 (L-06): Leaderboard peer masking for student & instructor contact masking
+  const lbTrackId = stuTrackIds[0] || instTrackId;
+  const lbStuRes = await fetch(`${BASE}/api/leaderboard?trackId=${lbTrackId}`, {
+    headers: { Cookie: studentLogin.cookie },
+  });
+  const lbStuJson = await lbStuRes.json();
+  const peers = (lbStuJson.leaderboard || []).filter((r: any) => r.id !== stuId);
+  const peersMaskedOk = peers.every(
+    (p: any) => p.phone === null && p.attendanceRate === 0 && Array.isArray(p.bonusList) && p.bonusList.length === 0
+  );
+  const lbInstRes = await fetch(`${BASE}/api/leaderboard?trackId=${instTrackId}`, {
+    headers: { Cookie: instructorLogin.cookie },
+  });
+  const lbInstJson = await lbInstRes.json();
+  const instPhonesMasked = (lbInstJson.leaderboard || []).every((r: any) => r.phone === null);
+  record(
+    "SEC-19 (L-06) Leaderboard Peer & Instructor Contact Masking",
+    lbStuRes.status === 200 && peersMaskedOk && lbInstRes.status === 200 && instPhonesMasked,
+    `peers=${peers.length} peersMaskedOk=${peersMaskedOk} instPhonesMasked=${instPhonesMasked}`
+  );
+
+  // SEC-20 (L-07): Registration hides explicit account existence oracle
+  const regDupRes = await fetch(`${BASE}/api/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: BASE },
+    body: JSON.stringify({
+      name: "Duplicate Check",
+      email: "ahmed@student.com",
+      password: "Password@123",
+      phone: "01000000000",
+      college: "IT",
+      academicYear: "Year 1",
+      universityEmail: "123456@eelu.edu.eg",
+      universityId: "123456",
+      trackIds: [lbTrackId],
+    }),
+  });
+  const regDupJson = await regDupRes.json();
+  const noOracle =
+    regDupRes.status === 400 && !String(regDupJson.error || "").toLowerCase().includes("already registered");
+  record(
+    "SEC-20 (L-07) Registration Neutral Duplicate Email Message",
+    noOracle,
+    `status=${regDupRes.status} noOracle=${noOracle}`
+  );
+
+  // SEC-21 (AC-30): Attendance POST rejects non-enrolled/fake studentId
+  const ownSessRes = await fetch(`${BASE}/api/sessions?trackId=${instTrackId}`, {
+    headers: { Cookie: instructorLogin.cookie },
+  });
+  const ownSessJson = await ownSessRes.json();
+  const ownSessId = ownSessJson.sessions?.[0]?.id || "";
+  const badAttRes = ownSessId
+    ? await fetch(`${BASE}/api/attendance`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: instructorLogin.cookie, Origin: BASE },
+        body: JSON.stringify({
+          sessionId: ownSessId,
+          records: [{ studentId: "nonexistent-student-id", status: "PRESENT" }],
+        }),
+      })
+    : { status: 400 };
+  record(
+    "SEC-21 (AC-30) Attendance POST Rejects Non-Enrolled Student",
+    badAttRes.status === 400,
+    `status=${badAttRes.status} sessionFound=${Boolean(ownSessId)}`
+  );
+
+  // SEC-22 (L-09): Student DELETE /api/sessions/<id> returns 403 (never 500) & invalid status returns 400
+  const delSessStuRes = await fetch(`${BASE}/api/sessions/${ownSessId || "any-id"}`, {
+    method: "DELETE",
+    headers: { Cookie: studentLogin.cookie, Origin: BASE },
+  });
+  const badStatusRes = await fetch(`${BASE}/api/admin/pending-students?status=INVALID_STATUS`, {
+    headers: { Cookie: admin2.cookie },
+  });
+  record(
+    "SEC-22 (L-09) Session DELETE 403 & Pending Status Allowlist",
+    delSessStuRes.status === 403 && badStatusRes.status === 400,
+    `delSessStu=${delSessStuRes.status} badStatus=${badStatusRes.status}`
+  );
+
   const passed = results.filter((r) => r.pass).length;
   const failed = results.length - passed;
   console.log(`\nSUMMARY: ${passed}/${results.length} PASS, ${failed} FAIL`);

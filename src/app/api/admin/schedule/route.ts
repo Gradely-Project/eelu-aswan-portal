@@ -9,15 +9,42 @@ export async function GET(req: Request) {
     const { error, user } = await requireAuth();
     if (error || !user) return error || NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const { searchParams } = new URL(req.url);
-    let trackId = searchParams.get("trackId");
-
-    // If instructor, strictly restrict to their assigned track!
-    if (user?.role === "INSTRUCTOR") {
-      trackId = user.assignedTrackId || "none";
-    }
+    const requestedTrackId = searchParams.get("trackId");
 
     const whereClause: any = {};
-    if (trackId && trackId !== "ALL") whereClause.trackId = trackId;
+
+    if (user.role === "INSTRUCTOR") {
+      // Strictly restrict instructors to their assigned track
+      if (!user.assignedTrackId) {
+        return NextResponse.json({ schedules: [] });
+      }
+      if (requestedTrackId && requestedTrackId !== "ALL" && requestedTrackId !== user.assignedTrackId) {
+        return NextResponse.json(
+          { error: "Unauthorized: You can only view schedules for your assigned track." },
+          { status: 403 }
+        );
+      }
+      whereClause.trackId = user.assignedTrackId;
+    } else if (user.role === "STUDENT") {
+      // Strictly restrict students to their enrolled tracks (L-03)
+      const enrolledTrackIds = (user.enrollments || []).map((e) => e.trackId);
+      if (enrolledTrackIds.length === 0) {
+        return NextResponse.json({ schedules: [] });
+      }
+      if (requestedTrackId && requestedTrackId !== "ALL") {
+        if (!enrolledTrackIds.includes(requestedTrackId)) {
+          return NextResponse.json(
+            { error: "Unauthorized: You can only view schedules for tracks you are enrolled in." },
+            { status: 403 }
+          );
+        }
+        whereClause.trackId = requestedTrackId;
+      } else {
+        whereClause.trackId = { in: enrolledTrackIds };
+      }
+    } else if (requestedTrackId && requestedTrackId !== "ALL") {
+      whereClause.trackId = requestedTrackId;
+    }
 
     const schedules = await prisma.weeklySchedule.findMany({
       where: whereClause,

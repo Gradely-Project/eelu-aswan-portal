@@ -16,7 +16,7 @@ A comprehensive, strictly defensive security review and targeted hardening pass 
 6. **Configuration Hygiene:** Updated `.env.example` with placeholders only and `.vercelignore` to exclude `SECURITY/`, `QA/`, `tests/`, and `*.db*`.
 
 ## Verification Results
-- **Defensive Checks (`tests/security/run-defensive-checks.ts`):** `15/15 PASS, 0 FAIL` (after fixing `SEC-11`)
+- **Defensive Checks (`tests/security/run-defensive-checks.ts`):** `22/22 PASS, 0 FAIL` (covers Round 1 + external live report findings `L-03`–`L-09`, `AC-15`, `AC-30`)
 - **Full QA Regression (`tests/qa/run-full-qa-suite.ts`):** `17/17 PASS, 0 FAIL`
 - **Git Secret Hygiene:** Zero `.env`, `.db`, or private key files tracked
 - **Pattern Scan:** Zero `$queryRaw`, `$executeRaw`, `eval()`, or `new Function`

@@ -24,7 +24,15 @@ export async function GET(
 
     const student = await prisma.user.findUnique({
       where: { id: studentId },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        universityEmail: true,
+        phone: true,
+        college: true,
+        academicYear: true,
+        status: true,
         enrollments: {
           include: {
             track: {
@@ -57,8 +65,14 @@ export async function GET(
       return NextResponse.json({ error: "Student not found." }, { status: 404 });
     }
 
-    // Instructors are strictly restricted to students enrolled in their assigned track
+    // Instructors are strictly restricted to students enrolled in their assigned track (L-04)
     if (user.role === "INSTRUCTOR") {
+      if (!user.assignedTrackId) {
+        return NextResponse.json(
+          { error: "Access restricted: No track assigned to your instructor account." },
+          { status: 403 }
+        );
+      }
       const isStudentInTrack = student.enrollments.some(
         (e) => e.trackId === user.assignedTrackId
       );
@@ -68,27 +82,37 @@ export async function GET(
           { status: 403 }
         );
       }
+      if (filterTrackId && filterTrackId !== "ALL" && filterTrackId !== user.assignedTrackId) {
+        return NextResponse.json(
+          { error: "Access restricted: You can only view data for your assigned track." },
+          { status: 403 }
+        );
+      }
     }
 
-    // Filter by track if requested
+    // Force instructors strictly to their assigned track even when filterTrackId is omitted or ALL
+    const effectiveTrackId =
+      user.role === "INSTRUCTOR" ? user.assignedTrackId! : filterTrackId;
+
+    // Filter by effective track scope
     const relevantEnrollments =
-      filterTrackId && filterTrackId !== "ALL"
-        ? student.enrollments.filter((e) => e.trackId === filterTrackId)
+      effectiveTrackId && effectiveTrackId !== "ALL"
+        ? student.enrollments.filter((e) => e.trackId === effectiveTrackId)
         : student.enrollments;
 
     const relevantAttendances =
-      filterTrackId && filterTrackId !== "ALL"
-        ? student.attendances.filter((a) => a.session?.trackId === filterTrackId)
+      effectiveTrackId && effectiveTrackId !== "ALL"
+        ? student.attendances.filter((a) => a.session?.trackId === effectiveTrackId)
         : student.attendances;
 
     const relevantSubmissions =
-      filterTrackId && filterTrackId !== "ALL"
-        ? student.taskSubmissions.filter((s) => s.task?.trackId === filterTrackId)
+      effectiveTrackId && effectiveTrackId !== "ALL"
+        ? student.taskSubmissions.filter((s) => s.task?.trackId === effectiveTrackId)
         : student.taskSubmissions;
 
     const relevantBonus =
-      filterTrackId && filterTrackId !== "ALL"
-        ? student.bonusPoints.filter((b) => b.trackId === filterTrackId)
+      effectiveTrackId && effectiveTrackId !== "ALL"
+        ? student.bonusPoints.filter((b) => b.trackId === effectiveTrackId)
         : student.bonusPoints;
 
     // Build timeline of attendance across enrolled sessions
@@ -152,36 +176,43 @@ export async function GET(
 
     const isInstructor = user.role === "INSTRUCTOR";
 
-    return NextResponse.json({
-      student: {
-        id: student.id,
-        name: student.name,
-        email: isInstructor ? (student.universityEmail || "Confidential") : student.email,
-        phone: isInstructor ? null : student.phone,
-        college: student.college,
-        academicYear: student.academicYear,
-        status: student.status,
-        tracks: student.enrollments.map((e) => e.track.name),
+    return NextResponse.json(
+      {
+        student: {
+          id: student.id,
+          name: student.name,
+          email: isInstructor ? (student.universityEmail || "Confidential") : student.email,
+          phone: isInstructor ? null : student.phone,
+          college: student.college,
+          academicYear: student.academicYear,
+          status: student.status,
+          tracks: (isInstructor ? relevantEnrollments : student.enrollments).map((e) => e.track.name),
+        },
+        stats: {
+          totalSessions: allEnrolledSessions.length,
+          presentCount,
+          lateCount,
+          excusedCount,
+          absentCount: Math.max(0, absentCount),
+          attendanceRate:
+            allEnrolledSessions.length > 0
+              ? Math.round(((presentCount + lateCount * 0.5) / allEnrolledSessions.length) * 100)
+              : 100,
+          totalTasks: allEnrolledTasks.length,
+          submittedTasks: relevantSubmissions.length,
+          tasksScore,
+          bonusScore,
+        },
+        attendanceHistory: allEnrolledSessions,
+        taskSubmissions: allEnrolledTasks,
+        bonusHistory: relevantBonus,
       },
-      stats: {
-        totalSessions: allEnrolledSessions.length,
-        presentCount,
-        lateCount,
-        excusedCount,
-        absentCount: Math.max(0, absentCount),
-        attendanceRate:
-          allEnrolledSessions.length > 0
-            ? Math.round(((presentCount + lateCount * 0.5) / allEnrolledSessions.length) * 100)
-            : 100,
-        totalTasks: allEnrolledTasks.length,
-        submittedTasks: relevantSubmissions.length,
-        tasksScore,
-        bonusScore,
-      },
-      attendanceHistory: allEnrolledSessions,
-      taskSubmissions: allEnrolledTasks,
-      bonusHistory: relevantBonus,
-    });
+      {
+        headers: {
+          "Cache-Control": "private, no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (error) {
     console.error("GET /api/reports/student/[id] error:", error);
     return NextResponse.json({ error: "Failed to generate student activity report." }, { status: 500 });
