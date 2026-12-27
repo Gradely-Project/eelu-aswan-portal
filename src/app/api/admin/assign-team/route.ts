@@ -6,37 +6,139 @@ import { logSecurityEvent } from "@/lib/securityLog";
 
 export const dynamic = "force-dynamic";
 
+const TEAM_MEMBER_META_PREFIX = "team_member_meta:";
+
 export async function GET() {
   try {
     const { error } = await requireAdmin();
     if (error) return error;
 
-    const instructors = await prisma.user.findMany({
-      where: {
-        role: "INSTRUCTOR",
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        trackTeamRole: true,
-        assignedTrackId: true,
-        assignedTrack: {
-          select: {
-            id: true,
-            name: true,
-          },
+    const [instructors, metaRows] = await Promise.all([
+      prisma.user.findMany({
+        where: {
+          role: "INSTRUCTOR",
         },
-        createdAt: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          trackTeamRole: true,
+          assignedTrackId: true,
+          assignedTrack: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.systemSetting.findMany({
+        where: { key: { startsWith: TEAM_MEMBER_META_PREFIX } },
+      }),
+    ]);
 
-    return NextResponse.json({ instructors });
+    const memberMeta: Record<
+      string,
+      { photoDataUrl?: string | null; linkedinUrl?: string | null; showOnPublicPage?: boolean }
+    > = {};
+    for (const row of metaRows) {
+      try {
+        memberMeta[row.key.slice(TEAM_MEMBER_META_PREFIX.length)] = JSON.parse(row.value);
+      } catch {}
+    }
+
+    return NextResponse.json({ instructors, memberMeta });
   } catch (error) {
     console.error("GET /api/admin/assign-team error:", error);
     return NextResponse.json({ error: "Failed to fetch instructors directory." }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const { error, user: actor } = await requireAdmin();
+    if (error || !actor) return error;
+
+    const body = await req.json();
+    const { userId, photoDataUrl, linkedinUrl, showOnPublicPage } = body;
+
+    if (!userId || typeof userId !== "string") {
+      return NextResponse.json({ error: "Team member ID is required." }, { status: 400 });
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, role: true },
+    });
+    if (!target || target.role !== "INSTRUCTOR") {
+      return NextResponse.json({ error: "Track team member not found." }, { status: 404 });
+    }
+
+    let safePhoto: string | null = null;
+    if (photoDataUrl !== undefined && photoDataUrl !== null && String(photoDataUrl).trim() !== "") {
+      const rawPhoto = String(photoDataUrl).trim();
+      if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(rawPhoto)) {
+        return NextResponse.json(
+          { error: "Unsupported photo format. Please upload a JPG, PNG, or WebP image." },
+          { status: 400 }
+        );
+      }
+      if (rawPhoto.length > 550_000) {
+        return NextResponse.json(
+          { error: "Cropped photo is too large. Please choose a smaller image." },
+          { status: 400 }
+        );
+      }
+      safePhoto = rawPhoto;
+    }
+
+    let safeLinkedin: string | null = null;
+    if (linkedinUrl !== undefined && linkedinUrl !== null && String(linkedinUrl).trim() !== "") {
+      const rawUrl = String(linkedinUrl).trim();
+      if (/^(javascript|data|vbscript|file):/i.test(rawUrl)) {
+        return NextResponse.json({ error: "Invalid LinkedIn URL protocol." }, { status: 400 });
+      }
+      const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          return NextResponse.json({ error: "Invalid LinkedIn URL protocol." }, { status: 400 });
+        }
+        safeLinkedin = parsed.toString().slice(0, 300);
+      } catch {
+        return NextResponse.json({ error: "Please provide a valid LinkedIn URL." }, { status: 400 });
+      }
+    }
+
+    const payload = {
+      photoDataUrl: safePhoto,
+      linkedinUrl: safeLinkedin,
+      showOnPublicPage: showOnPublicPage !== false,
+    };
+
+    await prisma.systemSetting.upsert({
+      where: { key: `${TEAM_MEMBER_META_PREFIX}${userId}` },
+      update: { value: JSON.stringify(payload) },
+      create: { key: `${TEAM_MEMBER_META_PREFIX}${userId}`, value: JSON.stringify(payload) },
+    });
+
+    logSecurityEvent(
+      "CONFIG_UPDATED",
+      { actorId: actor.id, targetUserId: userId, scope: "team_member_meta" },
+      "SECURITY_INFO"
+    );
+
+    return NextResponse.json({
+      success: true,
+      meta: payload,
+      message: `Public profile updated for ${target.name}.`,
+    });
+  } catch (error) {
+    console.error("PATCH /api/admin/assign-team error:", error);
+    return NextResponse.json({ error: "Failed to update team member profile." }, { status: 500 });
   }
 }
 
