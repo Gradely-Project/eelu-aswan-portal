@@ -22,10 +22,22 @@ export async function POST(req: Request) {
     }
 
     const cleanUrl = String(solutionLink).trim();
-    if (cleanUrl.toLowerCase().startsWith("javascript:") || cleanUrl.toLowerCase().startsWith("data:")) {
+    if (/^(javascript|data|vbscript|file):/i.test(cleanUrl)) {
       return NextResponse.json({ error: "Invalid solution URL protocol." }, { status: 400 });
     }
-    const finalSolutionLink = /^https?:\/\//i.test(cleanUrl) ? cleanUrl : `https://${cleanUrl}`;
+    const candidateUrl = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(cleanUrl)
+      ? cleanUrl
+      : `https://${cleanUrl}`;
+    let finalSolutionLink: string;
+    try {
+      const parsed = new URL(candidateUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return NextResponse.json({ error: "Invalid solution URL protocol." }, { status: 400 });
+      }
+      finalSolutionLink = parsed.toString();
+    } catch {
+      return NextResponse.json({ error: "Please provide a valid HTTP/HTTPS solution URL." }, { status: 400 });
+    }
     const cleanNotes = notes ? String(notes).trim().substring(0, 1000) : null;
 
     // Verify task existence and status

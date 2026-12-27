@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
+import Link from "next/link";
 import TopNav from "@/components/TopNav";
 import AdminShell from "@/components/AdminShell";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
@@ -16,7 +17,43 @@ import {
   AlertCircle,
   Ban,
   Trash2,
+  Camera,
+  Upload,
 } from "lucide-react";
+
+interface MemberPublicMeta {
+  photoDataUrl?: string | null;
+  linkedinUrl?: string | null;
+  showOnPublicPage?: boolean;
+}
+
+async function cropMemberPortrait(src: string, zoom: number, offsetY: number): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("Failed to load image"));
+    i.src = src;
+  });
+  const size = 400;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  ctx.fillStyle = "#0A1A2F";
+  ctx.fillRect(0, 0, size, size);
+  const baseScale = Math.max(size / img.width, size / img.height);
+  const scale = baseScale * zoom;
+  const drawW = img.width * scale;
+  const drawH = img.height * scale;
+  const maxShiftY = Math.max(0, (drawH - size) / 2);
+  const dx = (size - drawW) / 2;
+  const dy = (size - drawH) / 2 + (offsetY / 100) * maxShiftY;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+  return canvas.toDataURL("image/jpeg", 0.88);
+}
 
 interface Instructor {
   id: string;
@@ -50,6 +87,7 @@ function formatRoleLabel(role: string | null): string {
 
 export default function AdminTeamsPage() {
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [memberMeta, setMemberMeta] = useState<Record<string, MemberPublicMeta>>({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
@@ -59,6 +97,16 @@ export default function AdminTeamsPage() {
   const [memberSearch, setMemberSearch] = useState("");
   const [memberRoleFilter, setMemberRoleFilter] = useState("ALL");
   const [openMemberMenuId, setOpenMemberMenuId] = useState<string | null>(null);
+
+  // Member Public Photo & LinkedIn Modal
+  const [profileMember, setProfileMember] = useState<Instructor | null>(null);
+  const [rawPhotoSrc, setRawPhotoSrc] = useState<string | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoZoom, setPhotoZoom] = useState<number>(1);
+  const [photoOffsetY, setPhotoOffsetY] = useState<number>(0);
+  const [profileLinkedin, setProfileLinkedin] = useState<string>("");
+  const [profileShowPublic, setProfileShowPublic] = useState<boolean>(true);
+  const [savingProfile, setSavingProfile] = useState<boolean>(false);
 
   // Add Member Modal
   const [showAddModal, setShowAddModal] = useState(false);
@@ -75,10 +123,17 @@ export default function AdminTeamsPage() {
 
   const fetchTracks = useCallback(async () => {
     try {
-      const res = await fetch("/api/tracks", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
+      const [tracksRes, metaRes] = await Promise.all([
+        fetch("/api/tracks", { cache: "no-store" }),
+        fetch("/api/admin/assign-team", { cache: "no-store" }),
+      ]);
+      if (tracksRes.ok) {
+        const data = await tracksRes.json();
         setTracks(data.tracks || []);
+      }
+      if (metaRes.ok) {
+        const mData = await metaRes.json();
+        setMemberMeta(mData.memberMeta || {});
       }
     } catch {
       setError("Failed to load track teams.");
@@ -86,6 +141,90 @@ export default function AdminTeamsPage() {
       setLoading(false);
     }
   }, []);
+
+  const openProfileEditor = (member: Instructor) => {
+    const existing = memberMeta[member.id] || {};
+    setOpenMemberMenuId(null);
+    setProfileMember(member);
+    setRawPhotoSrc(null);
+    setPhotoPreview(existing.photoDataUrl || null);
+    setPhotoZoom(1);
+    setPhotoOffsetY(0);
+    setProfileLinkedin(existing.linkedinUrl || "");
+    setProfileShowPublic(existing.showOnPublicPage !== false);
+  };
+
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Please select a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image file must be under 5 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const src = String(reader.result || "");
+      setRawPhotoSrc(src);
+      setPhotoZoom(1);
+      setPhotoOffsetY(0);
+      try {
+        const cropped = await cropMemberPortrait(src, 1, 0);
+        setPhotoPreview(cropped);
+      } catch {
+        setError("Could not process image.");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  useEffect(() => {
+    if (!rawPhotoSrc) return;
+    let active = true;
+    cropMemberPortrait(rawPhotoSrc, photoZoom, photoOffsetY)
+      .then((url) => {
+        if (active) setPhotoPreview(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [rawPhotoSrc, photoZoom, photoOffsetY]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profileMember) return;
+    setSavingProfile(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await fetch("/api/admin/assign-team", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: profileMember.id,
+          photoDataUrl: photoPreview,
+          linkedinUrl: profileLinkedin.trim() || null,
+          showOnPublicPage: profileShowPublic,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to update profile.");
+      } else {
+        setMemberMeta((prev) => ({ ...prev, [profileMember.id]: data.meta }));
+        setSuccess(data.message || "Public profile updated.");
+        setProfileMember(null);
+      }
+    } catch {
+      setError("Network error while saving profile.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -267,15 +406,31 @@ export default function AdminTeamsPage() {
                 <h2 className="text-[22px] sm:text-[25px] font-bold tracking-[-0.02em]">
                   Track teams
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => openAddMember()}
-                  className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
-                  style={{ color: "#061321" }}
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>Add member</span>
-                </button>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <Link
+                    href="/teams"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] px-4 rounded-[10px] border text-[13.5px] font-semibold inline-flex items-center gap-1.5 hover:border-[#FFBE38] transition-colors"
+                    style={{
+                      backgroundColor: "var(--sp-panel)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  >
+                    <span>Public Teams Page</span>
+                    <ArrowUpRight className="w-4 h-4 text-[#FFBE38]" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => openAddMember()}
+                    className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
+                    style={{ color: "#061321" }}
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>Add member</span>
+                  </button>
+                </div>
               </div>
 
               {success && (
@@ -563,13 +718,23 @@ export default function AdminTeamsPage() {
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <span
-                            className="w-10 h-10 rounded-full border flex items-center justify-center text-[12.5px] font-bold shrink-0"
+                            className="w-10 h-10 rounded-full border overflow-hidden flex items-center justify-center text-[12.5px] font-bold shrink-0"
                             style={{
                               backgroundColor: "var(--sp-chip)",
-                              borderColor: "var(--sp-line)",
+                              borderColor: memberMeta[member.id]?.photoDataUrl
+                                ? "rgba(255,190,56,0.55)"
+                                : "var(--sp-line)",
                             }}
                           >
-                            {getInitials(member.name)}
+                            {memberMeta[member.id]?.photoDataUrl ? (
+                              <img
+                                src={memberMeta[member.id].photoDataUrl!}
+                                alt={member.name}
+                                className="w-full h-full object-cover object-top"
+                              />
+                            ) : (
+                              getInitials(member.name)
+                            )}
                           </span>
                           <div className="min-w-0">
                             <p dir="auto" className="text-[15px] font-semibold truncate">
@@ -594,12 +759,20 @@ export default function AdminTeamsPage() {
 
                           {isMenu && (
                             <div
-                              className="absolute right-0 top-full mt-1 z-30 w-48 rounded-[11px] border py-1.5 shadow-xl text-[13.5px]"
+                              className="absolute right-0 top-full mt-1 z-30 w-52 rounded-[11px] border py-1.5 shadow-xl text-[13.5px]"
                               style={{
                                 backgroundColor: "var(--sp-bg)",
                                 borderColor: "var(--sp-line)",
                               }}
                             >
+                              <button
+                                type="button"
+                                onClick={() => openProfileEditor(member)}
+                                className="w-full px-3.5 py-2 text-left hover:bg-white/5 flex items-center gap-2 cursor-pointer"
+                              >
+                                <Camera className="w-4 h-4 text-[#FFBE38]" />
+                                <span>Photo &amp; public profile</span>
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleSuspendToggle(member)}
@@ -772,6 +945,163 @@ export default function AdminTeamsPage() {
                   style={{ color: "#061321" }}
                 >
                   {submitting ? "Saving..." : "Confirm assignment"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Member Public Photo & Profile Modal */}
+      {profileMember && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Edit public profile for ${profileMember.name}`}
+          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setProfileMember(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-[16px] border p-6 space-y-5 shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-[#946000] dark:text-[#FFBE38]">
+                  Public Track Teams Profile
+                </p>
+                <h3 className="text-[19px] font-bold mt-0.5">{profileMember.name}</h3>
+                <p className="text-xs text-[var(--sp-muted)]">
+                  {formatRoleLabel(profileMember.trackTeamRole)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileMember(null)}
+                aria-label="Close modal"
+                className="p-1.5 text-[var(--sp-muted)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-4 text-[13.5px]">
+              {/* Portrait Preview + Upload */}
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-[#FFBE38]/70 bg-[#0A1A2F] flex items-center justify-center">
+                  {photoPreview ? (
+                    <img
+                      src={photoPreview}
+                      alt={profileMember.name}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    <span className="text-2xl font-extrabold text-[#FFBE38]">
+                      {getInitials(profileMember.name)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label className="min-h-[38px] px-3.5 rounded-[9px] border border-[#FFBE38]/50 bg-[#FFBE38]/10 text-[#946000] dark:text-[#FFBE38] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#FFBE38]/20 transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{photoPreview ? "Change photo" : "Upload photo"}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handlePhotoFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                  {photoPreview && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRawPhotoSrc(null);
+                        setPhotoPreview(null);
+                      }}
+                      className="min-h-[38px] px-3 rounded-[9px] border border-rose-500/35 text-rose-400 text-xs font-semibold hover:bg-rose-500/10 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                {rawPhotoSrc && (
+                  <div className="w-full grid grid-cols-2 gap-3 pt-1">
+                    <label className="text-xs text-[var(--sp-muted)] space-y-1">
+                      <span>Zoom ({photoZoom.toFixed(1)}x)</span>
+                      <input
+                        type="range"
+                        min={1}
+                        max={2.4}
+                        step={0.05}
+                        value={photoZoom}
+                        onChange={(e) => setPhotoZoom(Number(e.target.value))}
+                        className="w-full accent-[#FFBE38]"
+                      />
+                    </label>
+                    <label className="text-xs text-[var(--sp-muted)] space-y-1">
+                      <span>Vertical position</span>
+                      <input
+                        type="range"
+                        min={-100}
+                        max={100}
+                        step={2}
+                        value={photoOffsetY}
+                        onChange={(e) => setPhotoOffsetY(Number(e.target.value))}
+                        className="w-full accent-[#FFBE38]"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">LinkedIn URL (optional)</label>
+                <input
+                  type="url"
+                  value={profileLinkedin}
+                  onChange={(e) => setProfileLinkedin(e.target.value)}
+                  placeholder="https://www.linkedin.com/in/username"
+                  className="w-full min-h-[42px] rounded-[10px] border px-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+
+              <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={profileShowPublic}
+                  onChange={(e) => setProfileShowPublic(e.target.checked)}
+                  className="w-4 h-4 accent-[#FFBE38] rounded"
+                />
+                <span className="text-[13px] font-medium">
+                  Show on public Track Teams page (/teams)
+                </span>
+              </label>
+
+              <div className="pt-2 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setProfileMember(null)}
+                  className="min-h-[42px] px-4 rounded-[10px] border font-medium cursor-pointer"
+                  style={{ borderColor: "var(--sp-line)" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="min-h-[42px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] font-bold cursor-pointer disabled:opacity-50"
+                  style={{ color: "#061321" }}
+                >
+                  {savingProfile ? "Saving..." : "Save profile"}
                 </button>
               </div>
             </form>

@@ -108,7 +108,10 @@ export async function getCurrentUser() {
       return null;
     }
 
-    return user;
+    // Never return password hash to downstream callers
+    const { password: _passwordHash, ...safeUser } = user;
+    void _passwordHash;
+    return safeUser;
   } catch (error) {
     console.error("getCurrentUser error:", error);
     return null;

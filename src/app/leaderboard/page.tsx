@@ -600,12 +600,14 @@ export default function WeightedLeaderboardPage() {
                 )}
               </button>
 
-              <Link
-                href="/certificates"
-                className="relative py-3.5 text-[15px] font-medium whitespace-nowrap text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
-              >
-                Certificates
-              </Link>
+              {!(user?.role === "ADMIN" || user?.role === "CHAIR_PERSON" || user?.role === "VICE_CHAIR") && (
+                <Link
+                  href="/certificates"
+                  className="relative py-3.5 text-[15px] font-medium whitespace-nowrap text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
+                >
+                  Certificates
+                </Link>
+              )}
 
               <Link
                 href="/report"

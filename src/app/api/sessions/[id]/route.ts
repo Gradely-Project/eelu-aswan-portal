@@ -1,12 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireTrackAccess } from "@/lib/permissions";
+import { requireAuth, requireTrackAccess } from "@/lib/permissions";
 
 export async function PUT(
   req: Request,
   { params }: { params: { id: string } }
 ) {
   try {
+    const { error: authError, user: authUser } = await requireAuth();
+    if (authError || !authUser) return authError;
+    if (authUser.role === "STUDENT") {
+      return NextResponse.json({ error: "Unauthorized to update this session." }, { status: 403 });
+    }
+
     const session = await prisma.session.findUnique({
       where: { id: params.id },
     });
@@ -48,6 +54,12 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
+    const { error: authError, user: authUser } = await requireAuth();
+    if (authError || !authUser) return authError;
+    if (authUser.role === "STUDENT") {
+      return NextResponse.json({ error: "Unauthorized to modify materials for this session." }, { status: 403 });
+    }
+
     const session = await prisma.session.findUnique({
       where: { id: params.id },
     });
@@ -76,11 +88,22 @@ export async function PATCH(
       }
 
       const cleanMatUrl = String(material.url).trim();
-      if (cleanMatUrl.toLowerCase().startsWith("javascript:") || cleanMatUrl.toLowerCase().startsWith("data:")) {
+      if (/^(javascript|data|vbscript|file):/i.test(cleanMatUrl)) {
         return NextResponse.json({ error: "Invalid material URL scheme." }, { status: 400 });
       }
-
-      const finalMatUrl = /^https?:\/\//i.test(cleanMatUrl) ? cleanMatUrl : `https://${cleanMatUrl}`;
+      const candidateMatUrl = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(cleanMatUrl)
+        ? cleanMatUrl
+        : `https://${cleanMatUrl}`;
+      let finalMatUrl: string;
+      try {
+        const parsedMat = new URL(candidateMatUrl);
+        if (parsedMat.protocol !== "http:" && parsedMat.protocol !== "https:") {
+          return NextResponse.json({ error: "Invalid material URL scheme." }, { status: 400 });
+        }
+        finalMatUrl = parsedMat.toString();
+      } catch {
+        return NextResponse.json({ error: "Please provide a valid HTTP/HTTPS material URL." }, { status: 400 });
+      }
 
       currentMaterials.push({
         title: String(material.title).trim().substring(0, 150),
@@ -123,6 +146,12 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const { error: authError, user: authUser } = await requireAuth();
+    if (authError || !authUser) return authError;
+    if (authUser.role === "STUDENT") {
+      return NextResponse.json({ error: "Unauthorized to delete this session." }, { status: 403 });
+    }
+
     const session = await prisma.session.findUnique({
       where: { id: params.id },
     });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 import type {
   CertificateMetadata,
   CertificateSignatory,
@@ -70,16 +71,19 @@ export async function GET(req: Request) {
         orderBy: { createdAt: "desc" },
       });
     } else if (user.role === "INSTRUCTOR") {
-      // Instructor/Head: Read-only access to certificates issued in their assigned track
-      const whereClause: { trackId?: string } = {};
-      if (user.assignedTrackId) {
-        whereClause.trackId = user.assignedTrackId;
+      // Instructor/Head: Read-only access strictly to certificates issued in their assigned track (AC-15)
+      isReadOnly = true;
+      if (!user.assignedTrackId) {
+        return NextResponse.json({
+          certificates: [],
+          isReadOnly,
+          trackPresets: {},
+        });
       }
       certificates = await prisma.certificate.findMany({
-        where: whereClause,
+        where: { trackId: user.assignedTrackId },
         orderBy: { createdAt: "desc" },
       });
-      isReadOnly = true;
     } else {
       const isExec = ["ADMIN", "CHAIR_PERSON", "VICE_CHAIR"].includes(user.role);
       if (!isExec) {
@@ -389,6 +393,16 @@ export async function POST(req: Request) {
       createdCertificates.push({ ...cert, metadata: frozenMeta });
     }
 
+    logSecurityEvent(
+      "CERT_ISSUED",
+      {
+        actorId: user.id,
+        trackId: track.id,
+        count: createdCertificates.length,
+      },
+      "SECURITY_INFO"
+    );
+
     return NextResponse.json({
       success: true,
       certificate: createdCertificates[0],
@@ -432,6 +446,15 @@ export async function DELETE(req: Request) {
     await prisma.systemSetting
       .delete({ where: { key: `${CERT_META_PREFIX}${id}` } })
       .catch(() => null);
+
+    logSecurityEvent(
+      "CERT_REVOKED",
+      {
+        actorId: user.id,
+        certificateId: id,
+      },
+      "SECURITY_WARN"
+    );
 
     return NextResponse.json({
       success: true,

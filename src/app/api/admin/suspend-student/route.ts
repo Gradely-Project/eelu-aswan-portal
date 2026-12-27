@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    const { error } = await requireAdmin();
-    if (error) return error;
+    const { error, user: actor } = await requireAdmin();
+    if (error || !actor) return error;
 
     const body = await req.json();
     const { studentId, action } = body; // action: "SUSPEND" | "REACTIVATE"
@@ -36,6 +37,16 @@ export async function POST(req: Request) {
       data: { status: newStatus },
       select: { id: true, name: true, email: true, status: true },
     });
+
+    logSecurityEvent(
+      "STUDENT_STATUS_CHANGED",
+      {
+        actorId: actor.id,
+        targetUserId: user.id,
+        newStatus,
+      },
+      "SECURITY_INFO"
+    );
 
     return NextResponse.json({
       success: true,

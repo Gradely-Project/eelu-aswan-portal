@@ -411,7 +411,7 @@ export default function TopNav({
           href: "/leaderboard",
           active: false,
         },
-        ...(isStudent
+        ...(!isExec
           ? [
               {
                 label: "Certificates",

@@ -97,6 +97,7 @@ export async function middleware(request: NextRequest) {
     "/analytics",
     "/leaderboard",
     "/announcements",
+    "/settings",
   ];
 
   const isProtected = protectedRoutes.some(
@@ -109,8 +110,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Strictly restrict /admin/* pages at the Edge to executive roles only
-  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && sessionToken) {
+  // Strictly restrict /admin/* and /settings* pages at the Edge to executive roles only
+  if (
+    (pathname === "/admin" ||
+      pathname.startsWith("/admin/") ||
+      pathname === "/settings" ||
+      pathname.startsWith("/settings/")) &&
+    sessionToken
+  ) {
     const payload = await verifyEdgeJwt(sessionToken);
     if (!payload) {
       const loginUrl = new URL("/login", request.url);
@@ -154,6 +161,8 @@ export const config = {
     "/leaderboard",
     "/announcements/:path*",
     "/announcements",
+    "/settings/:path*",
+    "/settings",
     "/login",
     "/register",
   ],

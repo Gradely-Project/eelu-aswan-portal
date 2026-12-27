@@ -521,6 +521,12 @@ export default function LandingPage() {
                 </button>
               );
             })}
+            <Link
+              href="/teams"
+              className="relative py-2 text-[15px] sm:text-[16px] font-semibold text-[#475569] hover:text-[#061526] dark:text-[#D5DFEB]/85 dark:hover:text-white transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded"
+            >
+              Track Teams
+            </Link>
           </nav>
 
           {/* Right: Gold Sun/Moon Theme Icon + Vertical Separator + White Outlined Sign In Button */}
@@ -601,6 +607,13 @@ export default function LandingPage() {
             >
               Our Team
             </button>
+            <Link
+              href="/teams"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block w-full text-left py-2.5 px-2 rounded-lg text-[15px] font-semibold text-[#A87112] dark:text-[#FFBB35] hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              Track Teams Directory
+            </Link>
             <div className="pt-2 border-t border-[#E2D7C3] dark:border-slate-400/20">
               <Link
                 href="/register"
@@ -881,6 +894,28 @@ export default function LandingPage() {
               ))}
             </div>
           )}
+
+          {/* Dedicated Track Teams Directory Callout (Links to Public /teams Page) */}
+          <div className="mt-12 sm:mt-14 rounded-2xl border border-[#D6C8AF] dark:border-[#FFBB35]/25 bg-white dark:bg-[#0A1A2F]/90 px-6 py-6 sm:px-8 sm:py-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-sm">
+            <div className="space-y-1.5 max-w-2xl">
+              <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[2px] text-[#A87112] dark:text-[#FFBB35]">
+                Technical Tracks Directory
+              </p>
+              <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061526] dark:text-white">
+                Meet Our Track Teams
+              </h3>
+              <p className="text-sm sm:text-[15px] text-[#475569] dark:text-[#B8C7D9]">
+                Explore the Track Heads, Vice Heads, and Core Team members leading every training track at EELU Aswan Student Branch.
+              </p>
+            </div>
+            <Link
+              href="/teams"
+              className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.98] px-6 text-sm sm:text-[15px] font-bold text-[#061526] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
+            >
+              <span>Explore Track Teams</span>
+              <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
 

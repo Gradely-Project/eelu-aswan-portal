@@ -188,13 +188,20 @@ export async function GET(req: Request) {
         ? Number((evaluations.reduce((sum, e) => sum + e.overallRating, 0) / grandTotalReviews).toFixed(1))
         : 0;
 
-    return NextResponse.json({
-      success: true,
-      instructorsReport: report,
-      sessionsReport,
-      overallAverage: grandOverallAvg,
-      totalEvaluations: grandTotalReviews,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        instructorsReport: report,
+        sessionsReport,
+        overallAverage: grandOverallAvg,
+        totalEvaluations: grandTotalReviews,
+      },
+      {
+        headers: {
+          "Cache-Control": "private, no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/admin/instructor-evaluations error:", err);
     return NextResponse.json(

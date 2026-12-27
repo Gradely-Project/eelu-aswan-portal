@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
 import { signJwtToken, COOKIE_NAME } from "@/lib/auth";
+import { logSecurityEvent } from "@/lib/securityLog";
 import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
@@ -130,6 +131,15 @@ export async function POST(req: Request) {
     // Session Invalidation: If password changed, issue a fresh token with updated hash fingerprint
     // All other sessions across devices with previous password hash are instantly invalidated
     if (isPasswordChanging && updateData.password) {
+      logSecurityEvent(
+        "PASSWORD_CHANGED",
+        {
+          userId: updatedUser.id,
+          role: updatedUser.role,
+        },
+        "SECURITY_INFO"
+      );
+
       const newToken = signJwtToken({
         userId: updatedUser.id,
         email: updatedUser.email,

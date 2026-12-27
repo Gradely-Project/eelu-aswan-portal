@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAdminOrChair } from "@/lib/permissions";
+import { requireAdminOrChair, requireAuth } from "@/lib/permissions";
 
 export async function GET() {
   try {
+    const { error } = await requireAuth();
+    if (error) return error;
     const setting = await prisma.scoreSetting.upsert({
       where: { id: "default" },
       update: {},

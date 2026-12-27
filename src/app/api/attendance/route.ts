@@ -122,6 +122,35 @@ export async function POST(req: Request) {
     const verifierRole = user?.role === "ADMIN" ? "ADMIN" : user?.role === "INSTRUCTOR" ? "INSTRUCTOR" : (user?.role || "STAFF");
     const verifierLabel = user ? `${user.name} (${user.role})` : "Staff / Instructor";
 
+    // Validate all submitted student IDs are APPROVED students enrolled in this session's track (AC-30)
+    const submittedStudentIds = Array.from(
+      new Set(
+        records
+          .map((r: { studentId?: unknown }) => (typeof r?.studentId === "string" ? r.studentId.trim() : ""))
+          .filter(Boolean)
+      )
+    );
+    if (submittedStudentIds.length === 0) {
+      return NextResponse.json({ error: "No valid student records provided." }, { status: 400 });
+    }
+    const enrolledValidStudents = await prisma.user.findMany({
+      where: {
+        id: { in: submittedStudentIds },
+        role: "STUDENT",
+        status: "APPROVED",
+        enrollments: { some: { trackId: session.trackId } },
+      },
+      select: { id: true },
+    });
+    const validIdSet = new Set(enrolledValidStudents.map((s) => s.id));
+    const invalidIds = submittedStudentIds.filter((id) => !validIdSet.has(id));
+    if (invalidIds.length > 0) {
+      return NextResponse.json(
+        { error: "One or more students are not approved or enrolled in this session's track." },
+        { status: 400 }
+      );
+    }
+
     // Save attendance using transaction
     const operations = records.map((rec: { studentId: string; status: string; notes?: string }) => {
       const sanitizedStatus = validStatuses.includes(rec.status) ? rec.status : "ABSENT";
