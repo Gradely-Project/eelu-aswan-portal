@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import AswanBrand from "@/components/AswanBrand";
+import TrackSelector from "@/components/TrackSelector";
 import {
   Search,
   RefreshCw,
@@ -427,51 +428,6 @@ export default function TopNav({
         },
       ];
     }
-    if (
-      !isStudent &&
-      (pathname?.startsWith("/attendance") || pathname?.startsWith("/halls"))
-    ) {
-      return [
-        {
-          label: "Classroom Attendance",
-          href: "/attendance",
-          active: pathname?.startsWith("/attendance"),
-        },
-        {
-          label: "Halls & Timetables",
-          href: "/halls",
-          active: pathname?.startsWith("/halls"),
-        },
-      ];
-    }
-    if (isExec && pathname?.startsWith("/admin") && !pathname?.startsWith("/admin/students")) {
-      return [
-        {
-          label: "Admissions",
-          href: "/admin/students",
-          active: pathname?.startsWith("/admin/students"),
-        },
-        ...(isAdmin
-          ? [
-              {
-                label: "Teams",
-                href: "/admin/teams",
-                active: pathname?.startsWith("/admin/teams"),
-              },
-              {
-                label: "Manage Tracks",
-                href: "/admin/tracks",
-                active: pathname?.startsWith("/admin/tracks"),
-              },
-              {
-                label: "Leadership Board",
-                href: "/admin/leadership",
-                active: pathname?.startsWith("/admin/leadership"),
-              },
-            ]
-          : []),
-      ];
-    }
     return null;
   })();
 
@@ -542,47 +498,40 @@ export default function TopNav({
 
               {/* Right Tools: Track Selector (when applicable), Theme Toggle, Notifications, Avatar Menu */}
               <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
-                {/* Role-Scoped Track Filter */}
+                {/* Role-Scoped Accessible Track Selector (Screen 05) */}
                 {isStudent && user?.enrollments && user.enrollments.length > 1 && onTrackChange && (
-                  <div className="relative hidden xl:block">
-                    <select
-                      value={selectedTrackId || "ALL"}
-                      onChange={(e) => onTrackChange(e.target.value)}
-                      className="appearance-none bg-[var(--sp-panel)] border border-[var(--sp-line)] hover:border-[var(--sp-gold)] text-[var(--sp-ink)] font-medium text-xs py-1.5 pl-3 pr-7 rounded-lg focus:outline-none cursor-pointer transition-colors"
-                    >
-                      <option value="ALL">All My Tracks</option>
-                      {user.enrollments.map((en) => (
-                        <option key={en.track.id} value={en.track.id}>
-                          {en.track.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute right-2 top-2 pointer-events-none" />
+                  <div className="hidden md:block">
+                    <TrackSelector
+                      tracks={user.enrollments.map((en) => en.track)}
+                      selectedTrackId={selectedTrackId || "ALL"}
+                      onTrackChange={onTrackChange}
+                      allowAll
+                      allLabel="All my tracks"
+                    />
                   </div>
                 )}
 
                 {isExec && tracks.length > 0 && onTrackChange && (
-                  <div className="relative hidden md:block">
-                    <select
-                      aria-label="Filter by track"
-                      value={selectedTrackId || "ALL"}
-                      onChange={(e) => {
-                        const nextVal = e.target.value;
-                        try {
-                          sessionStorage.setItem("eelu_staff_track_filter", nextVal);
-                        } catch {}
-                        onTrackChange(nextVal);
-                      }}
-                      className="appearance-none bg-[var(--sp-panel)] border border-[var(--sp-line)] hover:border-[var(--sp-gold)] text-[var(--sp-ink)] font-medium text-[13px] min-h-[38px] py-1.5 pl-3.5 pr-8 rounded-[10px] focus:outline-none focus:border-[var(--sp-gold)] cursor-pointer transition-colors"
-                    >
-                      <option value="ALL">All Tracks</option>
-                      {tracks.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[var(--sp-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <div className="hidden md:block">
+                    <TrackSelector
+                      tracks={tracks}
+                      selectedTrackId={selectedTrackId || "ALL"}
+                      onTrackChange={onTrackChange}
+                      allowAll
+                      allLabel="All tracks"
+                    />
+                  </div>
+                )}
+
+                {isInstructor && user?.assignedTrack && (
+                  <div className="hidden md:block">
+                    <TrackSelector
+                      tracks={[user.assignedTrack]}
+                      selectedTrackId={user.assignedTrack.id}
+                      onTrackChange={() => {}}
+                      allowAll={false}
+                      disabled
+                    />
                   </div>
                 )}
 

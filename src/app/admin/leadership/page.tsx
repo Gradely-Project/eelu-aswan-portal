@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar";
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import TopNav from "@/components/TopNav";
+import AdminShell from "@/components/AdminShell";
+import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import {
-  Crown,
-  Plus,
-  Trash2,
+  GraduationCap,
+  SlidersHorizontal,
+  MoreHorizontal,
   Edit2,
+  Trash2,
   CheckCircle2,
   AlertCircle,
-  ArrowUp,
-  ArrowDown,
-  Shield,
-  Layers,
+  X,
+  Plus,
 } from "lucide-react";
 
-interface Leader {
+interface BranchLeader {
   id: string;
   name: string;
   roleTitle: string;
@@ -25,13 +26,38 @@ interface Leader {
   displayOrder: number;
 }
 
+interface TrackLeadershipRow {
+  id: string;
+  name: string;
+  instructors: Array<{
+    id: string;
+    name: string;
+    trackTeamRole: string | null;
+  }>;
+}
+
+function getInitials(name?: string | null): string {
+  const clean = (name || "").replace(/^(Prof\.|Dr\.|Eng\.)\s*/gi, "").trim();
+  if (!clean) return "BL";
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+}
+
+/**
+ * Organizational Leadership Board matching Screen 10 (10-Leadership-board.png):
+ * Manages BranchLeader positions (displayed live on the landing page) alongside
+ * dynamic Track Leadership (Head & Vice head per track).
+ */
 export default function LeadershipManagementPage() {
-  const [leaders, setLeaders] = useState<Leader[]>([]);
+  const [leaders, setLeaders] = useState<BranchLeader[]>([]);
+  const [tracks, setTracks] = useState<TrackLeadershipRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Form state
+  // Manage Position Slide-Over Drawer
+  const [showDrawer, setShowDrawer] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
@@ -40,23 +66,31 @@ export default function LeadershipManagementPage() {
   const [displayOrder, setDisplayOrder] = useState<number>(1);
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchLeaders = async () => {
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  const fetchBoard = useCallback(async () => {
     try {
-      const res = await fetch("/api/leadership", { cache: "no-store" });
-      const data = await res.json();
-      if (data.leaders) {
-        setLeaders(data.leaders);
-        setDisplayOrder(data.leaders.length + 1);
+      const [leadRes, trkRes] = await Promise.all([
+        fetch("/api/leadership", { cache: "no-store" }),
+        fetch("/api/tracks", { cache: "no-store" }),
+      ]);
+      const leadData = await leadRes.json().catch(() => ({}));
+      const trkData = await trkRes.json().catch(() => ({}));
+      if (leadData.leaders) {
+        setLeaders(leadData.leaders);
       }
-      setLoading(false);
+      if (trkData.tracks) {
+        setTracks(trkData.tracks);
+      }
     } catch {
-      setError("Failed to load leadership list.");
+      setError("Failed to load leadership board.");
+    } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (d.user?.role !== "ADMIN") {
@@ -64,294 +98,500 @@ export default function LeadershipManagementPage() {
         }
       })
       .catch(() => {});
-    fetchLeaders();
-  }, []);
+    fetchBoard();
+  }, [fetchBoard]);
 
-  const handleEdit = (leader: Leader) => {
-    setEditingId(leader.id);
-    setName(leader.name);
-    setRoleTitle(leader.roleTitle);
-    setAffiliation(leader.affiliation || "");
-    setContactLink(leader.contactLink || "");
-    setDisplayOrder(leader.displayOrder);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleCancel = () => {
+  const openNewPosition = () => {
     setEditingId(null);
     setName("");
     setRoleTitle("");
     setAffiliation("");
     setContactLink("");
     setDisplayOrder(leaders.length + 1);
+    setError(null);
+    setShowDrawer(true);
+  };
+
+  const openEditPosition = (leader: BranchLeader) => {
+    setEditingId(leader.id);
+    setName(leader.name);
+    setRoleTitle(leader.roleTitle);
+    setAffiliation(leader.affiliation || "");
+    setContactLink(leader.contactLink || "");
+    setDisplayOrder(leader.displayOrder || 1);
+    setOpenMenuId(null);
+    setError(null);
+    setShowDrawer(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
     setSuccess(null);
     setSubmitting(true);
 
     try {
-      const url = "/api/leadership";
       const method = editingId ? "PUT" : "POST";
       const payload = editingId
         ? { id: editingId, name, roleTitle, affiliation, contactLink, displayOrder }
         : { name, roleTitle, affiliation, contactLink, displayOrder };
 
-      const res = await fetch(url, {
+      const res = await fetch("/api/leadership", {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
-        setError(data.error || "Failed to save leadership member.");
-        setSubmitting(false);
-        return;
+        setError(data.error || "Failed to save leadership position.");
+      } else {
+        setSuccess(
+          editingId
+            ? `Updated "${name}" on Leadership Board.`
+            : `Added "${name}" to Leadership Board.`
+        );
+        setShowDrawer(false);
+        await fetchBoard();
       }
-
-      setSuccess(
-        editingId
-          ? `Updated "${name}" successfully.`
-          : `Added "${name}" to Leadership Board.`
-      );
-      handleCancel();
-      fetchLeaders();
-      setSubmitting(false);
     } catch {
-      setError("Network error. Please try again.");
+      setError("Network error.");
+    } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = async (id: string, leaderName: string) => {
-    if (!confirm(`Are you sure you want to remove "${leaderName}" from the leadership board?`)) {
+  const handleDelete = async (leader: BranchLeader) => {
+    setOpenMenuId(null);
+    if (!window.confirm(`Remove "${leader.name}" (${leader.roleTitle}) from the Leadership Board?`)) {
       return;
     }
-
     try {
-      const res = await fetch(`/api/leadership?id=${id}`, {
+      const res = await fetch(`/api/leadership?id=${encodeURIComponent(leader.id)}`, {
         method: "DELETE",
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to delete.");
-        return;
+        setError(data.error || "Failed to remove position.");
+      } else {
+        setSuccess(`Removed "${leader.name}" from Leadership Board.`);
+        await fetchBoard();
       }
-      setSuccess(`Removed "${leaderName}" successfully.`);
-      setLeaders((prev) => prev.filter((l) => l.id !== id));
-      fetchLeaders();
     } catch {
-      setError("Failed to delete leadership member.");
+      setError("Network error.");
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div
+      className="w-full min-h-screen flex flex-col transition-colors duration-200"
+      style={{
+        backgroundColor: "var(--sp-bg)",
+        color: "var(--sp-ink)",
+        fontFamily: "'Outfit', system-ui, sans-serif",
+      }}
+    >
       <TopNav />
 
-      <div className="flex flex-1">
-        <Sidebar userRole="ADMIN" />
+      <main className="flex-1 w-full min-w-0 pb-16">
+        {/* Compact Aswan Panorama Banner (Screen 10) */}
+        <section
+          className="att-banner w-full border-b no-print"
+          style={{ borderColor: "var(--sp-line)" }}
+        >
+          <div className="att-banner-img" aria-hidden="true" />
+          <div className="att-banner-overlay" aria-hidden="true" />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* Header */}
-          <div>
-            <span className="text-xs font-bold text-[#E5A93C] uppercase tracking-wider block mb-1">
-              CAMPUS GOVERNANCE & OVERSIGHT
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7FB] flex items-center gap-3">
-              <Crown className="w-8 h-8 text-[#E5A93C]" />
-              Branch Leadership & Supervision Board
+          <div className="relative z-10 portal-shell-container py-6 sm:py-7 min-h-[144px] sm:min-h-[164px] flex flex-col justify-center">
+            <div className="att-banner-eyebrow inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[2px]">
+              <GraduationCap className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+              <span>ADMIN PORTAL</span>
+            </div>
+            <h1 className="att-banner-title mt-1.5 text-[clamp(1.85rem,3.3vw,2.7rem)] font-extrabold leading-[1.08] tracking-[-0.028em]">
+              Leadership{" "}
+              <span className="att-banner-accent" style={{ color: "#FFBE38" }}>
+                board
+              </span>
             </h1>
-            <p className="text-xs sm:text-sm text-[#8FA4BD] mt-1">
-              Manage the executive academic leaders displayed on the public landing page hero (Supervisor, Chairperson, Vice Chair, Technical Directors).
-            </p>
           </div>
+        </section>
 
-          {error && (
-            <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {success && (
-            <div className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-              <span>{success}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left: Form (Add / Edit) */}
-            <div className="lg:col-span-5 bg-white dark:bg-[#0D1D32] rounded-3xl p-6 border border-[#E2D7C3] dark:border-[#1E3A5F] shadow-xl">
-              <h2 className="text-base font-black text-[#0F172A] dark:text-[#F5F7FB] mb-4 pb-2 border-b border-[#E2D7C3] dark:border-[#1E3A5F] flex items-center justify-between">
-                <span>{editingId ? "Edit Leader" : "Add Leadership Member"}</span>
-                {editingId && (
-                  <button
-                    onClick={handleCancel}
-                    className="text-xs text-[#64748B] dark:text-[#8FA4BD] hover:text-[#0F172A] dark:hover:text-white"
-                  >
-                    Cancel
+        <div className="portal-shell-container pt-6">
+          <AdminShell active="leadership" userRole="ADMIN">
+            <div className="space-y-8">
+              {success && (
+                <div className="rounded-[12px] border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-[13.5px] text-emerald-500 dark:text-[#5CDBB5] flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {success}
+                  </span>
+                  <button type="button" onClick={() => setSuccess(null)} className="p-1 cursor-pointer">
+                    <X className="w-4 h-4" />
                   </button>
-                )}
-              </h2>
-
-              <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-                <div>
-                  <label className="block font-bold text-[#64748B] dark:text-[#8FA4BD] mb-1">Full Name & Title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Prof. Dr. Ahmed El-Sayed"
-                    className="w-full bg-[#F8F6F0] dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#0F172A] dark:text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#64748B] dark:text-[#8FA4BD] mb-1">Role Title / Designation *</label>
-                  <input
-                    type="text"
-                    required
-                    value={roleTitle}
-                    onChange={(e) => setRoleTitle(e.target.value)}
-                    placeholder="e.g. Academic Branch Supervisor / Branch Chairperson"
-                    className="w-full bg-[#F8F6F0] dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#0F172A] dark:text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#64748B] dark:text-[#8FA4BD] mb-1">Affiliation / Faculty</label>
-                  <input
-                    type="text"
-                    value={affiliation}
-                    onChange={(e) => setAffiliation(e.target.value)}
-                    placeholder="e.g. Faculty of Information Technology, EELU"
-                    className="w-full bg-[#F8F6F0] dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#0F172A] dark:text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">Contact Link (WhatsApp, Email, or LinkedIn)</label>
-                  <input
-                    type="text"
-                    value={contactLink}
-                    onChange={(e) => setContactLink(e.target.value)}
-                    placeholder="e.g. https://wa.me/201126575146 or email@eelu.edu.eg"
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                  />
-                  <span className="text-[10px] text-[#8FA4BD] mt-1 block">
-                    ظهر زر &quot;Contact Me&quot; في الصفحة الرئيسية للزوار والطلاب للتواصل المباشر.
-                  </span>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">Display Order (Sort Index)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={displayOrder}
-                    onChange={(e) => setDisplayOrder(parseInt(e.target.value) || 1)}
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                  />
-                  <span className="text-[10px] text-[#8FA4BD] mt-1 block">
-                    Lower numbers appear at the top of the board.
-                  </span>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full mt-4 py-3 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-lg shadow-[#269CF0]/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {editingId ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4" />
-                      {submitting ? "Updating..." : "Save Changes"}
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-4 h-4" />
-                      {submitting ? "Adding..." : "Add to Board"}
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
-
-            {/* Right: Existing Leaders List */}
-            <div className="lg:col-span-7 bg-white dark:bg-[#0D1D32] rounded-3xl p-6 border border-[#E2D7C3] dark:border-[#1E3A5F] shadow-xl">
-              <div className="flex items-center justify-between mb-4 pb-2 border-b border-[#E2D7C3] dark:border-[#1E3A5F]">
-                <h2 className="text-base font-black text-[#0F172A] dark:text-[#F5F7FB] flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-[#1D6FB8] dark:text-[#48D5F5]" />
-                  Active Leadership Board ({leaders.length})
-                </h2>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold">
-                  Live on Landing Page
-                </span>
-              </div>
-
-              {loading ? (
-                <div className="py-12 text-center text-xs text-[#64748B] dark:text-[#8FA4BD]">Loading board members...</div>
-              ) : leaders.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#64748B] dark:text-[#8FA4BD]">
-                  No leadership members configured yet. Add the first one using the form.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {leaders.map((leader, index) => (
-                    <div
-                      key={leader.id}
-                      className="p-4 rounded-2xl bg-[#F8F6F0] dark:bg-[#07172A] border border-[#E2D7C3] dark:border-[#1E3A5F] hover:border-[#269CF0]/40 transition-all flex items-center justify-between gap-4"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-white dark:bg-[#10243C] border border-[#E2D7C3] dark:border-[#1E3A5F] text-[#C88A1A] dark:text-[#E5A93C] font-black text-xs flex items-center justify-center flex-shrink-0">
-                          #{leader.displayOrder || index + 1}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F5F7FB] truncate">
-                            {leader.name}
-                          </h4>
-                          <span className="text-[11px] font-black text-[#1D6FB8] dark:text-[#48D5F5] block truncate">
-                            {leader.roleTitle}
-                          </span>
-                          {leader.affiliation && (
-                            <span className="text-[10px] text-[#64748B] dark:text-[#8FA4BD] block truncate mt-0.5">
-                              {leader.affiliation}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        <button
-                          onClick={() => handleEdit(leader)}
-                          className="p-2 rounded-xl bg-[#0D1D32] hover:bg-[#1E3A5F] text-[#8FA4BD] hover:text-[#269CF0] transition-colors"
-                          title="Edit Leader"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(leader.id, leader.name)}
-                          className="p-2 rounded-xl bg-[#0D1D32] hover:bg-rose-500/20 text-[#8FA4BD] hover:text-rose-400 transition-colors"
-                          title="Remove from Board"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
                 </div>
               )}
+
+              {error && (
+                <div className="rounded-[12px] border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-[13.5px] text-rose-400 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4" />
+                    {error}
+                  </span>
+                  <button type="button" onClick={() => setError(null)} className="p-1 cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Section 1: Branch Leadership Positions */}
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">
+                    Branch leadership
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={openNewPosition}
+                    className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
+                    style={{ color: "#061321" }}
+                  >
+                    <SlidersHorizontal className="w-4 h-4" />
+                    <span>Manage positions</span>
+                  </button>
+                </div>
+
+                {loading ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[1, 2].map((i) => (
+                      <div
+                        key={i}
+                        className="h-28 rounded-[15px] animate-pulse"
+                        style={{ backgroundColor: "var(--sp-panel)" }}
+                      />
+                    ))}
+                  </div>
+                ) : leaders.length === 0 ? (
+                  <div
+                    className="rounded-[15px] border p-8 text-center text-[14px] text-[var(--sp-muted)]"
+                    style={{ backgroundColor: "var(--sp-panel)", borderColor: "var(--sp-line)" }}
+                  >
+                    No branch leadership positions configured yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {leaders.map((leader) => {
+                      const isMenu = openMenuId === leader.id;
+                      return (
+                        <div
+                          key={leader.id}
+                          className="rounded-[15px] border p-5 flex items-center justify-between gap-4 relative"
+                          style={{
+                            backgroundColor: "var(--sp-panel)",
+                            borderColor: "var(--sp-line)",
+                          }}
+                        >
+                          <div className="flex items-center gap-4 min-w-0">
+                            <span
+                              className="w-12 h-12 rounded-full border flex items-center justify-center text-[15px] font-bold shrink-0"
+                              style={{
+                                backgroundColor: "var(--sp-chip)",
+                                borderColor: "var(--sp-line)",
+                              }}
+                            >
+                              {getInitials(leader.name)}
+                            </span>
+                            <div className="min-w-0">
+                              <span className="text-[11px] font-bold uppercase tracking-[1.4px] text-[#946000] dark:text-[#FFBE38] block truncate">
+                                {leader.roleTitle}
+                              </span>
+                              <p
+                                dir="auto"
+                                className="text-[19px] font-bold leading-snug mt-0.5 truncate"
+                              >
+                                {leader.name}
+                              </p>
+                              {leader.affiliation && (
+                                <p className="text-[12.5px] text-[var(--sp-muted)] truncate mt-0.5">
+                                  {leader.affiliation}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="relative shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setOpenMenuId(isMenu ? null : leader.id)}
+                              aria-label={`Manage position for ${leader.name}`}
+                              className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--sp-muted)] hover:text-[var(--sp-ink)] hover:bg-white/5 cursor-pointer"
+                            >
+                              <MoreHorizontal className="w-5 h-5" />
+                            </button>
+
+                            {isMenu && (
+                              <div
+                                className="absolute right-0 top-full mt-1 z-30 w-44 rounded-[11px] border py-1.5 shadow-xl text-[13.5px]"
+                                style={{
+                                  backgroundColor: "var(--sp-bg)",
+                                  borderColor: "var(--sp-line)",
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => openEditPosition(leader)}
+                                  className="w-full px-3.5 py-2 text-left hover:bg-white/5 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Edit2 className="w-4 h-4 text-[#FFBE38]" />
+                                  <span>Edit position</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(leader)}
+                                  className="w-full px-3.5 py-2 text-left text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                  <span>Remove</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Section 2: Track Leadership Table (Screen 10) */}
+              <section className="space-y-4">
+                <h2 className="text-[22px] sm:text-[24px] font-bold tracking-[-0.02em]">
+                  Track leadership
+                </h2>
+
+                <div
+                  className="rounded-[15px] border overflow-x-auto"
+                  style={{
+                    backgroundColor: "var(--sp-panel)",
+                    borderColor: "var(--sp-line)",
+                  }}
+                >
+                  <table className="w-full text-left border-collapse min-w-[620px]">
+                    <thead className="att-thead">
+                      <tr
+                        className="border-b text-[13px] font-semibold"
+                        style={{ borderColor: "var(--sp-line)" }}
+                      >
+                        <th className="py-3.5 pl-6 pr-4">Track</th>
+                        <th className="py-3.5 px-4">Head</th>
+                        <th className="py-3.5 px-4">Vice head</th>
+                        <th className="py-3.5 pl-4 pr-6 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tracks.map((trk, idx) => {
+                        const head = trk.instructors.find((i) => i.trackTeamRole === "HEAD");
+                        const vice = trk.instructors.find((i) => i.trackTeamRole === "VICE_HEAD");
+                        const isLast = idx === tracks.length - 1;
+                        return (
+                          <tr
+                            key={trk.id}
+                            className={!isLast ? "border-b" : ""}
+                            style={{ borderColor: "var(--sp-line)" }}
+                          >
+                            <td className="py-3.5 pl-6 pr-4">
+                              <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold">
+                                <TrackBadgeIcon name={trk.name} size="sm" />
+                                <span>{trk.name}</span>
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              {head ? (
+                                <span className="inline-flex items-center gap-2.5 text-[14.5px]">
+                                  <span
+                                    className="w-8 h-8 rounded-full border flex items-center justify-center text-[11.5px] font-bold shrink-0"
+                                    style={{
+                                      backgroundColor: "var(--sp-chip)",
+                                      borderColor: "var(--sp-line)",
+                                    }}
+                                  >
+                                    {getInitials(head.name)}
+                                  </span>
+                                  <span className="font-medium">{head.name}</span>
+                                </span>
+                              ) : (
+                                <span className="text-[14px] text-[var(--sp-muted)]">Vacant</span>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              {vice ? (
+                                <span className="inline-flex items-center gap-2.5 text-[14.5px]">
+                                  <span
+                                    className="w-8 h-8 rounded-full border flex items-center justify-center text-[11.5px] font-bold shrink-0"
+                                    style={{
+                                      backgroundColor: "var(--sp-chip)",
+                                      borderColor: "var(--sp-line)",
+                                    }}
+                                  >
+                                    {getInitials(vice.name)}
+                                  </span>
+                                  <span className="font-medium">{vice.name}</span>
+                                </span>
+                              ) : (
+                                <span className="text-[14px] text-[var(--sp-muted)]">Vacant</span>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 pl-4 pr-6 text-right">
+                              <Link
+                                href="/admin/teams"
+                                className="min-h-[38px] px-4 rounded-[9px] border text-[13.5px] font-medium hover:border-[#FFBE38] inline-flex items-center justify-center transition-colors"
+                                style={{ borderColor: "var(--sp-line)" }}
+                              >
+                                View team
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </AdminShell>
+        </div>
+      </main>
+
+      {/* Add / Edit Leadership Position Drawer */}
+      {showDrawer && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingId ? "Edit leadership position" : "Add leadership position"}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex justify-end"
+          onClick={() => !submitting && setShowDrawer(false)}
+        >
+          <div
+            className="w-full max-w-md h-full overflow-y-auto border-l p-6 flex flex-col justify-between shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form id="leader-pos-form" onSubmit={handleSubmit} className="space-y-4 text-[13.5px]">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[1.6px] text-[#946000] dark:text-[#FFBE38] block">
+                    Leadership board
+                  </span>
+                  <h3 className="text-[21px] font-bold mt-1">
+                    {editingId ? "Edit position" : "Add leadership position"}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDrawer(false)}
+                  className="p-1.5 text-[var(--sp-muted)] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">Full name &amp; title *</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Eng. Abdelrahman Mahmoud"
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">Role title *</label>
+                <input
+                  type="text"
+                  required
+                  value={roleTitle}
+                  onChange={(e) => setRoleTitle(e.target.value)}
+                  placeholder="e.g. Branch Chairperson"
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">Affiliation / Faculty</label>
+                <input
+                  type="text"
+                  value={affiliation}
+                  onChange={(e) => setAffiliation(e.target.value)}
+                  placeholder="e.g. Faculty of Information Technology, EELU"
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">
+                  Contact link (WhatsApp, Email, or LinkedIn)
+                </label>
+                <input
+                  type="text"
+                  value={contactLink}
+                  onChange={(e) => setContactLink(e.target.value)}
+                  placeholder="https://linkedin.com/in/..."
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1.5">Display order</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={displayOrder}
+                  onChange={(e) => setDisplayOrder(parseInt(e.target.value, 10) || 1)}
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+            </form>
+
+            <div
+              className="pt-5 mt-6 border-t flex items-center justify-between gap-3"
+              style={{ borderColor: "var(--sp-line)" }}
+            >
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setShowDrawer(false)}
+                className="min-h-[44px] px-4 text-[14px] font-medium text-[var(--sp-muted)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="leader-pos-form"
+                disabled={submitting}
+                className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                style={{ color: "#061321" }}
+              >
+                <Plus className="w-4 h-4" />
+                <span>{submitting ? "Saving..." : editingId ? "Save position" : "Add position"}</span>
+              </button>
             </div>
           </div>
-        </main>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

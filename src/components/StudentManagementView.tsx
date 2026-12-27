@@ -4,7 +4,9 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TopNav from "@/components/TopNav";
+import AdminShell from "@/components/AdminShell";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
+import TrackSelector from "@/components/TrackSelector";
 import {
   GraduationCap,
   Search,
@@ -126,6 +128,11 @@ export default function StudentManagementView({
   // Explicit Confirmation Dialog for status mutations (Approve / Reject / Suspend / Reactivate)
   const [confirmState, setConfirmState] = useState<ConfirmActionState | null>(null);
 
+  // Pending Application Review Drawer (Screen 07b — opens with NO decision pre-selected)
+  const [reviewStudent, setReviewStudent] = useState<StudentDirectoryItem | null>(null);
+  const [reviewDecision, setReviewDecision] = useState<"APPROVE" | "REJECT" | null>(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
+
   // Details & Activity Drawer ("View")
   const [drawerStudent, setDrawerStudent] = useState<StudentDirectoryItem | null>(null);
   const [auditData, setAuditData] = useState<any | null>(null);
@@ -150,7 +157,8 @@ export default function StudentManagementView({
       if (e.key === "Escape") {
         setOpenMenuId(null);
         setExpandedTracksId(null);
-        if (confirmState && !actionBusyId) setConfirmState(null);
+        if (reviewStudent && !submittingReview) setReviewStudent(null);
+        else if (confirmState && !actionBusyId) setConfirmState(null);
         else if (passwordModalStudent && !savingPassword) setPasswordModalStudent(null);
         else if (deleteStudentTarget && !deletingStudent) setDeleteStudentTarget(null);
         else if (drawerStudent) setDrawerStudent(null);
@@ -171,7 +179,7 @@ export default function StudentManagementView({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("mousedown", onClickOutside);
     };
-  }, [confirmState, actionBusyId, passwordModalStudent, savingPassword, deleteStudentTarget, deletingStudent, drawerStudent]);
+  }, [reviewStudent, submittingReview, confirmState, actionBusyId, passwordModalStudent, savingPassword, deleteStudentTarget, deletingStudent, drawerStudent]);
 
   // Verify auth & load track list once
   useEffect(() => {
@@ -388,6 +396,40 @@ export default function StudentManagementView({
     }
   };
 
+  const handleCommitReviewDecision = async () => {
+    if (!reviewStudent || !reviewDecision || submittingReview) return;
+    setSubmittingReview(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/approve-student", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId: reviewStudent.id,
+          action: reviewDecision,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          text: data.error || "Unable to submit admission decision.",
+          isError: true,
+        });
+      } else {
+        setFeedback({
+          text: data.message || `Updated admission decision for ${reviewStudent.name}.`,
+        });
+        setReviewStudent(null);
+        setReviewDecision(null);
+        await loadStudentsBatch(1, false);
+      }
+    } catch {
+      setFeedback({ text: "Network error while saving decision.", isError: true });
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
   const executeConfirmedStatusAction = async () => {
     if (!confirmState || actionBusyId) return;
     const { student, kind } = confirmState;
@@ -595,57 +637,20 @@ export default function StudentManagementView({
                 className="att-banner-accent"
                 style={{ color: "#FFBE38" }}
               >
-                Management
+                {isInstructor ? "management" : "admissions"}
               </span>
             </h1>
           </div>
         </section>
 
-        {/* Admin Governance Sub-Navigation (Preserves 1-click access to Teams, Tracks & Leadership for Main Admin) */}
-        {isAdmin && (
-          <div
-            className="w-full border-b no-print"
-            style={{ borderColor: "var(--sp-line)" }}
-          >
-            <div className="portal-shell-container flex items-center gap-6 overflow-x-auto text-[14px]">
-              <Link
-                href="/admin/students"
-                className="relative py-3 font-semibold text-[var(--sp-ink)] whitespace-nowrap"
-              >
-                <span>Students &amp; Admissions</span>
-                <span
-                  className="absolute left-0 right-0 bottom-0 h-[3px] rounded-full bg-[#FFBE38]"
-                  aria-hidden="true"
-                />
-              </Link>
-              <Link
-                href="/admin/teams"
-                className="py-3 font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors whitespace-nowrap"
-              >
-                Teams &amp; Staff
-              </Link>
-              <Link
-                href="/admin/tracks"
-                className="py-3 font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors whitespace-nowrap"
-              >
-                Manage Tracks
-              </Link>
-              <Link
-                href="/admin/leadership"
-                className="py-3 font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors whitespace-nowrap"
-              >
-                Leadership Board
-              </Link>
-            </div>
-          </div>
-        )}
-
-        <div className="portal-shell-container pt-6 pb-16 space-y-5">
+        <div className="portal-shell-container pt-6 pb-16">
+          <AdminShell active="admissions" userRole={user?.role}>
+          <div className="space-y-5">
           {/* Top Heading Row + Back to Overview */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[var(--sp-ink)]">
-                {isInstructor ? "Track roster & enrollment" : "Admissions & enrollment"}
+                {isInstructor ? "Track roster & enrollment" : "Applications & students"}
               </h2>
               {selectedTrackName && (
                 <div className="mt-1 flex items-center gap-2 text-[13px] text-[var(--sp-muted)]">
@@ -668,7 +673,7 @@ export default function StudentManagementView({
 
             <Link
               href={backHref}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[10px] border text-[14px] font-medium transition-colors hover:border-[#FFBE38]"
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-[10px] border text-[13.5px] font-medium transition-colors hover:border-[#FFBE38]"
               style={{
                 borderColor: "var(--sp-line)",
                 backgroundColor: "var(--sp-panel)",
@@ -680,28 +685,17 @@ export default function StudentManagementView({
             </Link>
           </div>
 
-          {/* Mobile Track Selector (< 768px for Exec roles) */}
+          {/* Mobile Track Selector (< 768px for Exec roles — Screen 16) */}
           {isExec && tracks.length > 0 && (
-            <div className="md:hidden relative">
-              <select
-                aria-label="Filter students by track"
-                value={effectiveTrackId}
-                onChange={(e) => handleTrackChange(e.target.value)}
-                className="w-full appearance-none min-h-[44px] rounded-[10px] border px-3.5 pr-9 text-[14px] font-medium focus:outline-none focus:border-[#FFBE38]"
-                style={{
-                  backgroundColor: "var(--sp-panel)",
-                  borderColor: "var(--sp-line)",
-                  color: "var(--sp-ink)",
-                }}
-              >
-                <option value="ALL">All Tracks</option>
-                {tracks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-[var(--sp-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="md:hidden">
+              <TrackSelector
+                tracks={tracks}
+                selectedTrackId={effectiveTrackId}
+                onTrackChange={handleTrackChange}
+                allowAll
+                allLabel="All tracks"
+                compactMobileTrigger
+              />
             </div>
           )}
 
@@ -982,21 +976,34 @@ export default function StudentManagementView({
                           {renderStatusIndicator(st.status)}
                         </td>
 
-                        {/* Actions: View Drawer + Authorized Admin Overflow Menu */}
+                        {/* Actions: Review (Pending + Admin) or View Drawer + Authorized Admin Overflow Menu */}
                         <td className="py-3.5 pl-4 pr-6 text-right">
                           <div className="inline-flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => openDetailsDrawer(st)}
-                              className="min-h-[38px] px-4 rounded-[9px] border text-[13.5px] font-medium hover:border-[#FFBE38] transition-colors cursor-pointer"
-                              style={{
-                                backgroundColor: "transparent",
-                                borderColor: "var(--sp-line)",
-                                color: "var(--sp-ink)",
-                              }}
-                            >
-                              View
-                            </button>
+                            {isAdmin && st.status === "PENDING" ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReviewStudent(st);
+                                  setReviewDecision(null);
+                                }}
+                                className="min-h-[38px] px-4 rounded-[9px] border border-[#FFBE38]/45 bg-[#FFBE38]/12 text-[#946000] dark:text-[#FFBE38] text-[13.5px] font-semibold hover:bg-[#FFBE38]/20 transition-colors cursor-pointer"
+                              >
+                                Review
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openDetailsDrawer(st)}
+                                className="min-h-[38px] px-4 rounded-[9px] border text-[13.5px] font-medium hover:border-[#FFBE38] transition-colors cursor-pointer"
+                                style={{
+                                  backgroundColor: "transparent",
+                                  borderColor: "var(--sp-line)",
+                                  color: "var(--sp-ink)",
+                                }}
+                              >
+                                View
+                              </button>
+                            )}
 
                             {isAdmin && (
                               <div className="relative" data-row-menu>
@@ -1392,8 +1399,193 @@ export default function StudentManagementView({
               Loading additional records...
             </p>
           )}
+          </div>
+          </AdminShell>
         </div>
       </main>
+
+      {/* Review Pending Application Slide-Over Drawer (Screen 07b — opens with NO decision selected) */}
+      {reviewStudent && isAdmin && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="review-app-title"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex justify-end"
+          onClick={() => !submittingReview && setReviewStudent(null)}
+        >
+          <div
+            className="w-full max-w-md h-full overflow-y-auto border-l p-6 flex flex-col justify-between shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[1.6px] text-[#946000] dark:text-[#FFBE38] block">
+                    Student admissions
+                  </span>
+                  <h3 id="review-app-title" className="text-[22px] font-bold mt-1">
+                    Review application
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReviewStudent(null)}
+                  aria-label="Close review drawer"
+                  className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pb-4 border-b" style={{ borderColor: "var(--sp-line)" }}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className="w-11 h-11 rounded-full border flex items-center justify-center text-[14px] font-bold shrink-0"
+                    style={{ backgroundColor: "var(--sp-chip)", borderColor: "var(--sp-line)" }}
+                  >
+                    {getInitials(reviewStudent.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <p dir="auto" className="text-[17px] font-bold truncate">
+                      {reviewStudent.name}
+                    </p>
+                    <p className="text-[12.5px] text-[var(--sp-muted)]">
+                      {reviewStudent.universityId ? `ID ${reviewStudent.universityId}` : "Applicant"}
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full border border-[#FFBE38]/40 bg-[#FFBE38]/10 text-[#946000] dark:text-[#FFBE38] text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0">
+                  <Clock className="w-3.5 h-3.5" />
+                  Pending
+                </span>
+              </div>
+
+              <div className="space-y-2.5 text-[14px]">
+                <h4 className="font-bold text-[15px]">Application</h4>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--sp-muted)]">Tracks</span>
+                  <span className="font-semibold text-right">
+                    {reviewStudent.enrollments.map((e) => e.track.name).join(", ") || "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--sp-muted)]">Applied</span>
+                  <span className="font-semibold">
+                    {new Date(reviewStudent.createdAt).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--sp-muted)]">Faculty</span>
+                  <span className="font-semibold">{reviewStudent.college || "—"}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--sp-muted)]">Academic year</span>
+                  <span className="font-semibold">{reviewStudent.academicYear || "—"}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-[14px] pt-3 border-t" style={{ borderColor: "var(--sp-line)" }}>
+                <h4 className="font-bold text-[15px]">Contact details</h4>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--sp-muted)]">Email</span>
+                  <span className="font-mono text-[13px] truncate">{reviewStudent.email}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--sp-muted)]">Phone</span>
+                  <span className="font-mono text-[13px]">{reviewStudent.phone || "—"}</span>
+                </div>
+              </div>
+
+              {/* Explicit Manual Decision Radios (No default selection) */}
+              <div className="space-y-2.5 pt-3 border-t" style={{ borderColor: "var(--sp-line)" }}>
+                <h4 className="font-bold text-[15px]">Review decision</h4>
+
+                <button
+                  type="button"
+                  onClick={() => setReviewDecision("APPROVE")}
+                  className="w-full min-h-[48px] px-4 rounded-[11px] border flex items-center gap-3 text-left text-[14.5px] font-semibold transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: reviewDecision === "APPROVE" ? "#FFBE38" : "var(--sp-line)",
+                  }}
+                >
+                  <span
+                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      reviewDecision === "APPROVE" ? "border-[#FFBE38]" : "border-[var(--sp-muted)]"
+                    }`}
+                  >
+                    {reviewDecision === "APPROVE" && (
+                      <span className="w-2 h-2 rounded-full bg-[#FFBE38]" />
+                    )}
+                  </span>
+                  <span>Approve application</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setReviewDecision("REJECT")}
+                  className="w-full min-h-[48px] px-4 rounded-[11px] border flex items-center gap-3 text-left text-[14.5px] font-semibold transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: reviewDecision === "REJECT" ? "#FB7185" : "var(--sp-line)",
+                  }}
+                >
+                  <span
+                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                      reviewDecision === "REJECT" ? "border-rose-400" : "border-[var(--sp-muted)]"
+                    }`}
+                  >
+                    {reviewDecision === "REJECT" && (
+                      <span className="w-2 h-2 rounded-full bg-rose-400" />
+                    )}
+                  </span>
+                  <span>Reject application</span>
+                </button>
+              </div>
+            </div>
+
+            <div
+              className="pt-5 mt-6 border-t flex items-center justify-between gap-3"
+              style={{ borderColor: "var(--sp-line)" }}
+            >
+              <button
+                type="button"
+                disabled={submittingReview}
+                onClick={() => setReviewStudent(null)}
+                className="min-h-[44px] px-4 text-[14px] font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!reviewDecision || submittingReview}
+                onClick={handleCommitReviewDecision}
+                className={`min-h-[44px] px-5 rounded-[10px] text-[14px] font-bold transition-colors cursor-pointer disabled:opacity-45 ${
+                  reviewDecision === "REJECT"
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-[#FFBE38] hover:bg-[#FFD068]"
+                }`}
+                style={{ color: reviewDecision === "REJECT" ? "#FFFFFF" : "#061321" }}
+              >
+                {submittingReview
+                  ? "Saving..."
+                  : reviewDecision === "REJECT"
+                  ? "Confirm rejection"
+                  : "Confirm approval"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Explicit Confirmation Dialog for Approve / Reject / Suspend / Reactivate */}
       {confirmState && (

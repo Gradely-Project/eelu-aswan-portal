@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import TopNav from "@/components/TopNav";
+import StaffAttendanceHub from "@/components/StaffAttendanceHub";
 import Link from "next/link";
 import {
   BookOpen,
@@ -519,6 +520,20 @@ export default function AttendanceHubPage() {
       </span>
     );
   };
+
+  if (isStaff) {
+    return (
+      <StaffAttendanceHub
+        userRole={userRole}
+        tracks={tracks}
+        selectedTrackId={selectedTrackId}
+        onTrackChange={(tId) => setSelectedTrackId(tId)}
+        sessions={sessions}
+        loading={loading}
+        onRefresh={fetchData}
+      />
+    );
+  }
 
   return (
     <div

@@ -797,18 +797,18 @@ export default function TasksPage() {
               </button>
 
               {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setShowAddModal(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#0ea5e9] hover:bg-[#0284c7] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
-                  style={{ color: "#FFFFFF" }}
+                <Link
+                  href={
+                    selectedTrackId && selectedTrackId !== "ALL"
+                      ? `/tasks/new?trackId=${encodeURIComponent(selectedTrackId)}`
+                      : "/tasks/new"
+                  }
+                  className="inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[13.5px] font-bold transition-colors whitespace-nowrap"
+                  style={{ color: "#061321" }}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Create Task</span>
-                </button>
+                  <span>Create task</span>
+                </Link>
               )}
             </div>
           </div>

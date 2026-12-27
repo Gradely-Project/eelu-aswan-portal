@@ -1,23 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import TopNav from "@/components/TopNav";
-import Sidebar from "@/components/Sidebar";
+import AdminShell from "@/components/AdminShell";
+import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import {
-  Layers,
+  GraduationCap,
   Plus,
+  Search,
+  Edit3,
+  MoreHorizontal,
   Trash2,
-  Users,
-  Calendar,
-  FileCheck2,
+  Check,
   CheckCircle2,
   AlertCircle,
-  Shield,
-  Clock,
-  Edit3,
+  X,
 } from "lucide-react";
 
-interface Track {
+interface TrackItem {
   id: string;
   name: string;
   description: string | null;
@@ -32,50 +32,50 @@ interface Track {
     name: string;
     trackTeamRole: string | null;
   }>;
-  sessions?: Array<{
-    id: string;
-    title: string;
-    date: string;
-    time?: string | null;
-    _count?: {
-      attendance: number;
-    };
-  }>;
 }
 
 export default function AdminTracksPage() {
-  const [tracks, setTracks] = useState<Track[]>([]);
+  const [tracks, setTracks] = useState<TrackItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [deleteTrackTarget, setDeleteTrackTarget] = useState<Track | null>(null);
-  const [editTrackTarget, setEditTrackTarget] = useState<Track | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  // Drawers & Modals
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editTrack, setEditTrack] = useState<TrackItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TrackItem | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  const [newName, setNewName] = useState("");
+  const [newDesc, setNewDesc] = useState("");
   const [editName, setEditName] = useState("");
-  const [editDescription, setEditDescription] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+
   const [submitting, setSubmitting] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const fetchTracks = async () => {
+  const fetchTracks = useCallback(async () => {
     try {
       const res = await fetch("/api/tracks", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setTracks(data.tracks || []);
+        const list = data.tracks || [];
+        setTracks(list);
+        try {
+          localStorage.setItem("eelu_tracks_cache", JSON.stringify(list));
+        } catch {}
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
+      setError("Failed to load tracks.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (d.user?.role !== "ADMIN") {
@@ -84,324 +84,597 @@ export default function AdminTracksPage() {
       })
       .catch(() => {});
     fetchTracks();
-  }, []);
+  }, [fetchTracks]);
 
-  const handleCreateTrack = async (e: React.FormEvent) => {
+  const filteredTracks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return tracks;
+    return tracks.filter((t) => {
+      const head = t.instructors.find((i) => i.trackTeamRole === "HEAD")?.name || "";
+      return (
+        t.name.toLowerCase().includes(q) ||
+        (t.description || "").toLowerCase().includes(q) ||
+        head.toLowerCase().includes(q)
+      );
+    });
+  }, [tracks, searchQuery]);
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    if (submitting) return;
     setSubmitting(true);
-
+    setError(null);
     try {
       const res = await fetch("/api/tracks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description }),
+        body: JSON.stringify({ name: newName, description: newDesc }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
         setError(data.error || "Failed to create track.");
-        setSubmitting(false);
-        return;
+      } else {
+        setSuccess(`Track "${data.track.name}" created successfully.`);
+        setNewName("");
+        setNewDesc("");
+        setShowAddModal(false);
+        await fetchTracks();
       }
-
-      setSuccess(`Track "${data.track.name}" created successfully!`);
-      setName("");
-      setDescription("");
-      setShowAddModal(false);
-      await fetchTracks();
     } catch {
-      setError("Network error. Please try again.");
+      setError("Network error.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleUpdateTrack = async (e: React.FormEvent) => {
+  const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editTrackTarget) return;
-    setError(null);
+    if (!editTrack || updating) return;
     setUpdating(true);
-
+    setError(null);
     try {
       const res = await fetch("/api/tracks", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: editTrackTarget.id,
+          id: editTrack.id,
           name: editName,
-          description: editDescription,
+          description: editDesc,
         }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
         setError(data.error || "Failed to update track.");
-        setUpdating(false);
-        return;
+      } else {
+        setSuccess(`Track "${data.track.name}" updated successfully.`);
+        setEditTrack(null);
+        await fetchTracks();
       }
-
-      setSuccess(`Track "${data.track.name}" updated successfully!`);
-      setEditTrackTarget(null);
-      await fetchTracks();
     } catch {
-      setError("Network error. Please try again.");
+      setError("Network error.");
     } finally {
       setUpdating(false);
     }
   };
 
-  const handleDeleteTrack = async () => {
-    if (!deleteTrackTarget) return;
+  const handleDelete = async () => {
+    if (!deleteTarget || deleting) return;
     setDeleting(true);
     setError(null);
-
     try {
-      const res = await fetch(`/api/tracks?id=${deleteTrackTarget.id}`, {
+      const res = await fetch(`/api/tracks?id=${encodeURIComponent(deleteTarget.id)}`, {
         method: "DELETE",
       });
-
       const data = await res.json();
-
       if (!res.ok) {
         setError(data.error || "Failed to delete track.");
-        setDeleting(false);
-        return;
+      } else {
+        setSuccess(data.message || `Track "${deleteTarget.name}" permanently deleted.`);
+        setDeleteTarget(null);
+        await fetchTracks();
       }
-
-      const targetId = deleteTrackTarget.id;
-      setSuccess(data.message || `Track "${deleteTrackTarget.name}" deleted.`);
-      setDeleteTrackTarget(null);
-      setTracks((prev) => prev.filter((t) => t.id !== targetId));
-      await fetchTracks();
     } catch {
-      setError("Failed to delete track.");
+      setError("Network error.");
     } finally {
       setDeleting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div
+      className="w-full min-h-screen flex flex-col transition-colors duration-200"
+      style={{
+        backgroundColor: "var(--sp-bg)",
+        color: "var(--sp-ink)",
+        fontFamily: "'Outfit', system-ui, sans-serif",
+      }}
+    >
       <TopNav />
 
-      <div className="flex flex-1">
-        <Sidebar userRole="ADMIN" />
+      <main className="flex-1 w-full min-w-0 pb-16">
+        {/* Compact Aswan Panorama Banner (Screen 09) */}
+        <section
+          className="att-banner w-full border-b no-print"
+          style={{ borderColor: "var(--sp-line)" }}
+        >
+          <div className="att-banner-img" aria-hidden="true" />
+          <div className="att-banner-overlay" aria-hidden="true" />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span className="text-[10px] font-black text-[#E5A93C] uppercase tracking-wider block mb-1">
-                CURRICULUM & TRACK ADMINISTRATION
+          <div className="relative z-10 portal-shell-container py-6 sm:py-7 min-h-[144px] sm:min-h-[164px] flex flex-col justify-center">
+            <div className="att-banner-eyebrow inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[2px]">
+              <GraduationCap className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+              <span>ADMIN PORTAL</span>
+            </div>
+            <h1 className="att-banner-title mt-1.5 text-[clamp(1.85rem,3.3vw,2.7rem)] font-extrabold leading-[1.08] tracking-[-0.028em]">
+              Manage{" "}
+              <span className="att-banner-accent" style={{ color: "#FFBE38" }}>
+                tracks
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7FB] flex items-center gap-2.5">
-                <Layers className="w-7 h-7 text-[#269CF0]" />
-                Bootcamp Track Catalog & Management
-              </h1>
-              <p className="text-xs text-[#8FA4BD] font-medium mt-0.5">
-                The Main Administrator has full control to create new specialized training tracks or safely retire existing ones at any time.
-              </p>
-            </div>
-
-            <button
-              onClick={() => {
-                setError(null);
-                setSuccess(null);
-                setShowAddModal(true);
-              }}
-              className="px-5 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md shadow-[#269CF0]/25 transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
-            >
-              <Plus className="w-4 h-4" />
-              + Add New Track
-            </button>
+            </h1>
           </div>
+        </section>
 
-          {success && (
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-              <span>{success}</span>
-            </div>
-          )}
-
-          {error && (
-            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {/* Tracks Grid */}
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="h-52 bg-[#0D1D32] rounded-3xl animate-pulse" />
-              ))}
-            </div>
-          ) : tracks.length === 0 ? (
-            <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-12 text-center text-[#8FA4BD]">
-              No training tracks created yet. Click &quot;+ Add New Track&quot; above to begin.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {tracks.map((trk) => (
-                <div
-                  key={trk.id}
-                  className="bg-[#0D1D32] border border-[#1E3A5F] hover:border-[#269CF0]/50 rounded-3xl p-6 transition-all shadow-lg flex flex-col justify-between group"
+        <div className="portal-shell-container pt-6">
+          <AdminShell active="tracks" userRole="ADMIN">
+            <div className="space-y-5">
+              {/* Header + Add Track */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[22px] sm:text-[25px] font-bold tracking-[-0.02em]">
+                  Track directory
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setShowAddModal(true);
+                  }}
+                  className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
+                  style={{ color: "#061321" }}
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-9 h-9 rounded-xl bg-[#07172A] border border-[#1E3A5F] flex items-center justify-center text-[#269CF0]">
-                        <Layers className="w-4 h-4" />
+                  <Plus className="w-4 h-4" />
+                  <span>Add track</span>
+                </button>
+              </div>
+
+              {success && (
+                <div className="rounded-[12px] border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-[13.5px] text-emerald-500 dark:text-[#5CDBB5] flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {success}
+                  </span>
+                  <button type="button" onClick={() => setSuccess(null)} className="p-1 cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {error && (
+                <div className="rounded-[12px] border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-[13.5px] text-rose-400 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4" />
+                    {error}
+                  </span>
+                  <button type="button" onClick={() => setError(null)} className="p-1 cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Status Tab + Search Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-5 text-[14.5px]">
+                  <span className="relative pb-2 font-bold text-[#946000] dark:text-[#FFBE38]">
+                    All {tracks.length}
+                    <span
+                      className="absolute left-0 right-0 bottom-0 h-[3px] rounded-full bg-[#FFBE38]"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="pb-2 font-medium text-[var(--sp-muted)]">
+                    Active {tracks.length}
+                  </span>
+                </div>
+
+                <div className="relative w-full sm:w-[270px]">
+                  <Search className="w-4 h-4 text-[var(--sp-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Find a track"
+                    aria-label="Find a track"
+                    className="w-full min-h-[42px] rounded-[10px] border pl-10 pr-3.5 text-[13.5px] focus:outline-none focus:border-[#FFBE38]"
+                    style={{
+                      backgroundColor: "var(--sp-panel)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Desktop Compact Directory Table (Screen 09) */}
+              <div
+                className="hidden md:block rounded-[15px] border overflow-visible"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <table className="w-full text-left border-collapse">
+                  <thead className="att-thead">
+                    <tr
+                      className="border-b text-[13px] font-semibold"
+                      style={{ borderColor: "var(--sp-line)" }}
+                    >
+                      <th className="py-3.5 pl-6 pr-4 rounded-tl-[14px]">Track</th>
+                      <th className="py-3.5 px-4">Head</th>
+                      <th className="py-3.5 px-4">Enrollments</th>
+                      <th className="py-3.5 px-4">Sessions</th>
+                      <th className="py-3.5 px-4">Tasks</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 pl-4 pr-6 text-right rounded-tr-[14px]">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td colSpan={7} className="py-12 text-center text-[14px] text-[var(--sp-muted)]">
+                          Loading tracks...
+                        </td>
+                      </tr>
+                    ) : filteredTracks.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-12 text-center text-[14px] text-[var(--sp-muted)]">
+                          No tracks match your search.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredTracks.map((trk, idx) => {
+                        const head = trk.instructors.find((i) => i.trackTeamRole === "HEAD");
+                        const isLast = idx === filteredTracks.length - 1;
+                        const isMenu = openMenuId === trk.id;
+
+                        return (
+                          <tr
+                            key={trk.id}
+                            className={`transition-colors hover:bg-white/[0.025] ${
+                              !isLast ? "border-b" : ""
+                            }`}
+                            style={{ borderColor: "var(--sp-line)" }}
+                          >
+                            <td className="py-3.5 pl-6 pr-4">
+                              <div className="flex items-center gap-3">
+                                <span
+                                  className="w-9 h-9 rounded-[9px] border flex items-center justify-center shrink-0"
+                                  style={{
+                                    backgroundColor: "var(--sp-bg)",
+                                    borderColor: "var(--sp-line)",
+                                  }}
+                                >
+                                  <TrackBadgeIcon name={trk.name} size="sm" />
+                                </span>
+                                <span className="text-[15px] font-bold">{trk.name}</span>
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4 text-[14.5px] text-[var(--sp-ink)]">
+                              {head ? head.name : <span className="text-[var(--sp-muted)]">Unassigned</span>}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-[14.5px] font-medium">
+                              {trk._count?.enrollments ?? 0}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-[14.5px] font-medium">
+                              {trk._count?.sessions ?? 0}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-[14.5px] font-medium">
+                              {trk._count?.tasks ?? 0}
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <span className="inline-flex items-center gap-2 text-[14px] font-medium text-emerald-500 dark:text-[#5CDBB5]">
+                                <span className="w-2 h-2 rounded-full bg-current" />
+                                <span>Active</span>
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 pl-4 pr-6 text-right">
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditTrack(trk);
+                                    setEditName(trk.name);
+                                    setEditDesc(trk.description || "");
+                                    setError(null);
+                                  }}
+                                  className="min-h-[38px] px-3.5 rounded-[9px] border text-[13.5px] font-medium inline-flex items-center gap-1.5 hover:border-[#FFBE38] cursor-pointer"
+                                  style={{ borderColor: "var(--sp-line)" }}
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                  <span>Edit</span>
+                                </button>
+
+                                <div className="relative">
+                                  <button
+                                    type="button"
+                                    onClick={() => setOpenMenuId(isMenu ? null : trk.id)}
+                                    aria-label={`More actions for ${trk.name}`}
+                                    className="w-[38px] h-[38px] rounded-[9px] flex items-center justify-center text-[var(--sp-muted)] hover:text-[var(--sp-ink)] hover:bg-white/5 cursor-pointer"
+                                  >
+                                    <MoreHorizontal className="w-5 h-5" />
+                                  </button>
+
+                                  {isMenu && (
+                                    <div
+                                      className="absolute right-0 top-full mt-1 z-30 w-44 rounded-[11px] border py-1.5 shadow-xl text-left text-[13.5px]"
+                                      style={{
+                                        backgroundColor: "var(--sp-panel)",
+                                        borderColor: "var(--sp-line)",
+                                      }}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenMenuId(null);
+                                          setDeleteTarget(trk);
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer"
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                        <span>Delete track</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Track Cards */}
+              <div className="md:hidden space-y-3">
+                {filteredTracks.map((trk) => {
+                  const head = trk.instructors.find((i) => i.trackTeamRole === "HEAD");
+                  return (
+                    <div
+                      key={trk.id}
+                      className="rounded-[14px] border p-4 space-y-3"
+                      style={{ backgroundColor: "var(--sp-panel)", borderColor: "var(--sp-line)" }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <TrackBadgeIcon name={trk.name} />
+                          <span className="text-[16px] font-bold">{trk.name}</span>
+                        </div>
+                        <span className="text-[13px] font-medium text-emerald-400">• Active</span>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <p className="text-[13px] text-[var(--sp-muted)]">
+                        Head: {head ? head.name : "Unassigned"} · {trk._count?.enrollments ?? 0}{" "}
+                        enrollments · {trk._count?.sessions ?? 0} sessions
+                      </p>
+                      <div className="flex items-center gap-2 pt-2 border-t" style={{ borderColor: "var(--sp-line)" }}>
                         <button
+                          type="button"
                           onClick={() => {
-                            setEditTrackTarget(trk);
+                            setEditTrack(trk);
                             setEditName(trk.name);
-                            setEditDescription(trk.description || "");
-                            setError(null);
-                            setSuccess(null);
+                            setEditDesc(trk.description || "");
                           }}
-                          className="p-2 rounded-xl bg-[#07172A] hover:bg-[#269CF0]/20 text-[#8FA4BD] hover:text-[#48D5F5] border border-[#1E3A5F] transition-colors cursor-pointer"
-                          title="Edit Track Details"
+                          className="flex-1 min-h-[42px] rounded-[9px] border text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          style={{ borderColor: "var(--sp-line)" }}
                         >
                           <Edit3 className="w-4 h-4" />
+                          <span>Edit track</span>
                         </button>
                         <button
-                          onClick={() => setDeleteTrackTarget(trk)}
-                          className="p-2 rounded-xl bg-[#07172A] hover:bg-rose-500/20 text-[#8FA4BD] hover:text-rose-400 border border-[#1E3A5F] transition-colors cursor-pointer"
-                          title="Delete Track"
+                          type="button"
+                          onClick={() => setDeleteTarget(trk)}
+                          className="min-w-[42px] min-h-[42px] rounded-[9px] border border-rose-500/35 text-rose-400 flex items-center justify-center cursor-pointer"
+                          aria-label={`Delete ${trk.name}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-
-                    <h3 className="text-lg font-black text-[#F5F7FB] mb-1 group-hover:text-[#269CF0] transition-colors">
-                      {trk.name}
-                    </h3>
-                    <p className="text-xs text-[#8FA4BD] line-clamp-2 mb-4 leading-relaxed font-medium">
-                      {trk.description || "Official specialized bootcamp curriculum."}
-                    </p>
-
-                    {/* Stats pills */}
-                    <div className="grid grid-cols-3 gap-2 py-3 border-y border-[#1E3A5F] text-center text-[10px]">
-                      <div className="bg-[#07172A] p-2 rounded-xl border border-[#1E3A5F]">
-                        <span className="font-bold text-[#8FA4BD] block">Students</span>
-                        <span className="font-black text-sm text-[#48D5F5]">
-                          {trk._count?.enrollments || 0}
-                        </span>
-                      </div>
-                      <div className="bg-[#07172A] p-2 rounded-xl border border-[#1E3A5F]">
-                        <span className="font-bold text-[#8FA4BD] block">Sessions</span>
-                        <span className="font-black text-sm text-[#E5A93C]">
-                          {trk._count?.sessions || 0}
-                        </span>
-                      </div>
-                      <div className="bg-[#07172A] p-2 rounded-xl border border-[#1E3A5F]">
-                        <span className="font-bold text-[#8FA4BD] block">Tasks</span>
-                        <span className="font-black text-sm text-emerald-400">
-                          {trk._count?.tasks || 0}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Recent Sessions & Attendance Breakdown */}
-                    {trk.sessions && trk.sessions.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-[#1E3A5F]/50">
-                        <span className="text-[10px] font-bold text-[#8FA4BD] uppercase block mb-1.5 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-[#269CF0]" />
-                          Recent Lectures ({trk.sessions.length}):
-                        </span>
-                        <div className="space-y-1 max-h-24 overflow-y-auto">
-                          {trk.sessions.slice(0, 3).map((sess) => (
-                            <div
-                              key={sess.id}
-                              className="bg-[#07172A] px-2 py-1 rounded-lg border border-[#1E3A5F] flex items-center justify-between text-[10px]"
-                            >
-                              <span className="text-white font-medium truncate max-w-[130px]">{sess.title}</span>
-                              <div className="flex items-center gap-1.5 font-mono text-[9px] text-[#8FA4BD]">
-                                <span>{sess.date}</span>
-                                <span className="text-emerald-400 font-bold bg-emerald-500/10 px-1 py-0.2 rounded">
-                                  {sess._count?.attendance || 0} Attended
-                                </span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="pt-4 flex items-center justify-between text-[11px] text-[#8FA4BD]">
-                    <span className="flex items-center gap-1.5 font-bold">
-                      <Shield className="w-3.5 h-3.5 text-[#269CF0]" />
-                      Team: {trk.instructors?.length || 0} Members
-                    </span>
-                    <span className="font-mono text-[9px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                      ACTIVE
-                    </span>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
+              </div>
             </div>
-          )}
-        </main>
-      </div>
+          </AdminShell>
+        </div>
+      </main>
 
-      {/* Modal: Create Track */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl">
-            <h3 className="text-xl font-black text-[#F5F7FB] mb-1 flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#269CF0]" />
-              Add New Bootcamp Track
-            </h3>
-            <p className="text-xs text-[#8FA4BD] mb-5">
-              Define the track title and curriculum syllabus overview.
-            </p>
+      {/* Edit Track Slide-Over Drawer (Screen 09b) */}
+      {editTrack && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit track"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex justify-end"
+          onClick={() => !updating && setEditTrack(null)}
+        >
+          <div
+            className="w-full max-w-md h-full overflow-y-auto border-l p-6 flex flex-col justify-between shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form id="edit-track-form" onSubmit={handleUpdate} className="space-y-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[1.6px] text-[#946000] dark:text-[#FFBE38] block">
+                    Manage tracks
+                  </span>
+                  <h3 className="text-[22px] font-bold mt-1">Edit track</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditTrack(null)}
+                  className="p-1.5 text-[var(--sp-muted)] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-            <form onSubmit={handleCreateTrack} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-[#8FA4BD] mb-1">Track Name *</label>
+                <label className="block text-[13.5px] font-semibold mb-2">Track name</label>
                 <input
                   type="text"
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Cloud Computing & DevOps"
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full min-h-[46px] rounded-[10px] border px-3.5 text-[14.5px] focus:outline-none focus:border-[#FFBE38]"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-[#8FA4BD] mb-1">Curriculum Description</label>
+                <label className="block text-[13.5px] font-semibold mb-2">Description</label>
                 <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Overview of workshops, tools, and technical focus..."
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
+                  rows={4}
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                  className="w-full rounded-[10px] border p-3.5 text-[14.5px] leading-relaxed focus:outline-none focus:border-[#FFBE38]"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#1E3A5F] flex items-center justify-end gap-3">
+              {/* Read-Only Track Details Summary */}
+              <div
+                className="rounded-[12px] border p-4 space-y-2.5 text-[14px]"
+                style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+              >
+                <h4 className="font-bold text-[15px] mb-1">Track details</h4>
+                <div className="flex justify-between">
+                  <span className="text-[var(--sp-muted)]">Head</span>
+                  <span className="font-semibold">
+                    {editTrack.instructors.find((i) => i.trackTeamRole === "HEAD")?.name ||
+                      "Unassigned"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--sp-muted)]">Enrollments</span>
+                  <span className="font-semibold">{editTrack._count?.enrollments ?? 0}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--sp-muted)]">Sessions</span>
+                  <span className="font-semibold">{editTrack._count?.sessions ?? 0}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--sp-muted)]">Tasks</span>
+                  <span className="font-semibold">{editTrack._count?.tasks ?? 0}</span>
+                </div>
+              </div>
+            </form>
+
+            <div
+              className="pt-5 mt-6 border-t flex items-center justify-between gap-3"
+              style={{ borderColor: "var(--sp-line)" }}
+            >
+              <button
+                type="button"
+                disabled={updating}
+                onClick={() => setEditTrack(null)}
+                className="min-h-[44px] px-4 text-[14px] font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="edit-track-form"
+                disabled={updating}
+                className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                style={{ color: "#061321" }}
+              >
+                <Check className="w-4 h-4" />
+                <span>{updating ? "Saving..." : "Save changes"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Track Modal */}
+      {showAddModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add new track"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-[16px] border p-6 space-y-4 shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-[19px] font-bold">Add track</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="p-1.5 text-[var(--sp-muted)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreate} className="space-y-4 text-[13.5px]">
+              <div>
+                <label className="block font-semibold mb-1.5">Track name *</label>
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Mobile Development"
+                  className="w-full min-h-[44px] rounded-[10px] border px-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1.5">Description</label>
+                <textarea
+                  rows={3}
+                  value={newDesc}
+                  onChange={(e) => setNewDesc(e.target.value)}
+                  placeholder="Describe curriculum goals and deliverables..."
+                  className="w-full rounded-[10px] border p-3.5"
+                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
+                />
+              </div>
+              <div className="flex justify-end gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs text-[#8FA4BD] hover:text-white"
+                  className="min-h-[44px] px-4 rounded-[10px] border font-medium cursor-pointer"
+                  style={{ borderColor: "var(--sp-line)" }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all disabled:opacity-50"
+                  className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] font-bold cursor-pointer disabled:opacity-50"
+                  style={{ color: "#061321" }}
                 >
-                  {submitting ? "Creating..." : "Create Track"}
+                  {submitting ? "Creating..." : "Create track"}
                 </button>
               </div>
             </form>
@@ -409,95 +682,62 @@ export default function AdminTracksPage() {
         </div>
       )}
 
-      {/* Modal: Edit Track */}
-      {editTrackTarget && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 rounded-2xl bg-[#269CF0]/20 text-[#269CF0] border border-[#269CF0]/30 flex items-center justify-center">
-                <Edit3 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-xl font-black text-[#F5F7FB]">Edit Track Information</h3>
-                <span className="text-xs text-[#8FA4BD]">Update public name and description</span>
-              </div>
-            </div>
-
-            <form onSubmit={handleUpdateTrack} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">Track Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  placeholder="e.g. Artificial Intelligence"
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#269CF0]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[#8FA4BD] font-bold mb-1">Public Description & Syllabus</label>
-                <textarea
-                  rows={4}
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                  placeholder="Comprehensive description of topics covered and practical deliverables..."
-                  className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#269CF0]"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-[#1E3A5F] flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setEditTrackTarget(null)}
-                  className="px-4 py-2 rounded-xl text-xs text-[#8FA4BD] hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={updating}
-                  className="px-6 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all disabled:opacity-50"
-                >
-                  {updating ? "Saving Changes..." : "Save Changes"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Delete Track Confirmation */}
-      {deleteTrackTarget && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0D1D32] border border-rose-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl text-center">
-            <div className="w-14 h-14 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="w-7 h-7" />
-            </div>
-
-            <h3 className="text-xl font-black text-[#F5F7FB] mb-2">
-              Delete Track: {deleteTrackTarget.name}?
+      {/* Permanent Delete Warning Modal (Explicitly lists real dependencies) */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete track confirmation"
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+        >
+          <div
+            className="w-full max-w-md rounded-[16px] border p-6 space-y-4 shadow-2xl"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+          >
+            <h3 className="text-[19px] font-bold text-rose-500">
+              Permanently delete &ldquo;{deleteTarget.name}&rdquo;?
             </h3>
-            <p className="text-xs text-[#8FA4BD] leading-relaxed mb-6">
-              This action will permanently delete track <strong className="text-white">&quot;{deleteTrackTarget.name}&quot;</strong> along with its enrollments ({deleteTrackTarget._count?.enrollments || 0}), sessions ({deleteTrackTarget._count?.sessions || 0}), and task records. This cannot be undone.
+            <p className="text-[14px] text-[var(--sp-muted)] leading-relaxed">
+              Deleting this track will permanently remove{" "}
+              <strong className="text-[var(--sp-ink)]">
+                {deleteTarget._count?.enrollments ?? 0} enrollments
+              </strong>
+              ,{" "}
+              <strong className="text-[var(--sp-ink)]">
+                {deleteTarget._count?.sessions ?? 0} sessions
+              </strong>
+              , and{" "}
+              <strong className="text-[var(--sp-ink)]">
+                {deleteTarget._count?.tasks ?? 0} tasks
+              </strong>{" "}
+              (including attendance and submissions) and unassign{" "}
+              <strong className="text-[var(--sp-ink)]">
+                {deleteTarget._count?.instructors ?? 0} instructors
+              </strong>
+              . This cannot be undone.
             </p>
-
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
-                onClick={() => setDeleteTrackTarget(null)}
-                className="px-5 py-2.5 rounded-xl bg-[#07172A] border border-[#1E3A5F] text-[#8FA4BD] hover:text-white font-bold text-xs"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="min-h-[44px] px-4 rounded-[10px] border text-[14px] font-medium cursor-pointer"
+                style={{ borderColor: "var(--sp-line)" }}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={handleDeleteTrack}
                 disabled={deleting}
-                className="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-md shadow-rose-600/30 transition-all disabled:opacity-50"
+                onClick={handleDelete}
+                className="min-h-[44px] px-5 rounded-[10px] bg-rose-600 hover:bg-rose-700 text-[14px] font-bold cursor-pointer disabled:opacity-50"
+                style={{ color: "#FFFFFF" }}
               >
-                {deleting ? "Deleting..." : "Confirm & Delete"}
+                {deleting ? "Deleting..." : "Delete permanently"}
               </button>
             </div>
           </div>

@@ -8,6 +8,7 @@ import StudentPortalView from "@/components/StudentPortalView";
 import StudentManagementView from "@/components/StudentManagementView";
 import BranchSupervisorCard from "@/components/BranchSupervisorCard";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
+import TrackSelector from "@/components/TrackSelector";
 import {
   Users,
   Layers,
@@ -858,28 +859,17 @@ function DashboardContent() {
         </section>
 
         <div className="portal-shell-container pt-6 pb-12 space-y-6">
-          {/* Mobile Track Selector (< 768px for Exec roles) */}
+          {/* Mobile Track Selector (< 768px for Exec roles — Screen 16) */}
           {isExec && tracks.length > 0 && (
-            <div className="md:hidden relative">
-              <select
-                aria-label="Filter dashboard by track"
-                value={effectiveTrackId}
-                onChange={(e) => handleTrackChange(e.target.value)}
-                className="w-full appearance-none min-h-[44px] rounded-[11px] border px-3.5 pr-9 text-[14px] font-medium focus:outline-none focus:border-[#FFBE38]"
-                style={{
-                  backgroundColor: "var(--sp-panel)",
-                  borderColor: "var(--sp-line)",
-                  color: "var(--sp-ink)",
-                }}
-              >
-                <option value="ALL">All Tracks</option>
-                {tracks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-[var(--sp-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="md:hidden">
+              <TrackSelector
+                tracks={tracks}
+                selectedTrackId={effectiveTrackId}
+                onTrackChange={handleTrackChange}
+                allowAll
+                allLabel="All tracks"
+                compactMobileTrigger
+              />
             </div>
           )}
 
@@ -1059,10 +1049,13 @@ function DashboardContent() {
               <span>{isAdmin ? "Manage students" : "View students"}</span>
             </Link>
 
-            <button
-              type="button"
-              onClick={openCreateTaskDialog}
-              className="min-h-[48px] px-4 rounded-[11px] border font-semibold text-[14.5px] inline-flex items-center justify-center gap-2.5 hover:border-[#FFBE38] transition-colors cursor-pointer"
+            <Link
+              href={
+                effectiveTrackId && effectiveTrackId !== "ALL" && effectiveTrackId !== "NONE"
+                  ? `/tasks/new?trackId=${encodeURIComponent(effectiveTrackId)}`
+                  : "/tasks/new"
+              }
+              className="min-h-[48px] px-4 rounded-[11px] border font-semibold text-[14.5px] inline-flex items-center justify-center gap-2.5 hover:border-[#FFBE38] transition-colors"
               style={{
                 backgroundColor: "var(--sp-panel)",
                 borderColor: "var(--sp-line)",
@@ -1071,7 +1064,7 @@ function DashboardContent() {
             >
               <FilePlus2 className="w-[18px] h-[18px] shrink-0 text-[var(--sp-muted)]" strokeWidth={1.85} />
               <span>Create task</span>
-            </button>
+            </Link>
 
             <Link
               href="/sessions"

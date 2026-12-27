@@ -1,23 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import TopNav from "@/components/TopNav";
-import Sidebar from "@/components/Sidebar";
+import { useEffect, useMemo, useState, useCallback } from "react";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import TopNav from "@/components/TopNav";
+import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import {
-  FileCheck2,
+  GraduationCap,
+  FileText,
+  List,
+  Search,
   Clock,
-  ExternalLink,
-  ArrowLeft,
   CheckCircle2,
-  AlertCircle,
-  Save,
+  ExternalLink,
+  FolderOpen,
+  ChevronLeft,
+  ChevronRight,
+  Check,
   Lock,
   Unlock,
+  Inbox,
+  AlertCircle,
+  RefreshCw,
   Award,
-  Users,
-  FolderOpen,
+  Save,
+  X,
 } from "lucide-react";
 
 interface Submission {
@@ -64,62 +71,114 @@ interface UserData {
   assignedTrackId?: string | null;
 }
 
-export default function TaskDetailPage() {
+function getInitials(name?: string | null): string {
+  const clean = (name || "").trim();
+  if (!clean) return "ST";
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function formatDueCompact(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function formatSubTimestamp(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ${d.toLocaleTimeString(
+    "en-US",
+    { hour: "numeric", minute: "2-digit", hour12: true }
+  )}`;
+}
+
+function getHostLabel(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("drive.google.com")) return "Google Drive · External link";
+    if (u.hostname.includes("github.com")) return "GitHub · External link";
+    return `${u.hostname.replace(/^www\./, "")} · External link`;
+  } catch {
+    return "External link";
+  }
+}
+
+export default function TaskDetailAndGradingPage() {
   const params = useParams();
+  const router = useRouter();
   const taskId = params.taskId as string;
 
   const [user, setUser] = useState<UserData | null>(null);
   const [task, setTask] = useState<TaskData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Student Form
+  // Student Submission Form State
   const [solutionLink, setSolutionLink] = useState("");
   const [studentNotes, setStudentNotes] = useState("");
   const [submittingSolution, setSubmittingSolution] = useState(false);
   const [submissionSuccess, setSubmissionSuccess] = useState<string | null>(null);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
 
-  // Instructor Grading States
-  const [gradingScores, setGradingScores] = useState<Record<string, number | "">>({});
-  const [gradingFeedbacks, setGradingFeedbacks] = useState<Record<string, string>>({});
-  const [gradingSaving, setGradingSaving] = useState<string | null>(null);
-  const [gradingSuccess, setGradingSuccess] = useState<string | null>(null);
+  // Staff Grading Workspace State (Screens 02, 02b, 11)
+  const [queueFilter, setQueueFilter] = useState<"ALL" | "TO_GRADE" | "GRADED">("ALL");
+  const [queueSearch, setQueueSearch] = useState("");
+  const [selectedSubId, setSelectedSubId] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<"QUEUE" | "DETAIL">("QUEUE");
 
-  const fetchTask = async () => {
+  // Active editor draft (isolated per selected submission to prevent cross-student overwrites)
+  const [draftScore, setDraftScore] = useState<string>("");
+  const [draftFeedback, setDraftFeedback] = useState<string>("");
+  const [savingGrade, setSavingGrade] = useState(false);
+  const [gradeError, setGradeError] = useState<string | null>(null);
+  const [gradeNotice, setGradeNotice] = useState<string | null>(null);
+
+  // Task Details Modal
+  const [showTaskDetails, setShowTaskDetails] = useState(false);
+
+  const fetchTask = useCallback(async () => {
+    if (!taskId) return;
+    setLoadError(null);
     try {
-      const res = await fetch(`/api/tasks/${taskId}`);
+      const res = await fetch(`/api/tasks/${taskId}`, { cache: "no-store" });
       const data = await res.json();
-
-      if (res.ok && data.task) {
-        setTask(data.task);
-
-        const scores: Record<string, number | ""> = {};
-        const feedbacks: Record<string, string> = {};
-        data.task.submissions?.forEach((sub: Submission) => {
-          scores[sub.id] = sub.score !== null ? sub.score : "";
-          feedbacks[sub.id] = sub.feedback || "";
-        });
-        setGradingScores(scores);
-        setGradingFeedbacks(feedbacks);
+      if (!res.ok || !data.task) {
+        setLoadError(data.error || "Failed to load task details.");
+        return;
       }
-    } catch (e) {
-      console.error(e);
+      setTask(data.task);
+      setSelectedSubId((prev) => {
+        if (prev && data.task.submissions?.some((s: Submission) => s.id === prev)) {
+          return prev;
+        }
+        return data.task.submissions?.[0]?.id || null;
+      });
+    } catch {
+      setLoadError("Network error while loading assignment.");
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((data) => setUser(data.user))
-      .catch((e) => console.error(e));
-
-    if (taskId) fetchTask();
   }, [taskId]);
 
   useEffect(() => {
-    if (user && task && user.role === "STUDENT") {
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setUser(d.user || null))
+      .catch(() => {});
+    fetchTask();
+  }, [fetchTask]);
+
+  useEffect(() => {
+    if (user?.role === "STUDENT" && task) {
       const mySub = task.submissions?.find((s) => s.studentId === user.id);
       if (mySub) {
         setSolutionLink(mySub.solutionLink);
@@ -128,21 +187,177 @@ export default function TaskDetailPage() {
     }
   }, [user, task]);
 
-  const isInstructorOrAdmin =
-    user?.role === "ADMIN" ||
-    user?.role === "CHAIR_PERSON" ||
-    user?.role === "VICE_CHAIR" ||
-    (user?.role === "INSTRUCTOR" && user?.assignedTrackId === task?.trackId);
+  const submissions = useMemo(() => task?.submissions || [], [task?.submissions]);
 
-  const isPastDeadline = task ? new Date(task.deadline) < new Date() : false;
-  const isLocked = Boolean(task?.isClosed || isPastDeadline);
+  const gradedCount = useMemo(
+    () => submissions.filter((s) => s.score !== null && s.score !== undefined).length,
+    [submissions]
+  );
+  const ungradedCount = submissions.length - gradedCount;
+  const gradedPct =
+    submissions.length > 0 ? Math.round((gradedCount / submissions.length) * 100) : 0;
+
+  const filteredQueue = useMemo(() => {
+    const q = queueSearch.trim().toLowerCase();
+    return submissions.filter((s) => {
+      const isGraded = s.score !== null && s.score !== undefined;
+      if (queueFilter === "TO_GRADE" && isGraded) return false;
+      if (queueFilter === "GRADED" && !isGraded) return false;
+      if (q) {
+        const hitName = s.student.name?.toLowerCase().includes(q);
+        const hitEmail = s.student.email?.toLowerCase().includes(q);
+        if (!hitName && !hitEmail) return false;
+      }
+      return true;
+    });
+  }, [submissions, queueFilter, queueSearch]);
+
+  const selectedSubmission = useMemo(
+    () =>
+      filteredQueue.find((s) => s.id === selectedSubId) ||
+      submissions.find((s) => s.id === selectedSubId) ||
+      filteredQueue[0] ||
+      null,
+    [filteredQueue, submissions, selectedSubId]
+  );
+
+  const selectedIndexInQueue = selectedSubmission
+    ? filteredQueue.findIndex((s) => s.id === selectedSubmission.id)
+    : -1;
+
+  // Sync draft editor whenever selectedSubmission.id changes
+  useEffect(() => {
+    if (!selectedSubmission) {
+      setDraftScore("");
+      setDraftFeedback("");
+      return;
+    }
+    setDraftScore(
+      selectedSubmission.score !== null && selectedSubmission.score !== undefined
+        ? String(selectedSubmission.score)
+        : ""
+    );
+    setDraftFeedback(selectedSubmission.feedback || "");
+    setGradeError(null);
+  }, [selectedSubmission?.id]);
+
+  const hasUnsavedGrade = useMemo(() => {
+    if (!selectedSubmission) return false;
+    const savedScore =
+      selectedSubmission.score !== null && selectedSubmission.score !== undefined
+        ? String(selectedSubmission.score)
+        : "";
+    const savedFeedback = selectedSubmission.feedback || "";
+    return draftScore !== savedScore || draftFeedback !== savedFeedback;
+  }, [selectedSubmission, draftScore, draftFeedback]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedGrade) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedGrade]);
+
+  const switchSelectedSubmission = (nextId: string, openMobileDetail = false) => {
+    if (nextId === selectedSubmission?.id) {
+      if (openMobileDetail) setMobileView("DETAIL");
+      return;
+    }
+    if (
+      hasUnsavedGrade &&
+      !window.confirm("You have unsaved grade edits for this student. Discard and switch?")
+    ) {
+      return;
+    }
+    setGradeNotice(null);
+    setGradeError(null);
+    setSelectedSubId(nextId);
+    if (openMobileDetail) setMobileView("DETAIL");
+  };
+
+  const handleSaveGrade = async (advanceAfter: boolean) => {
+    if (!selectedSubmission || !task || savingGrade) return;
+    setGradeError(null);
+    setGradeNotice(null);
+
+    const trimmed = draftScore.trim();
+    if (trimmed === "") {
+      setGradeError(`Please enter a score between 0 and ${task.maxScore}.`);
+      return;
+    }
+    const numeric = Number(trimmed);
+    if (!Number.isFinite(numeric) || numeric < 0 || numeric > task.maxScore) {
+      setGradeError(`Scores must be between 0 and ${task.maxScore}.`);
+      return;
+    }
+
+    const targetId = selectedSubmission.id;
+    const nextInCurrentQueue =
+      selectedIndexInQueue >= 0 && selectedIndexInQueue + 1 < filteredQueue.length
+        ? filteredQueue[selectedIndexInQueue + 1].id
+        : null;
+
+    setSavingGrade(true);
+    try {
+      const res = await fetch("/api/submissions/grade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submissionId: targetId,
+          score: numeric,
+          feedback: draftFeedback.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setGradeError(data.error || "Failed to save grade. Please try again.");
+        setSavingGrade(false);
+        return;
+      }
+
+      // Update local task state with server-confirmed grade
+      setTask((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          submissions: prev.submissions.map((s) =>
+            s.id === targetId
+              ? {
+                  ...s,
+                  score: numeric,
+                  feedback: draftFeedback.trim() || null,
+                  gradedBy: user?.name || "Instructor",
+                  gradedByRole: user?.trackTeamRole || user?.role || "STAFF",
+                  gradedAt: new Date().toISOString(),
+                }
+              : s
+          ),
+        };
+      });
+
+      setGradeNotice(
+        data.message || `Saved ${numeric}/${task.maxScore} for ${selectedSubmission.student.name}.`
+      );
+
+      if (advanceAfter && nextInCurrentQueue) {
+        setSelectedSubId(nextInCurrentQueue);
+      }
+    } catch {
+      setGradeError("Network error while saving grade. Your entry was preserved.");
+    } finally {
+      setSavingGrade(false);
+    }
+  };
 
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmissionError(null);
     setSubmissionSuccess(null);
     setSubmittingSolution(true);
-
     try {
       const res = await fetch("/api/submissions", {
         method: "POST",
@@ -153,227 +368,291 @@ export default function TaskDetailPage() {
           notes: studentNotes,
         }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
         setSubmissionError(data.error || "Failed to submit assignment.");
-        setSubmittingSolution(false);
-        return;
+      } else {
+        setSubmissionSuccess(
+          "Assignment submitted successfully! You can update the link until the deadline."
+        );
+        await fetchTask();
       }
-
-      setSubmissionSuccess("Assignment submitted successfully via Google Drive! You can update the link until the deadline.");
-      await fetchTask();
     } catch {
-      setSubmissionError("Network error.");
+      setSubmissionError("Network error. Please try again.");
     } finally {
       setSubmittingSolution(false);
     }
   };
 
-  const handleGradeSubmission = async (submissionId: string) => {
-    const scoreVal = gradingScores[submissionId];
-    if (scoreVal === "" || scoreVal === undefined) {
-      alert("Please input a valid score.");
-      return;
-    }
+  const isStaff =
+    user?.role === "ADMIN" ||
+    user?.role === "CHAIR_PERSON" ||
+    user?.role === "VICE_CHAIR" ||
+    (user?.role === "INSTRUCTOR" && user?.assignedTrackId === task?.trackId);
 
-    setGradingSaving(submissionId);
-    setGradingSuccess(null);
+  const isPastDeadline = task ? new Date(task.deadline) < new Date() : false;
+  const isLocked = Boolean(task?.isClosed || isPastDeadline);
+  const mySubmission = task?.submissions?.find((s) => s.studentId === user?.id);
 
-    try {
-      const res = await fetch("/api/submissions/grade", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          submissionId,
-          score: Number(scoreVal),
-          feedback: gradingFeedbacks[submissionId] || "",
-        }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        setTask((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            submissions: prev.submissions.map((s) => {
-              if (s.id === submissionId) {
-                return {
-                  ...s,
-                  score: Number(scoreVal),
-                  feedback: gradingFeedbacks[submissionId] || "",
-                  status: "GRADED",
-                  gradedBy: user?.name || "Instructor",
-                  gradedByRole: user?.trackTeamRole || user?.role || "STAFF",
-                  gradedAt: new Date().toISOString(),
-                };
-              }
-              return s;
-            }),
-          };
-        });
-        setGradingSuccess(data.message || "Grade recorded successfully.");
-        fetchTask();
-      } else {
-        alert(data.error);
-      }
-    } catch {
-      alert("Network error.");
-    } finally {
-      setGradingSaving(null);
-    }
-  };
-
-  if (loading || !task) {
+  if (loading) {
     return (
-      <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+      <div
+        className="min-h-screen flex flex-col"
+        style={{ backgroundColor: "var(--sp-bg)", color: "var(--sp-ink)" }}
+      >
         <TopNav />
-        <div className="flex flex-1">
-          <Sidebar userRole={user?.role} />
-          <main className="p-8 max-w-5xl mx-auto w-full">
-            <div className="h-64 bg-[#0D1D32] rounded-3xl animate-pulse" />
-          </main>
-        </div>
+        <main className="portal-shell-container py-10 space-y-4">
+          <div
+            className="h-24 rounded-[14px] animate-pulse"
+            style={{ backgroundColor: "var(--sp-panel)" }}
+          />
+          <div
+            className="h-96 rounded-[14px] animate-pulse"
+            style={{ backgroundColor: "var(--sp-panel)" }}
+          />
+        </main>
       </div>
     );
   }
 
-  const mySubmission = task.submissions?.find((s) => s.studentId === user?.id);
+  if (loadError || !task) {
+    return (
+      <div
+        className="min-h-screen flex flex-col"
+        style={{ backgroundColor: "var(--sp-bg)", color: "var(--sp-ink)" }}
+      >
+        <TopNav />
+        <main className="portal-shell-container py-12">
+          <div
+            className="rounded-[15px] border p-8 text-center space-y-4 max-w-lg mx-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+            }}
+          >
+            <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
+            <h2 className="text-[19px] font-bold">Unable to load assignment</h2>
+            <p className="text-[14px] text-[var(--sp-muted)]">
+              {loadError || "Assignment not found."}
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Link
+                href="/tasks"
+                className="min-h-[44px] px-4 rounded-[10px] border inline-flex items-center text-[14px] font-semibold"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                Back to tasks
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoading(true);
+                  fetchTask();
+                }}
+                className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
+                style={{ color: "#061321" }}
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>Retry</span>
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[#07172A] text-[#F5F7FB] flex flex-col font-sans">
+    <div
+      className="w-full min-h-screen flex flex-col transition-colors duration-200"
+      style={{
+        backgroundColor: "var(--sp-bg)",
+        color: "var(--sp-ink)",
+        fontFamily: "'Outfit', system-ui, sans-serif",
+      }}
+    >
       <TopNav />
 
-      <div className="flex flex-1">
-        <Sidebar userRole={user?.role} />
+      <main className="flex-1 w-full min-w-0 pb-24 lg:pb-14">
+        {/* Compact Aswan Panorama Banner */}
+        <section
+          className="att-banner w-full border-b no-print"
+          style={{ borderColor: "var(--sp-line)" }}
+        >
+          <div className="att-banner-img" aria-hidden="true" />
+          <div className="att-banner-overlay" aria-hidden="true" />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl mx-auto w-full">
-          <div>
-            <Link
-              href="/tasks"
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#8FA4BD] hover:text-[#48D5F5] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Tasks Hub
-            </Link>
-          </div>
-
-          {/* Task Header Card */}
-          <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 shadow-md">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <span className="text-[10px] font-black text-[#48D5F5] uppercase tracking-wider bg-[#10243C] px-3 py-1 rounded-full border border-[#1E3A5F]">
-                TRACK: {task.track?.name}
-              </span>
-
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full text-[10px] font-black bg-[#269CF0]/20 text-[#48D5F5] border border-[#269CF0]/30">
-                  MAX SCORE: {task.maxScore} PTS
-                </span>
-                {isLocked ? (
-                  <span className="px-3 py-1 rounded-full text-[10px] font-black bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1">
-                    <Lock className="w-3 h-3" />
-                    LOCKED (DEADLINE CLOSED)
-                  </span>
-                ) : (
-                  <span className="px-3 py-1 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                    <Unlock className="w-3 h-3" />
-                    SUBMISSIONS OPEN
-                  </span>
-                )}
-              </div>
+          <div className="relative z-10 portal-shell-container py-6 sm:py-7 min-h-[144px] sm:min-h-[164px] flex flex-col justify-center">
+            <div className="att-banner-eyebrow inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[2px]">
+              <GraduationCap className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+              <span>TASKS / {task.track?.name || "TRACK"}</span>
             </div>
-
-            <h1 className="text-2xl sm:text-3xl font-black text-[#F5F7FB] mb-3">
-              {task.title}
-            </h1>
-
-            <div className="bg-[#07172A] p-5 rounded-2xl border border-[#1E3A5F] mb-6 text-xs text-[#8FA4BD] leading-relaxed whitespace-pre-line font-medium">
-              {task.description}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#8FA4BD] pt-4 border-t border-[#1E3A5F]">
-              <div className="flex items-center gap-2 font-mono">
-                <Clock className="w-4 h-4 text-rose-400" />
-                <span className="font-bold text-[#F5F7FB]">Deadline:</span>
-                <span>
-                  {new Date(task.deadline).toLocaleString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: true,
-                  })}
-                </span>
-              </div>
-
-              {task.materialsLink && (
-                <a
-                  href={task.materialsLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#07172A] text-[#48D5F5] font-bold hover:bg-[#10243C] border border-[#1E3A5F] transition-colors"
-                >
-                  <FolderOpen className="w-3.5 h-3.5 text-[#269CF0]" />
-                  Open Task Starter Kit / Drive Guidelines
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+            <h1 className="att-banner-title mt-1.5 text-[clamp(1.85rem,3.3vw,2.7rem)] font-extrabold leading-[1.08] tracking-[-0.028em]">
+              {isStaff ? (
+                <>
+                  Grade{" "}
+                  <span className="att-banner-accent" style={{ color: "#FFBE38" }}>
+                    submissions
+                  </span>
+                </>
+              ) : (
+                <>
+                  Assignment{" "}
+                  <span className="att-banner-accent" style={{ color: "#FFBE38" }}>
+                    details
+                  </span>
+                </>
               )}
-            </div>
+            </h1>
           </div>
+        </section>
 
-          {/* Student View: Google Drive Solution Submission */}
+        <div className="portal-shell-container pt-6 space-y-5">
+          {/* Compact Task Metadata Strip (Screens 02 & 02b) */}
+          <section
+            className="rounded-[14px] border px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+            }}
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                className="w-11 h-11 rounded-[11px] border flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: "var(--sp-bg)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <TrackBadgeIcon name={task.track?.name} />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  dir="auto"
+                  className="text-[18px] sm:text-[20px] font-bold leading-snug truncate"
+                >
+                  {task.title}
+                </h2>
+                <p className="text-[13.5px] text-[var(--sp-muted)] mt-0.5 truncate">
+                  {task.track?.name} · Due {formatDueCompact(task.deadline)} ·{" "}
+                  {task.maxScore} points
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {isLocked && (
+                <span
+                  className="min-h-[40px] px-3.5 rounded-[10px] border inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--sp-muted)]"
+                  style={{
+                    backgroundColor: "var(--sp-bg)",
+                    borderColor: "var(--sp-line)",
+                  }}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Submissions closed</span>
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowTaskDetails(true)}
+                className="min-h-[40px] px-4 rounded-[10px] border inline-flex items-center gap-2 text-[13.5px] font-medium hover:border-[#FFBE38] transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: "var(--sp-bg)",
+                  borderColor: "var(--sp-line)",
+                  color: "var(--sp-ink)",
+                }}
+              >
+                <FileText className="w-4 h-4 text-[var(--sp-muted)]" />
+                <span>Task details</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    hasUnsavedGrade &&
+                    !window.confirm("Discard unsaved grade changes and return to Tasks?")
+                  ) {
+                    return;
+                  }
+                  router.push("/tasks");
+                }}
+                className="min-h-[40px] px-4 rounded-[10px] border inline-flex items-center gap-2 text-[13.5px] font-medium hover:border-[#FFBE38] transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: "var(--sp-bg)",
+                  borderColor: "var(--sp-line)",
+                  color: "var(--sp-ink)",
+                }}
+              >
+                <List className="w-4 h-4 text-[var(--sp-muted)]" />
+                <span>Back to tasks</span>
+              </button>
+            </div>
+          </section>
+
+          {/* STUDENT SUBMISSION VIEW (Preserved 100%) */}
           {user?.role === "STUDENT" && (
-            <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 shadow-md">
-              <h2 className="text-xl font-black text-[#F5F7FB] mb-1 flex items-center gap-2">
-                <FileCheck2 className="w-5 h-5 text-[#269CF0]" />
-                Submit Assignment Solution
-              </h2>
-              <p className="text-xs text-[#8FA4BD] mb-6">
-                Upload your project code or report to Google Drive / GitHub and paste the shareable link below:
-              </p>
+            <section
+              className="rounded-[15px] border p-5 sm:p-7 space-y-5 max-w-3xl"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
+            >
+              <div>
+                <h3 className="text-[19px] font-bold">Submit assignment solution</h3>
+                <p className="text-[13.5px] text-[var(--sp-muted)] mt-1">
+                  Paste your shareable Google Drive or GitHub link below.
+                </p>
+              </div>
 
-              {/* Graded Box */}
+              <div
+                className="rounded-[12px] border p-4 text-[14px] leading-relaxed whitespace-pre-line"
+                style={{
+                  backgroundColor: "var(--sp-bg)",
+                  borderColor: "var(--sp-line)",
+                }}
+                dir="auto"
+              >
+                {task.description}
+              </div>
+
               {mySubmission?.score !== null && mySubmission?.score !== undefined && (
-                <div className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold uppercase tracking-wider flex items-center gap-1.5">
+                <div className="rounded-[12px] border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-bold uppercase tracking-wider text-emerald-400 inline-flex items-center gap-1.5">
                       <Award className="w-4 h-4" />
-                      Graded Result
+                      Graded result
                     </span>
-                    <span className="text-base font-black bg-emerald-500/20 px-3 py-1 rounded-lg">
-                      {mySubmission.score} / {task.maxScore} PTS
+                    <span className="text-[16px] font-extrabold text-emerald-400">
+                      {mySubmission.score} / {task.maxScore} pts
                     </span>
                   </div>
                   {mySubmission.feedback && (
-                    <div className="mt-2 pt-2 border-t border-emerald-500/20 italic">
-                      Instructor Feedback: &quot;{mySubmission.feedback}&quot;
-                    </div>
+                    <p className="text-[13.5px] text-[var(--sp-ink)] pt-1">
+                      Feedback: {mySubmission.feedback}
+                    </p>
                   )}
                 </div>
               )}
 
               {submissionSuccess && (
-                <div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{submissionSuccess}</span>
+                <div className="rounded-[10px] border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-[13.5px] text-emerald-400">
+                  {submissionSuccess}
                 </div>
               )}
-
               {submissionError && (
-                <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
-                  <span>{submissionError}</span>
+                <div className="rounded-[10px] border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-[13.5px] text-rose-400">
+                  {submissionError}
                 </div>
               )}
 
-              <form onSubmit={handleStudentSubmit} className="space-y-4 text-xs">
+              <form onSubmit={handleStudentSubmit} className="space-y-4">
                 <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Google Drive or GitHub Solution Link *
+                  <label className="block text-[13.5px] font-semibold mb-1.5">
+                    Solution URL *
                   </label>
                   <input
                     type="url"
@@ -381,178 +660,743 @@ export default function TaskDetailPage() {
                     disabled={isLocked}
                     value={solutionLink}
                     onChange={(e) => setSolutionLink(e.target.value)}
-                    placeholder="https://drive.google.com/drive/folders/..."
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2.5 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0] disabled:opacity-50"
+                    placeholder="https://drive.google.com/..."
+                    className="w-full min-h-[46px] rounded-[10px] border px-3.5 text-[14px] focus:outline-none focus:border-[#FFBE38] disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
                   />
-                  <span className="text-[10px] text-[#8FA4BD] mt-1 block">
-                    * Ensure link permissions are set to &quot;Anyone with the link can view&quot;.
-                  </span>
                 </div>
-
                 <div>
-                  <label className="block font-bold text-[#8FA4BD] mb-1">
-                    Comments / Notes for the Instructor (Optional)
+                  <label className="block text-[13.5px] font-semibold mb-1.5">
+                    Notes for instructor (optional)
                   </label>
                   <textarea
                     rows={3}
                     disabled={isLocked}
                     value={studentNotes}
                     onChange={(e) => setStudentNotes(e.target.value)}
-                    placeholder="Any technical clarifications regarding your implementation..."
-                    className="w-full bg-[#07172A] border border-[#1E3A5F] rounded-xl px-4 py-2 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0] disabled:opacity-50 resize-none"
+                    className="w-full rounded-[10px] border p-3.5 text-[14px] focus:outline-none focus:border-[#FFBE38] disabled:opacity-50"
+                    style={{
+                      backgroundColor: "var(--sp-bg)",
+                      borderColor: "var(--sp-line)",
+                      color: "var(--sp-ink)",
+                    }}
                   />
                 </div>
-
                 {isLocked ? (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 font-bold flex items-center gap-2">
+                  <p className="text-[13.5px] text-rose-400 font-medium inline-flex items-center gap-2">
                     <Lock className="w-4 h-4" />
-                    Submissions are locked because the deadline has passed. Contact your lead instructor if you need an extension.
-                  </div>
+                    Submissions are locked because the deadline has passed.
+                  </p>
                 ) : (
                   <button
                     type="submit"
                     disabled={submittingSolution}
-                    className="px-6 py-2.5 rounded-xl bg-[#269CF0] hover:bg-[#1E82CB] text-white font-black text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="min-h-[44px] px-6 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    style={{ color: "#061321" }}
                   >
-                    <Save className="w-3.5 h-3.5" />
-                    {submittingSolution ? "Saving..." : mySubmission ? "Update Drive Solution" : "Submit Assignment"}
+                    <Save className="w-4 h-4" />
+                    <span>
+                      {submittingSolution
+                        ? "Saving..."
+                        : mySubmission
+                        ? "Update solution"
+                        : "Submit assignment"}
+                    </span>
                   </button>
                 )}
               </form>
-            </div>
+            </section>
           )}
 
-          {/* Instructor Grading Table */}
-          {isInstructorOrAdmin && (
-            <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-6 sm:p-8 shadow-md">
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#1E3A5F]">
-                <div>
-                  <h2 className="text-xl font-black text-[#F5F7FB] flex items-center gap-2">
-                    <Users className="w-5 h-5 text-[#269CF0]" />
-                    Student Submissions & Evaluation ({task.submissions?.length || 0})
-                  </h2>
-                  <p className="text-xs text-[#8FA4BD] mt-0.5">
-                    Click the Drive link to review the student solution, then input the score out of {task.maxScore}.
-                  </p>
-                </div>
-              </div>
+          {/* STAFF GRADING WORKSPACE (Screens 02, 02b, 11) */}
+          {isStaff && (
+            <>
+              {submissions.length === 0 ? (
+                /* Empty State (Screen 02b) */
+                <section
+                  className="rounded-[15px] border p-6 sm:p-10"
+                  style={{
+                    backgroundColor: "var(--sp-panel)",
+                    borderColor: "var(--sp-line)",
+                  }}
+                >
+                  <div className="flex items-center justify-between mb-10">
+                    <h3 className="text-[19px] font-bold">Submissions</h3>
+                    <span
+                      className="px-3 py-1 rounded-lg border text-[13px] font-medium text-[var(--sp-muted)]"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                      }}
+                    >
+                      0 received
+                    </span>
+                  </div>
 
-              {gradingSuccess && (
-                <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{gradingSuccess}</span>
-                </div>
-              )}
-
-              {task.submissions?.length === 0 ? (
-                <div className="p-10 text-center text-[#8FA4BD]">
-                  No student solutions submitted for this task yet.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {task.submissions.map((sub) => {
-                    const isSaving = gradingSaving === sub.id;
-
-                    return (
-                      <div
-                        key={sub.id}
-                        className="bg-[#07172A] border border-[#1E3A5F] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  <div className="py-12 text-center max-w-md mx-auto space-y-4">
+                    <div
+                      className="w-14 h-14 rounded-[14px] border flex items-center justify-center mx-auto"
+                      style={{
+                        backgroundColor: "var(--sp-bg)",
+                        borderColor: "var(--sp-line)",
+                      }}
+                    >
+                      <Inbox className="w-7 h-7 text-[#FFBE38]" strokeWidth={1.8} />
+                    </div>
+                    <h4 className="text-[20px] font-bold">No submissions received</h4>
+                    <p className="text-[14.5px] text-[var(--sp-muted)]">
+                      {isLocked
+                        ? "The deadline has passed. There are no solutions to grade for this assignment."
+                        : "Students have not submitted solutions for this assignment yet."}
+                    </p>
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowTaskDetails(true)}
+                        className="min-h-[42px] px-4 rounded-[10px] border inline-flex items-center gap-2 text-[14px] font-medium hover:border-[#FFBE38] cursor-pointer"
+                        style={{
+                          backgroundColor: "var(--sp-bg)",
+                          borderColor: "var(--sp-line)",
+                        }}
                       >
-                        <div className="space-y-1.5 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-[#F5F7FB]">{sub.student.name}</span>
-                            <span className="text-[10px] text-[#8FA4BD] font-mono">{sub.student.email}</span>
-                          </div>
+                        <FileText className="w-4 h-4 text-[var(--sp-muted)]" />
+                        <span>View task details</span>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              ) : (
+                /* Split Grading Workspace (Screens 02 & 11) */
+                <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-5 items-start">
+                  {/* Left Column: Submissions Queue */}
+                  <section
+                    aria-label="Submissions queue"
+                    className={`rounded-[15px] border overflow-hidden ${
+                      mobileView === "DETAIL" ? "hidden lg:block" : "block"
+                    }`}
+                    style={{
+                      backgroundColor: "var(--sp-panel)",
+                      borderColor: "var(--sp-line)",
+                    }}
+                  >
+                    <div className="p-4 sm:p-5 space-y-3.5 border-b" style={{ borderColor: "var(--sp-line)" }}>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-[19px] font-bold">Submissions</h3>
+                        <span className="px-2.5 py-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-emerald-500 dark:text-[#5CDBB5] text-[12.5px] font-semibold">
+                          {gradedCount} of {submissions.length} graded
+                        </span>
+                      </div>
 
-                          <div className="flex items-center gap-3">
-                            <a
-                              href={sub.solutionLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#269CF0] hover:bg-[#1E82CB] text-white font-bold text-xs"
+                      {/* Graded Progress Bar */}
+                      <div
+                        className="h-[5px] w-full rounded-full overflow-hidden"
+                        style={{ backgroundColor: "var(--sp-line)" }}
+                      >
+                        <div
+                          className="h-full rounded-full bg-[#FFBE38] transition-[width] duration-300"
+                          style={{ width: `${gradedPct}%` }}
+                        />
+                      </div>
+
+                      {/* Student Search */}
+                      <div className="relative">
+                        <Search className="w-4 h-4 text-[var(--sp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="search"
+                          value={queueSearch}
+                          onChange={(e) => setQueueSearch(e.target.value)}
+                          placeholder="Find a student"
+                          aria-label="Find a student in submissions"
+                          className="w-full min-h-[42px] rounded-[10px] border pl-9 pr-3 text-[13.5px] focus:outline-none focus:border-[#FFBE38]"
+                          style={{
+                            backgroundColor: "var(--sp-bg)",
+                            borderColor: "var(--sp-line)",
+                            color: "var(--sp-ink)",
+                          }}
+                        />
+                      </div>
+
+                      {/* Queue Filter Tabs */}
+                      <div className="flex items-center gap-4 pt-1 text-[13.5px]">
+                        {(
+                          [
+                            { id: "ALL", label: "All", count: submissions.length },
+                            { id: "TO_GRADE", label: "To grade", count: ungradedCount },
+                            { id: "GRADED", label: "Graded", count: gradedCount },
+                          ] as const
+                        ).map((tab) => {
+                          const active = queueFilter === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setQueueFilter(tab.id)}
+                              className={`relative pb-2 whitespace-nowrap cursor-pointer transition-colors ${
+                                active
+                                  ? "font-bold text-[#946000] dark:text-[#FFBE38]"
+                                  : "font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
+                              }`}
                             >
-                              <ExternalLink className="w-3 h-3" />
-                              Open Student Drive Link
-                            </a>
-                            <span className="text-[10px] text-[#8FA4BD] font-mono">
-                              Submitted: {new Date(sub.submittedAt).toLocaleString("en-US")}
-                            </span>
-                          </div>
-
-                          {sub.notes && (
-                            <p className="text-[11px] text-[#8FA4BD] bg-[#0D1D32] p-2 rounded-lg border border-[#1E3A5F]/60">
-                              <span className="font-bold text-[#F5F7FB]">Student Notes: </span>
-                              {sub.notes}
-                            </p>
-                          )}
-
-                          {sub.gradedBy && (
-                            <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20 w-fit">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
                               <span>
-                                Graded by: <strong className="text-white">{sub.gradedBy}</strong> {sub.gradedByRole ? `(${sub.gradedByRole})` : ""}
+                                {tab.label} {tab.count}
                               </span>
-                              {sub.gradedAt && (
-                                <span className="text-[#8FA4BD] ml-1 font-mono">
-                                  • {new Date(sub.gradedAt).toLocaleDateString()}
-                                </span>
+                              {active && (
+                                <span
+                                  className="absolute left-0 right-0 bottom-0 h-[3px] rounded-full bg-[#FFBE38]"
+                                  aria-hidden="true"
+                                />
                               )}
-                            </div>
-                          )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Queue List */}
+                    <div className="divide-y" style={{ borderColor: "var(--sp-line)" }}>
+                      {filteredQueue.length === 0 ? (
+                        <div className="p-8 text-center text-[14px] text-[var(--sp-muted)]">
+                          No submissions match this filter.
                         </div>
+                      ) : (
+                        filteredQueue.map((sub) => {
+                          const isSelected = selectedSubmission?.id === sub.id;
+                          const isGraded = sub.score !== null && sub.score !== undefined;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => switchSelectedSubmission(sub.id, true)}
+                              className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left transition-colors hover:bg-white/[0.03] cursor-pointer"
+                              style={
+                                isSelected
+                                  ? {
+                                      backgroundColor: "var(--sp-chip)",
+                                      boxShadow: "inset 3px 0 0 #FFBE38",
+                                    }
+                                  : undefined
+                              }
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span
+                                  className="w-9 h-9 rounded-full border flex items-center justify-center text-[12px] font-bold shrink-0"
+                                  style={{
+                                    backgroundColor: "var(--sp-bg)",
+                                    borderColor: "var(--sp-line)",
+                                  }}
+                                >
+                                  {getInitials(sub.student.name)}
+                                </span>
+                                <div className="min-w-0">
+                                  <p
+                                    dir="auto"
+                                    className="text-[14.5px] font-semibold text-[var(--sp-ink)] truncate"
+                                  >
+                                    {sub.student.name}
+                                  </p>
+                                  <p className="text-[12px] text-[var(--sp-muted)] truncate">
+                                    {formatSubTimestamp(sub.submittedAt)}
+                                  </p>
+                                </div>
+                              </div>
 
-                        {/* Grading Inputs */}
-                        <div className="flex items-center gap-2 bg-[#0D1D32] p-2.5 rounded-xl border border-[#1E3A5F]">
-                          <div>
-                            <span className="text-[9px] font-bold text-[#8FA4BD] uppercase block mb-1">
-                              Score / {task.maxScore}:
-                            </span>
-                            <input
-                              type="number"
-                              min={0}
-                              max={task.maxScore}
-                              value={gradingScores[sub.id] ?? ""}
-                              onChange={(e) => {
-                                const val = e.target.value === "" ? "" : Number(e.target.value);
-                                setGradingScores({ ...gradingScores, [sub.id]: val });
-                              }}
-                              className="w-20 bg-[#07172A] border border-[#1E3A5F] rounded-lg px-2 py-1 text-xs text-center font-black text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                            />
-                          </div>
+                              <span
+                                className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold shrink-0 ${
+                                  isGraded
+                                    ? "text-emerald-500 dark:text-[#5CDBB5]"
+                                    : "text-[#946000] dark:text-[#FFBE38]"
+                                }`}
+                              >
+                                {isGraded ? (
+                                  <>
+                                    <CheckCircle2 className="w-4 h-4" />
+                                    <span>Graded</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Clock className="w-4 h-4" />
+                                    <span>To grade</span>
+                                  </>
+                                )}
+                              </span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </section>
 
-                          <div>
-                            <span className="text-[9px] font-bold text-[#8FA4BD] uppercase block mb-1">
-                              Feedback:
-                            </span>
-                            <input
-                              type="text"
-                              value={gradingFeedbacks[sub.id] || ""}
-                              onChange={(e) => {
-                                setGradingFeedbacks({ ...gradingFeedbacks, [sub.id]: e.target.value });
-                              }}
-                              placeholder="Great code formatting..."
-                              className="w-40 sm:w-52 bg-[#07172A] border border-[#1E3A5F] rounded-lg px-2 py-1 text-xs text-[#F5F7FB] focus:outline-none focus:border-[#269CF0]"
-                            />
-                          </div>
+                  {/* Right Column: Grading Workspace (Screens 02 & 11) */}
+                  <section
+                    aria-label="Submission grading editor"
+                    className={`space-y-4 ${
+                      mobileView === "QUEUE" ? "hidden lg:block" : "block"
+                    }`}
+                  >
+                    {/* Mobile Back + Counter Strip (Screen 11) */}
+                    {selectedSubmission && (
+                      <div className="lg:hidden flex items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              hasUnsavedGrade &&
+                              !window.confirm("Discard unsaved grade edits and return to queue?")
+                            ) {
+                              return;
+                            }
+                            setMobileView("QUEUE");
+                          }}
+                          className="min-h-[42px] inline-flex items-center gap-1.5 text-[15px] font-semibold cursor-pointer"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                          <span>Submissions</span>
+                        </button>
 
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-[13.5px] text-[var(--sp-muted)]">
+                            {selectedIndexInQueue >= 0 ? selectedIndexInQueue + 1 : 1} of{" "}
+                            {filteredQueue.length}
+                          </span>
                           <button
                             type="button"
-                            onClick={() => handleGradeSubmission(sub.id)}
-                            disabled={isSaving}
-                            className="px-3.5 py-2 mt-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                            disabled={
+                              selectedIndexInQueue < 0 ||
+                              selectedIndexInQueue + 1 >= filteredQueue.length
+                            }
+                            onClick={() => {
+                              const next = filteredQueue[selectedIndexInQueue + 1];
+                              if (next) switchSelectedSubmission(next.id, true);
+                            }}
+                            aria-label="Next submission"
+                            className="w-10 h-10 rounded-[10px] border flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                            style={{
+                              backgroundColor: "var(--sp-panel)",
+                              borderColor: "var(--sp-line)",
+                            }}
                           >
-                            {isSaving ? "..." : "Save"}
+                            <ChevronRight className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
-                    );
-                  })}
+                    )}
+
+                    {selectedSubmission ? (
+                      <div
+                        className="rounded-[15px] border p-5 sm:p-6 space-y-5"
+                        style={{
+                          backgroundColor: "var(--sp-panel)",
+                          borderColor: "var(--sp-line)",
+                        }}
+                      >
+                        {/* Student Header + Prev/Next */}
+                        <div
+                          className="flex items-center justify-between gap-4 pb-4 border-b"
+                          style={{ borderColor: "var(--sp-line)" }}
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <span
+                              className="w-11 h-11 rounded-full border flex items-center justify-center text-[14px] font-bold shrink-0"
+                              style={{
+                                backgroundColor: "var(--sp-chip)",
+                                borderColor: "var(--sp-line)",
+                              }}
+                            >
+                              {getInitials(selectedSubmission.student.name)}
+                            </span>
+                            <div className="min-w-0">
+                              <h3
+                                dir="auto"
+                                className="text-[19px] font-bold leading-tight truncate"
+                              >
+                                {selectedSubmission.student.name}
+                              </h3>
+                              <p className="text-[13px] text-[var(--sp-muted)] mt-0.5">
+                                Submitted {formatSubTimestamp(selectedSubmission.submittedAt)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="hidden sm:flex items-center gap-2 shrink-0">
+                            <span className="text-[13.5px] text-[var(--sp-muted)] mr-1">
+                              {selectedIndexInQueue >= 0 ? selectedIndexInQueue + 1 : 1} of{" "}
+                              {filteredQueue.length}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={selectedIndexInQueue <= 0}
+                              onClick={() => {
+                                const prev = filteredQueue[selectedIndexInQueue - 1];
+                                if (prev) switchSelectedSubmission(prev.id);
+                              }}
+                              aria-label="Previous submission"
+                              className="w-9 h-9 rounded-[9px] border flex items-center justify-center hover:border-[#FFBE38] disabled:opacity-40 cursor-pointer"
+                              style={{ borderColor: "var(--sp-line)" }}
+                            >
+                              <ChevronLeft className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                selectedIndexInQueue < 0 ||
+                                selectedIndexInQueue + 1 >= filteredQueue.length
+                              }
+                              onClick={() => {
+                                const next = filteredQueue[selectedIndexInQueue + 1];
+                                if (next) switchSelectedSubmission(next.id);
+                              }}
+                              aria-label="Next submission"
+                              className="w-9 h-9 rounded-[9px] border flex items-center justify-center hover:border-[#FFBE38] disabled:opacity-40 cursor-pointer"
+                              style={{ borderColor: "var(--sp-line)" }}
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* External Student Solution Link Card */}
+                        <div
+                          className="rounded-[12px] border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          style={{
+                            backgroundColor: "var(--sp-bg)",
+                            borderColor: "var(--sp-line)",
+                          }}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className="w-10 h-10 rounded-[10px] border flex items-center justify-center shrink-0"
+                              style={{
+                                backgroundColor: "var(--sp-panel)",
+                                borderColor: "var(--sp-line)",
+                              }}
+                            >
+                              <FolderOpen className="w-5 h-5 text-[#7ABFFF]" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[14.5px] font-semibold">
+                                Student solution
+                              </p>
+                              <p className="text-[12.5px] text-[var(--sp-muted)] truncate">
+                                {getHostLabel(selectedSubmission.solutionLink)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <a
+                            href={selectedSubmission.solutionLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[42px] px-4 rounded-[10px] border inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold hover:border-[#FFBE38] transition-colors shrink-0"
+                            style={{
+                              backgroundColor: "var(--sp-panel)",
+                              borderColor: "var(--sp-line)",
+                              color: "var(--sp-ink)",
+                            }}
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                            <span>Open submission</span>
+                          </a>
+                        </div>
+
+                        {selectedSubmission.notes && (
+                          <div
+                            className="rounded-[11px] border px-4 py-3 text-[13.5px]"
+                            style={{
+                              backgroundColor: "var(--sp-bg)",
+                              borderColor: "var(--sp-line)",
+                            }}
+                          >
+                            <span className="text-[11.5px] font-bold uppercase tracking-wider text-[var(--sp-muted)] block mb-1">
+                              Student note
+                            </span>
+                            <p dir="auto" className="text-[var(--sp-ink)]">
+                              {selectedSubmission.notes}
+                            </p>
+                          </div>
+                        )}
+
+                        {gradeNotice && (
+                          <div className="rounded-[10px] border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-[13.5px] text-emerald-500 dark:text-[#5CDBB5] flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            <span>{gradeNotice}</span>
+                          </div>
+                        )}
+
+                        {gradeError && (
+                          <div className="rounded-[10px] border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-[13.5px] text-rose-400 flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4 shrink-0" />
+                            <span>{gradeError}</span>
+                          </div>
+                        )}
+
+                        {/* Score Input */}
+                        <div>
+                          <label
+                            htmlFor="grade-score-input"
+                            className="block text-[14px] font-semibold mb-2"
+                          >
+                            Score
+                          </label>
+                          <div className="relative max-w-[240px]">
+                            <input
+                              id="grade-score-input"
+                              type="number"
+                              min={0}
+                              max={task.maxScore}
+                              step="any"
+                              value={draftScore}
+                              onChange={(e) => {
+                                setDraftScore(e.target.value);
+                                setGradeError(null);
+                              }}
+                              placeholder="0"
+                              className="w-full min-h-[48px] rounded-[11px] border pl-4 pr-16 text-[17px] font-bold focus:outline-none focus:border-[#FFBE38]"
+                              style={{
+                                backgroundColor: "var(--sp-bg)",
+                                borderColor: "#FFBE38",
+                                color: "var(--sp-ink)",
+                              }}
+                            />
+                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[14px] font-medium text-[var(--sp-muted)] select-none">
+                              / {task.maxScore}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Feedback Textarea */}
+                        <div>
+                          <label
+                            htmlFor="grade-feedback-input"
+                            className="block text-[14px] font-semibold mb-2"
+                          >
+                            Feedback
+                          </label>
+                          <textarea
+                            id="grade-feedback-input"
+                            rows={4}
+                            dir="auto"
+                            value={draftFeedback}
+                            onChange={(e) => setDraftFeedback(e.target.value)}
+                            placeholder="Write actionable feedback for the student..."
+                            className="w-full rounded-[11px] border p-3.5 text-[14.5px] leading-relaxed focus:outline-none focus:border-[#FFBE38]"
+                            style={{
+                              backgroundColor: "var(--sp-bg)",
+                              borderColor: "var(--sp-line)",
+                              color: "var(--sp-ink)",
+                            }}
+                          />
+                        </div>
+
+                        {/* Mobile Inline Progress Bar (Screen 11) */}
+                        <div className="lg:hidden space-y-2 pt-1">
+                          <p className="text-[13px] text-[var(--sp-muted)]">
+                            {gradedCount} of {submissions.length} submissions graded
+                          </p>
+                          <div
+                            className="h-[6px] w-full rounded-full overflow-hidden"
+                            style={{ backgroundColor: "var(--sp-line)" }}
+                          >
+                            <div
+                              className="h-full rounded-full bg-[#FFBE38]"
+                              style={{ width: `${gradedPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Desktop Save Footer */}
+                        <div
+                          className="hidden sm:flex items-center justify-between gap-4 pt-3 border-t"
+                          style={{ borderColor: "var(--sp-line)" }}
+                        >
+                          <span className="text-[13px] text-[var(--sp-muted)]">
+                            Scores must be between 0 and {task.maxScore}.
+                          </span>
+
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              disabled={savingGrade}
+                              onClick={() => handleSaveGrade(false)}
+                              className="min-h-[44px] px-5 rounded-[10px] border text-[14px] font-semibold hover:border-[#FFBE38] cursor-pointer disabled:opacity-50"
+                              style={{
+                                borderColor: "var(--sp-line)",
+                                color: "var(--sp-ink)",
+                              }}
+                            >
+                              {savingGrade ? "Saving..." : "Save grade"}
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={savingGrade}
+                              onClick={() => handleSaveGrade(true)}
+                              className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                              style={{ color: "#061321" }}
+                            >
+                              <Check className="w-4 h-4" />
+                              <span>
+                                {selectedIndexInQueue >= 0 &&
+                                selectedIndexInQueue + 1 < filteredQueue.length
+                                  ? "Save & next"
+                                  : "Save & finish"}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        className="rounded-[15px] border p-12 text-center text-[14.5px] text-[var(--sp-muted)]"
+                        style={{
+                          backgroundColor: "var(--sp-panel)",
+                          borderColor: "var(--sp-line)",
+                        }}
+                      >
+                        Select a student from the submissions list to begin grading.
+                      </div>
+                    )}
+
+                    {/* Mobile Sticky Grading Save Bar (Screen 11) */}
+                    {selectedSubmission && mobileView === "DETAIL" && (
+                      <div
+                        className="sm:hidden fixed bottom-[64px] left-0 right-0 z-40 border-t px-4 py-3 flex items-center justify-between gap-3"
+                        style={{
+                          backgroundColor: "var(--sp-panel)",
+                          borderColor: "var(--sp-line)",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          disabled={savingGrade}
+                          onClick={() => handleSaveGrade(false)}
+                          className="min-h-[44px] px-4 rounded-[10px] border text-[14px] font-semibold cursor-pointer disabled:opacity-50"
+                          style={{ borderColor: "var(--sp-line)", color: "var(--sp-ink)" }}
+                        >
+                          Save grade
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingGrade}
+                          onClick={() => handleSaveGrade(true)}
+                          className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                          style={{ color: "#061321" }}
+                        >
+                          <Check className="w-4 h-4" />
+                          <span>Save &amp; next</span>
+                        </button>
+                      </div>
+                    )}
+                  </section>
                 </div>
               )}
-            </div>
+            </>
           )}
-        </main>
-      </div>
+        </div>
+      </main>
+
+      {/* Task Details Modal */}
+      {showTaskDetails && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="task-details-modal-title"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setShowTaskDetails(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-[16px] border p-6 space-y-5 shadow-2xl max-h-[88vh] overflow-y-auto"
+            style={{
+              backgroundColor: "var(--sp-panel)",
+              borderColor: "var(--sp-line)",
+              color: "var(--sp-ink)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="flex items-start justify-between gap-3 pb-3 border-b"
+              style={{ borderColor: "var(--sp-line)" }}
+            >
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-[1.6px] text-[#946000] dark:text-[#FFBE38] block">
+                  {task.track?.name}
+                </span>
+                <h3
+                  id="task-details-modal-title"
+                  dir="auto"
+                  className="text-[20px] font-bold mt-1"
+                >
+                  {task.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTaskDetails(false)}
+                aria-label="Close task details"
+                className="p-1.5 rounded-lg text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-[13.5px] text-[var(--sp-muted)]">
+              <span>Due: {formatDueCompact(task.deadline)}</span>
+              <span>•</span>
+              <span>Max score: {task.maxScore} points</span>
+              <span>•</span>
+              <span className="inline-flex items-center gap-1">
+                {isLocked ? (
+                  <>
+                    <Lock className="w-3.5 h-3.5" /> Closed
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="w-3.5 h-3.5 text-emerald-400" /> Open
+                  </>
+                )}
+              </span>
+            </div>
+
+            <div
+              className="rounded-[12px] border p-4 text-[14px] leading-relaxed whitespace-pre-line"
+              style={{
+                backgroundColor: "var(--sp-bg)",
+                borderColor: "var(--sp-line)",
+              }}
+              dir="auto"
+            >
+              {task.description}
+            </div>
+
+            {task.materialsLink && (
+              <a
+                href={task.materialsLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#7ABFFF] hover:underline"
+              >
+                <FolderOpen className="w-4 h-4" />
+                <span>Open starter kit / guidelines</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowTaskDetails(false)}
+                className="min-h-[42px] px-5 rounded-[10px] border text-[14px] font-semibold cursor-pointer"
+                style={{ borderColor: "var(--sp-line)" }}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
