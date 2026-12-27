@@ -699,17 +699,17 @@ export default function MasterCertificateSvg({
         <g>
           {/* Metallic gold sweeping accent */}
           <path
-            d="M1070 1050 C1165 985 1260 960 1355 920 C1412 895 1454 868 1485 835 L1485 1050 Z"
+            d="M1135 1050 C1215 998 1300 976 1380 940 C1428 918 1460 894 1485 864 L1485 1050 Z"
             fill={`url(#${goldRibbonId})`}
           />
           {/* Deep navy lower curve */}
           <path
-            d="M1115 1050 C1202 996 1288 978 1378 942 C1426 922 1460 896 1485 868 L1485 1050 Z"
+            d="M1175 1050 C1248 1008 1322 990 1398 958 C1438 940 1465 918 1485 894 L1485 1050 Z"
             fill={`url(#${navyCornerId})`}
           />
           {/* Corner border accent frame inside bottom-right navy */}
           <path
-            d="M1466 892 L1466 1003 A28 28 0 0 1 1438 1031 L1140 1031"
+            d="M1466 914 L1466 1003 A28 28 0 0 1 1438 1031 L1195 1031"
             fill="none"
             stroke={`url(#${goldBorderId})`}
             strokeWidth="3"
@@ -1036,9 +1036,9 @@ export default function MasterCertificateSvg({
                   {showVerticalDivider && (
                     <line
                       x1={colX}
-                      y1="836"
+                      y1="824"
                       x2={colX}
-                      y2="948"
+                      y2="936"
                       stroke="#DFBA6A"
                       strokeWidth="1.6"
                     />
@@ -1049,7 +1049,7 @@ export default function MasterCertificateSvg({
                     <image
                       href={sig.signatureDataUrl}
                       x={centerX - lineHalfW + 8}
-                      y="808"
+                      y="796"
                       width={(lineHalfW - 8) * 2}
                       height="64"
                       preserveAspectRatio="xMidYMax meet"
@@ -1059,9 +1059,9 @@ export default function MasterCertificateSvg({
                   {/* Thin Gold Horizontal Signature Line */}
                   <line
                     x1={centerX - lineHalfW}
-                    y1="880"
+                    y1="868"
                     x2={centerX + lineHalfW}
-                    y2="880"
+                    y2="868"
                     stroke="#C79028"
                     strokeWidth="1.8"
                   />
@@ -1069,7 +1069,7 @@ export default function MasterCertificateSvg({
                   {/* Signatory Full Name (Bold Navy) */}
                   <text
                     x={centerX}
-                    y="910"
+                    y="898"
                     textAnchor="middle"
                     fontFamily="'Outfit', 'Inter', sans-serif"
                     fontWeight="700"
@@ -1082,7 +1082,7 @@ export default function MasterCertificateSvg({
                   {/* Signatory Position (Italic Navy) */}
                   <text
                     x={centerX}
-                    y="938"
+                    y="926"
                     textAnchor="middle"
                     fontFamily="'Playfair Display', Georgia, serif"
                     fontStyle="italic"

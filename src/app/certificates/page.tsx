@@ -65,12 +65,7 @@ export default function CertificatesPage() {
   const [trackPresets, setTrackPresets] = useState<
     Record<string, TrackCertificatePreset>
   >({});
-  const [userRole, setUserRole] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("eelu_user_role") || "STUDENT";
-    }
-    return "STUDENT";
-  });
+  const [userRole, setUserRole] = useState<string>("STUDENT");
   const [loading, setLoading] = useState(true);
   const [filterTrackId, setFilterTrackId] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
