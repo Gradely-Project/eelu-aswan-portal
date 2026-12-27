@@ -62,13 +62,19 @@ export default function LandingPage() {
   const [signInModalOpen, setSignInModalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<"home" | "tracks" | "team">("home");
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const signInTriggerRef = useRef<HTMLButtonElement | null>(null);
 
-  // Active section detection on scroll
+  // Active section detection & scroll progress ring
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY;
-      setShowScrollTop(scrollY > 420);
+      setShowScrollTop(scrollY > 220);
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(
+        docHeight > 0 ? Math.min(1, Math.max(0, scrollY / docHeight)) : 0
+      );
       const tracksEl = document.getElementById("tracks-section");
       const teamEl = document.getElementById("governance-section");
 
@@ -1058,16 +1064,50 @@ export default function LandingPage() {
           </div>
         </div>
       )}
-      {/* Floating Back-to-Top Button (Athar Signature UX) */}
+      {/* Floating Back-to-Top Button with Live Circular Scroll Progress Ring */}
       {showScrollTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Back to top"
-          title="Back to top"
-          className="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-[#E9AD35] hover:bg-[#F5C65C] text-[#061526] shadow-lg shadow-[#E9AD35]/30 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+          title={`Back to top (${Math.round(scrollProgress * 100)}%)`}
+          className="fixed bottom-6 right-6 z-40 w-[54px] h-[54px] rounded-full flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
         >
-          <ArrowDown className="w-5 h-5 rotate-180" strokeWidth={2.4} />
+          {/* Outer Circular Scroll Progress Ring */}
+          <svg
+            viewBox="0 0 56 56"
+            className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
+            aria-hidden="true"
+          >
+            {/* Subtle Track Ring */}
+            <circle
+              cx="28"
+              cy="28"
+              r="25"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3.2"
+              className="text-[#061526]/15 dark:text-white/20"
+            />
+            {/* Dynamic Progress Ring in Contrasting Color */}
+            <circle
+              cx="28"
+              cy="28"
+              r="25"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeDasharray={2 * Math.PI * 25}
+              strokeDashoffset={2 * Math.PI * 25 * (1 - scrollProgress)}
+              className="text-[#061526] dark:text-[#38BDF8] transition-[stroke-dashoffset] duration-75"
+            />
+          </svg>
+
+          {/* Inner Golden Circle Button */}
+          <span className="w-11 h-11 rounded-full bg-[#E9AD35] group-hover:bg-[#F5C65C] text-[#061526] shadow-lg shadow-[#E9AD35]/30 flex items-center justify-center transition-colors">
+            <ArrowDown className="w-5 h-5 rotate-180" strokeWidth={2.4} />
+          </span>
         </button>
       )}
     </div>
