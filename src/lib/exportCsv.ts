@@ -12,7 +12,12 @@ export function exportToCSV(
 
   const escapeCell = (val: string | number | null | undefined): string => {
     if (val === null || val === undefined) return '""';
-    const str = String(val).replace(/"/g, '""');
+    let raw = String(val);
+    // Neutralize spreadsheet formula injection (OWASP CSV Injection mitigation) for non-numeric strings
+    if (typeof val !== "number" && /^[=+\-@\t\r]/.test(raw)) {
+      raw = `'${raw}`;
+    }
+    const str = raw.replace(/"/g, '""');
     return `"${str}"`;
   };
 

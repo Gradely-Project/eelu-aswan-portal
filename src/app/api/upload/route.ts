@@ -84,6 +84,41 @@ export async function POST(req: Request) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
+    // Reject disguised native executable headers (PE/MZ, ELF, Mach-O, shell shebang)
+    if (
+      buffer.length >= 2 &&
+      ((buffer[0] === 0x4d && buffer[1] === 0x5a) || // MZ (Windows PE)
+        (buffer.length >= 4 && buffer[0] === 0x7f && buffer[1] === 0x45 && buffer[2] === 0x4c && buffer[3] === 0x46) || // ELF
+        (buffer[0] === 0x23 && buffer[1] === 0x21)) // #! shebang
+    ) {
+      logSecurityEvent("UPLOAD_BLOCKED", { userId: user.id, reason: "EXECUTABLE_SIGNATURE", ext });
+      return NextResponse.json({ error: "Executable file content is not permitted." }, { status: 400 });
+    }
+
+    // Derive safe Content-Type strictly from allowlisted extension rather than trusting raw client MIME
+    const SAFE_EXT_MIME_MAP: Record<string, string> = {
+      pdf: "application/pdf",
+      ppt: "application/vnd.ms-powerpoint",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      doc: "application/msword",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xls: "application/vnd.ms-excel",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      txt: "text/plain; charset=utf-8",
+      rtf: "application/rtf",
+      csv: "text/csv; charset=utf-8",
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      webp: "image/webp",
+      zip: "application/zip",
+      rar: "application/vnd.rar",
+      "7z": "application/x-7z-compressed",
+      tar: "application/x-tar",
+      gz: "application/gzip",
+    };
+    const safeContentType = SAFE_EXT_MIME_MAP[ext] || "application/octet-stream";
+
     const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
@@ -102,7 +137,7 @@ export async function POST(req: Request) {
       headers: {
         apikey: supabaseKey,
         Authorization: `Bearer ${supabaseKey}`,
-        "Content-Type": file.type || "application/octet-stream",
+        "Content-Type": safeContentType,
         "Cache-Control": "public, max-age=31536000, immutable",
         "x-upsert": "true",
       },

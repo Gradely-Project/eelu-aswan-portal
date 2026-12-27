@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 
 export async function POST(req: Request) {
   try {
-    const { error } = await requireAdmin();
-    if (error) return error;
+    const { error, user } = await requireAdmin();
+    if (error || !user) return error;
 
     const body = await req.json();
     const { studentId, action } = body;
@@ -45,6 +46,16 @@ export async function POST(req: Request) {
         status: true,
       },
     });
+
+    logSecurityEvent(
+      "STUDENT_STATUS_CHANGED",
+      {
+        actorId: user.id,
+        targetUserId: updatedUser.id,
+        newStatus,
+      },
+      "SECURITY_INFO"
+    );
 
     return NextResponse.json({
       success: true,

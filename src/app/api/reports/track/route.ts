@@ -122,23 +122,30 @@ export async function GET(req: Request) {
         rank: idx + 1,
       }));
 
-      return NextResponse.json({
-        track: {
-          id: "ALL",
-          name: "All Tracks Consolidated (تقرير مجمّع شامل لكافة التراكات)",
-          description: "Master multi-track consolidated performance matrix",
-          instructors: [],
+      return NextResponse.json(
+        {
+          track: {
+            id: "ALL",
+            name: "All Tracks Consolidated (تقرير مجمّع شامل لكافة التراكات)",
+            description: "Master multi-track consolidated performance matrix",
+            instructors: [],
+          },
+          sessions,
+          tasks,
+          settings,
+          reportRows: rankedRows,
+          generatedAt: new Date().toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          }),
         },
-        sessions,
-        tasks,
-        settings,
-        reportRows: rankedRows,
-        generatedAt: new Date().toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        }),
-      });
+        {
+          headers: {
+            "Cache-Control": "private, no-store, no-cache, must-revalidate",
+          },
+        }
+      );
     }
 
     const { error, canEdit, user } = await requireTrackAccess(trackId);
@@ -288,18 +295,25 @@ export async function GET(req: Request) {
       rank: idx + 1,
     }));
 
-    return NextResponse.json({
-      track,
-      sessions,
-      tasks,
-      settings,
-      reportRows: rankedRows,
-      generatedAt: new Date().toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
-    });
+    return NextResponse.json(
+      {
+        track,
+        sessions,
+        tasks,
+        settings,
+        reportRows: rankedRows,
+        generatedAt: new Date().toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        }),
+      },
+      {
+        headers: {
+          "Cache-Control": "private, no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (error) {
     console.error("GET /api/reports/track error:", error);
     return NextResponse.json({ error: "Failed to generate report." }, { status: 500 });

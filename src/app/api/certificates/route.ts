@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 import type {
   CertificateMetadata,
   CertificateSignatory,
@@ -389,6 +390,16 @@ export async function POST(req: Request) {
       createdCertificates.push({ ...cert, metadata: frozenMeta });
     }
 
+    logSecurityEvent(
+      "CERT_ISSUED",
+      {
+        actorId: user.id,
+        trackId: track.id,
+        count: createdCertificates.length,
+      },
+      "SECURITY_INFO"
+    );
+
     return NextResponse.json({
       success: true,
       certificate: createdCertificates[0],
@@ -432,6 +443,15 @@ export async function DELETE(req: Request) {
     await prisma.systemSetting
       .delete({ where: { key: `${CERT_META_PREFIX}${id}` } })
       .catch(() => null);
+
+    logSecurityEvent(
+      "CERT_REVOKED",
+      {
+        actorId: user.id,
+        certificateId: id,
+      },
+      "SECURITY_WARN"
+    );
 
     return NextResponse.json({
       success: true,

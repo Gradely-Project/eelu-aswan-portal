@@ -59,7 +59,7 @@ export async function POST(req: Request) {
             include: {
               enrollments: {
                 where: { user: { status: "APPROVED" } },
-                include: { user: true },
+                include: { user: { select: { id: true, email: true } } },
               },
             },
           },
@@ -131,7 +131,7 @@ export async function POST(req: Request) {
           include: {
             enrollments: {
               where: { user: { status: "APPROVED" } },
-              include: { user: true },
+              include: { user: { select: { id: true, email: true } } },
             },
           },
         },

@@ -169,6 +169,16 @@ export async function POST(req: Request) {
       pwdHash: user.password.substring(0, 10),
     });
 
+    logSecurityEvent(
+      "LOGIN_SUCCESS",
+      {
+        userId: user.id,
+        role: user.role,
+        ip: clientIp,
+      },
+      "SECURITY_INFO"
+    );
+
     const response = NextResponse.json({
       success: true,
       user: {

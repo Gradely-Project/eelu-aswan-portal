@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,13 @@ export async function POST(req: Request) {
     const body = await req.json();
     const { studentId, newPassword } = body;
 
-    if (!studentId || !newPassword || newPassword.trim().length < 6) {
+    if (
+      !studentId ||
+      typeof studentId !== "string" ||
+      !newPassword ||
+      typeof newPassword !== "string" ||
+      newPassword.trim().length < 6
+    ) {
       return NextResponse.json(
         { error: "Please provide the student ID and a new password with at least 6 characters." },
         { status: 400 }
@@ -50,6 +57,15 @@ export async function POST(req: Request) {
         password: hashedPassword,
       },
     });
+
+    logSecurityEvent(
+      "PASSWORD_RESET",
+      {
+        actorId: user.id,
+        targetUserId: targetUser.id,
+      },
+      "SECURITY_INFO"
+    );
 
     return NextResponse.json({
       success: true,

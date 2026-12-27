@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { logSecurityEvent } from "@/lib/securityLog";
 
 // Sliding window anti-spam rate limiter for registration
 interface RegRateRecord {
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     if (rateRecord) {
       if (rateRecord.count >= 5 && now - rateRecord.firstAttempt < 10 * 60 * 1000) {
         const remainingMinutes = Math.ceil((10 * 60 * 1000 - (now - rateRecord.firstAttempt)) / 60000);
+        logSecurityEvent("REGISTER_RATE_LIMITED", { ip: clientIp });
         return NextResponse.json(
           {
             error: `تم تجاوز الحد المسموح به لطلبات التسجيل من نفس الجهاز. يرجى الانتظار ${remainingMinutes} دقيقة قبل المحاولة مجدداً.`,
@@ -57,9 +59,23 @@ export async function POST(req: Request) {
       trackIds,
     } = body;
 
-    if (!name || !email || !password) {
+    if (
+      !name ||
+      !email ||
+      !password ||
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string"
+    ) {
       return NextResponse.json(
         { error: "Please enter your full name, personal email address, and password." },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return NextResponse.json(
+        { error: "Please provide a valid personal email address." },
         { status: 400 }
       );
     }
@@ -128,6 +144,27 @@ export async function POST(req: Request) {
       );
     }
 
+    const uniqueTrackIds = Array.from(
+      new Set(trackIds.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0))
+    );
+    if (uniqueTrackIds.length === 0 || uniqueTrackIds.length > 20) {
+      return NextResponse.json(
+        { error: "Please select valid tracks to enroll in." },
+        { status: 400 }
+      );
+    }
+
+    const validTracks = await prisma.track.findMany({
+      where: { id: { in: uniqueTrackIds } },
+      select: { id: true },
+    });
+    if (validTracks.length !== uniqueTrackIds.length) {
+      return NextResponse.json(
+        { error: "One or more selected tracks are invalid." },
+        { status: 400 }
+      );
+    }
+
     const normalizedEmail = email.trim().toLowerCase();
 
     // Check if email already exists
@@ -158,7 +195,7 @@ export async function POST(req: Request) {
         role: "STUDENT",
         status: "PENDING", // Wait for Main Admin approval
         enrollments: {
-          create: trackIds.map((trackId: string) => ({
+          create: uniqueTrackIds.map((trackId: string) => ({
             trackId,
           })),
         },

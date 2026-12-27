@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireAdmin } from "@/lib/permissions";
+import { logSecurityEvent } from "@/lib/securityLog";
 
 export const dynamic = "force-dynamic";
 
@@ -111,16 +112,23 @@ export async function GET(req: Request) {
       };
     });
 
-    return NextResponse.json({
-      students: sanitizedStudents,
-      stats: {
-        totalCount,
-        pendingCount,
-        approvedCount,
-        suspendedCount,
-        rejectedCount,
+    return NextResponse.json(
+      {
+        students: sanitizedStudents,
+        stats: {
+          totalCount,
+          pendingCount,
+          approvedCount,
+          suspendedCount,
+          rejectedCount,
+        },
       },
-    });
+      {
+        headers: {
+          "Cache-Control": "private, no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (error) {
     console.error("GET /api/admin/pending-students error:", error);
     return NextResponse.json({ error: "Failed to fetch student directory." }, { status: 500 });
@@ -151,17 +159,22 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Cannot delete an Administrator account." }, { status: 400 });
     }
 
-    // Permanently delete all cascading records
-    await prisma.attendanceRecord.deleteMany({ where: { studentId } });
-    await prisma.taskSubmission.deleteMany({ where: { studentId } });
-    await prisma.bonusPoint.deleteMany({ where: { studentId } });
-    await prisma.trackEnrollment.deleteMany({ where: { userId: studentId } });
-    await prisma.sessionEvaluation.deleteMany({ where: { studentId } });
-    await prisma.certificate.deleteMany({ where: { studentId } });
+    // Permanently delete all cascading records atomically
+    await prisma.$transaction([
+      prisma.attendanceRecord.deleteMany({ where: { studentId } }),
+      prisma.taskSubmission.deleteMany({ where: { studentId } }),
+      prisma.bonusPoint.deleteMany({ where: { studentId } }),
+      prisma.trackEnrollment.deleteMany({ where: { userId: studentId } }),
+      prisma.sessionEvaluation.deleteMany({ where: { studentId } }),
+      prisma.certificate.deleteMany({ where: { studentId } }),
+      prisma.user.delete({ where: { id: studentId } }),
+    ]);
 
-    await prisma.user.delete({
-      where: { id: studentId },
-    });
+    logSecurityEvent(
+      "STUDENT_DELETED",
+      { actorId: user.id, targetUserId: studentId },
+      "SECURITY_WARN"
+    );
 
     return NextResponse.json({
       success: true,
