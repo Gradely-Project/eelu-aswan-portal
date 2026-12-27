@@ -96,11 +96,13 @@ export default function TrackCard({
         <Link
           href="/register"
           aria-label={`Register for ${name} track`}
-          className="inline-flex h-10 sm:h-11 items-center justify-center gap-2 rounded-full bg-white hover:bg-[#FFBE2E] active:scale-[0.98] px-6 text-sm sm:text-[15px] font-bold text-[#071629] shadow-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBE2E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071629] motion-reduce:transition-none"
+          style={{ color: "#071629" }}
+          className="inline-flex h-10 sm:h-11 items-center justify-center gap-2 rounded-full bg-white hover:bg-[#FFBE2E] active:scale-[0.98] px-6 text-sm sm:text-[15px] font-bold !text-[#071629] shadow-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBE2E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071629] motion-reduce:transition-none"
         >
-          <span>Register</span>
+          <span style={{ color: "#071629" }}>Register</span>
           <ArrowRight
             className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+            style={{ color: "#071629" }}
             strokeWidth={2.4}
             aria-hidden="true"
           />

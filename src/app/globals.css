@@ -262,6 +262,11 @@ html.light-mode .student-welcome-banner * {
   color: inherit;
 }
 
+html.light-mode .dark-preserve .bg-white,
+html.light-mode .dark-preserve .bg-white * {
+  color: #071629 !important;
+}
+
 html.light-mode .dark-preserve h1,
 html.light-mode .student-welcome-banner h1,
 html.light-mode .dark-preserve h2,
