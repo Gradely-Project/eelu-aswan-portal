@@ -7,12 +7,18 @@ import {
   Users,
   Layers,
   Network,
+  Award,
   ChevronDown,
   Check,
   X,
 } from "lucide-react";
 
-export type AdminSectionKey = "admissions" | "teams" | "tracks" | "leadership";
+export type AdminSectionKey =
+  | "admissions"
+  | "certificates"
+  | "teams"
+  | "tracks"
+  | "leadership";
 
 interface AdminShellProps {
   active: AdminSectionKey;
@@ -50,6 +56,13 @@ export default function AdminShell({
       label: "Admissions",
       href: "/admin/students",
       icon: UserCheck,
+      show: isExec,
+    },
+    {
+      key: "certificates",
+      label: "Certificates",
+      href: "/certificates",
+      icon: Award,
       show: isExec,
     },
     {

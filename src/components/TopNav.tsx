@@ -83,15 +83,7 @@ export default function TopNav({
     if (pathname.startsWith("/admin/leadership")) return "Leadership Board";
     return "Branch Portal";
   })();
-  const [user, setUser] = useState<UserData | null>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = localStorage.getItem("eelu_user");
-        if (cached) return JSON.parse(cached);
-      } catch {}
-    }
-    return null;
-  });
+  const [user, setUser] = useState<UserData | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [isDark, setIsDark] = useState(true);
@@ -391,8 +383,8 @@ export default function TopNav({
           icon: Trophy,
           isActive:
             (pathname?.startsWith("/leaderboard") ||
-              pathname?.startsWith("/certificates") ||
-              pathname?.startsWith("/report")) ??
+              pathname?.startsWith("/report") ||
+              (!isExec && pathname?.startsWith("/certificates"))) ??
             false,
         },
         ...(isExec
@@ -402,7 +394,10 @@ export default function TopNav({
                 shortLabel: "Admin",
                 href: "/admin/students",
                 icon: Shield,
-                isActive: pathname?.startsWith("/admin") ?? false,
+                isActive:
+                  (pathname?.startsWith("/admin") ||
+                    pathname?.startsWith("/certificates")) ??
+                  false,
               },
             ]
           : []),
@@ -416,11 +411,15 @@ export default function TopNav({
           href: "/leaderboard",
           active: false,
         },
-        {
-          label: "Certificates",
-          href: "/certificates",
-          active: false,
-        },
+        ...(isStudent
+          ? [
+              {
+                label: "Certificates",
+                href: "/certificates",
+                active: false,
+              },
+            ]
+          : []),
         {
           label: isStudent ? "Academic Transcript" : "Reports & Export",
           href: "/report",
@@ -627,9 +626,25 @@ export default function TopNav({
                   )}
                 </div>
 
+                {/* Platform Settings Gear Icon (Strictly for Authorized Management Roles) */}
+                {isExec && (
+                  <Link
+                    href="/settings"
+                    title="Platform Settings"
+                    aria-label="Platform Settings"
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+                      pathname?.startsWith("/settings")
+                        ? "bg-[var(--sp-chip)] text-[var(--sp-gold)]"
+                        : "text-[var(--sp-ink)] hover:bg-[var(--sp-panel)] hover:text-[var(--sp-gold)]"
+                    }`}
+                  >
+                    <Settings className="w-[20px] h-[20px]" strokeWidth={1.85} />
+                  </Link>
+                )}
+
                 <span className="h-7 w-px bg-[var(--sp-line)]" aria-hidden="true" />
 
-                {/* Gold Circular Initials Avatar + Dropdown */}
+                {/* Gold Circular Initials Avatar + Simplified Profile Dropdown */}
                 <div className="relative">
                   <button
                     type="button"
@@ -637,7 +652,7 @@ export default function TopNav({
                       setProfileOpen(!profileOpen);
                       setNotifOpen(false);
                     }}
-                    aria-label="Open student account menu"
+                    aria-label="Open account menu"
                     className="flex items-center gap-2 cursor-pointer group"
                   >
                     <span className="w-[40px] h-[40px] sm:w-[42px] sm:h-[42px] rounded-full bg-[#ffc34b] text-[#07162a] font-bold text-[14px] sm:text-[15px] flex items-center justify-center tracking-tight shadow-sm group-hover:brightness-105 transition-all">
@@ -655,85 +670,35 @@ export default function TopNav({
                         color: "var(--sp-ink)",
                       }}
                     >
+                      {/* Identity Header: Avatar, Full Name, Email, Current Role */}
                       <div
-                        className="pb-3 mb-3 border-b"
+                        className="flex items-center gap-3 pb-3.5 mb-3 border-b"
                         style={{ borderColor: "var(--sp-line)" }}
                       >
-                        <p className="font-bold text-[15px] text-[var(--sp-ink)] truncate">
-                          {user?.name}
-                        </p>
-                        <p className="text-xs text-[var(--sp-muted)] truncate mt-0.5">
-                          {user?.email}
-                        </p>
-                        {(user?.college || user?.academicYear) && (
-                          <p className="text-xs text-[var(--sp-muted)] mt-1">
-                            {user?.college || "IT / CS"}
-                            {user?.academicYear ? ` · Year ${user.academicYear}` : ""}
+                        <span className="w-11 h-11 rounded-full bg-[#ffc34b] text-[#07162a] font-bold text-[15px] flex items-center justify-center shrink-0">
+                          {userInitials}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-[14.5px] text-[var(--sp-ink)] truncate">
+                            {user?.name || "Portal User"}
                           </p>
-                        )}
-                        {user?.enrollments && user.enrollments.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            {user.enrollments.map((en) => (
-                              <span
-                                key={en.track.id}
-                                className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold"
-                                style={{
-                                  backgroundColor: "var(--sp-chip)",
-                                  color: "var(--sp-gold)",
-                                }}
-                              >
-                                {en.track.name}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                          <p className="text-xs text-[var(--sp-muted)] truncate mt-0.5">
+                            {user?.email || ""}
+                          </p>
+                          <span
+                            className="inline-block mt-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-semibold"
+                            style={{
+                              backgroundColor: "var(--sp-chip)",
+                              color: "var(--sp-gold)",
+                            }}
+                          >
+                            {getRoleBadge(user?.role, user?.trackTeamRole)}
+                          </span>
+                        </div>
                       </div>
 
+                      {/* Personal Account Actions Only */}
                       <div className="space-y-1 text-[13.5px]">
-                        {!isStudent && (
-                          <Link
-                            href="/halls"
-                            onClick={() => setProfileOpen(false)}
-                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
-                          >
-                            <Calendar className="w-4 h-4 text-[var(--sp-gold)]" />
-                            <span>Halls &amp; Timetables</span>
-                          </Link>
-                        )}
-                        <Link
-                          href="/certificates"
-                          onClick={() => setProfileOpen(false)}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
-                        >
-                          <GraduationCap className="w-4 h-4 text-[var(--sp-gold)]" />
-                          <span>{isStudent ? "My Certificates" : "Certificates Hub"}</span>
-                        </Link>
-                        <Link
-                          href="/report"
-                          onClick={() => setProfileOpen(false)}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
-                        >
-                          <FileText className="w-4 h-4 text-[var(--sp-gold)]" />
-                          <span>{isStudent ? "Academic Transcript" : "Reports & Export"}</span>
-                        </Link>
-                        {isExec && (
-                          <Link
-                            href="/admin/students"
-                            onClick={() => setProfileOpen(false)}
-                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
-                          >
-                            <Shield className="w-4 h-4 text-[var(--sp-gold)]" />
-                            <span>Student Admissions</span>
-                          </Link>
-                        )}
-                        <Link
-                          href="/"
-                          onClick={() => setProfileOpen(false)}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[var(--sp-chip)] text-[var(--sp-ink)] font-medium transition-colors"
-                        >
-                          <Globe className="w-4 h-4 text-[var(--sp-muted)]" />
-                          <span>Main Website</span>
-                        </Link>
                         <button
                           type="button"
                           onClick={() => {
@@ -745,27 +710,14 @@ export default function TopNav({
                           <Settings className="w-4 h-4 text-[var(--sp-muted)]" />
                           <span>Account Settings</span>
                         </button>
-                      </div>
 
-                      <div
-                        className="mt-3 pt-3 border-t text-[11.5px] text-[var(--sp-muted)]"
-                        style={{ borderColor: "var(--sp-line)" }}
-                      >
-                        <p className="font-medium text-[var(--sp-ink)]">Eng. Abdelrahman Mahmoud</p>
-                        <p>Branch Supervisor · Teaching Assistant</p>
-                      </div>
-
-                      <div
-                        className="mt-3 pt-2.5 border-t"
-                        style={{ borderColor: "var(--sp-line)" }}
-                      >
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 font-semibold text-xs transition-colors cursor-pointer"
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 font-semibold transition-colors cursor-pointer"
                         >
-                          <span>Sign out</span>
-                          <LogOut className="w-3.5 h-3.5" />
+                          <span>Sign Out</span>
+                          <LogOut className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -953,14 +905,16 @@ export default function TopNav({
                       </Link>
                     </>
                   )}
-                  <Link
-                    href="/"
-                    onClick={() => setMobileMoreOpen(false)}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
-                  >
-                    <Globe className="w-4 h-4 text-[var(--sp-muted)]" />
-                    <span>Main Website</span>
-                  </Link>
+                  {isExec && (
+                    <Link
+                      href="/settings"
+                      onClick={() => setMobileMoreOpen(false)}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
+                    >
+                      <Settings className="w-4 h-4 text-[var(--sp-gold)]" />
+                      <span>Platform Settings</span>
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -969,7 +923,7 @@ export default function TopNav({
                     }}
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)] cursor-pointer text-left"
                   >
-                    <Settings className="w-4 h-4 text-[var(--sp-muted)]" />
+                    <User className="w-4 h-4 text-[var(--sp-muted)]" />
                     <span>Account Settings</span>
                   </button>
                   <div className="pt-2 mt-2 border-t" style={{ borderColor: "var(--sp-line)" }}>
@@ -981,7 +935,7 @@ export default function TopNav({
                       }}
                       className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 font-semibold cursor-pointer"
                     >
-                      <span>Sign out</span>
+                      <span>Sign Out</span>
                       <LogOut className="w-4 h-4" />
                     </button>
                   </div>

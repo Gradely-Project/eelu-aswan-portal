@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import TopNav from "@/components/TopNav";
+import AdminShell from "@/components/AdminShell";
+import PortalFooter from "@/components/PortalFooter";
 import MasterCertificateSvg from "@/components/MasterCertificateSvg";
 import CertificateStudioModal, {
   StudioStudentOption,
@@ -427,65 +429,68 @@ export default function CertificatesPage() {
           </div>
         </section>
 
-        {/* Achievements Sub-Navigation Bar */}
-        <div
-          className="w-full border-b no-print"
-          style={{ borderColor: "var(--sp-line)" }}
-        >
-          <div className="max-w-[1360px] w-[89%] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto">
-              <Link
-                href="/leaderboard"
-                className="relative py-3.5 text-[15px] font-medium whitespace-nowrap text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
-              >
-                Leaderboard
-              </Link>
+        {/* Achievements Sub-Navigation Bar (Students & Instructors) */}
+        {!isExec && (
+          <div
+            className="w-full border-b no-print"
+            style={{ borderColor: "var(--sp-line)" }}
+          >
+            <div className="max-w-[1360px] w-[89%] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto">
+                <Link
+                  href="/leaderboard"
+                  className="relative py-3.5 text-[15px] font-medium whitespace-nowrap text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
+                >
+                  Leaderboard
+                </Link>
 
-              <span className="relative py-3.5 text-[15px] font-semibold whitespace-nowrap text-[var(--sp-ink)]">
-                Certificates
-                <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
-              </span>
+                <span className="relative py-3.5 text-[15px] font-semibold whitespace-nowrap text-[var(--sp-ink)]">
+                  Certificates
+                  <span className="absolute left-0 right-0 bottom-0 h-[3px] rounded-t-full bg-[#ffbe38]" />
+                </span>
 
-              <Link
-                href="/report"
-                className="relative py-3.5 text-[15px] font-medium whitespace-nowrap text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
-              >
-                {isStudent ? "Academic Transcript" : "Reports & Export"}
-              </Link>
+                <Link
+                  href="/report"
+                  className="relative py-3.5 text-[15px] font-medium whitespace-nowrap text-[var(--sp-muted)] hover:text-[var(--sp-ink)] transition-colors"
+                >
+                  {isStudent ? "Academic Transcript" : "Reports & Export"}
+                </Link>
+              </div>
             </div>
+          </div>
+        )}
 
-            {isExec && (
-              <div className="flex items-center gap-2.5 pb-3 sm:pb-0 flex-wrap">
-                {userRole === "ADMIN" && signatoriesConfig && (
-                  <button
-                    type="button"
-                    onClick={handleOpenSignatoriesModal}
-                    className="sp-outline text-xs py-2 px-3.5 cursor-pointer"
-                    title="Manage Official Signatures, Images, and Seal"
-                  >
-                    <Settings className="w-3.5 h-3.5 text-[var(--sp-gold)]" />
-                    <span>Signatures &amp; Seal</span>
-                  </button>
-                )}
+        {/* Main Gallery Container (Wrapped in AdminShell for Execs; Continuous Vertical Scroll) */}
+        <div className="max-w-[1360px] w-[89%] mx-auto pt-6 pb-14 no-print">
+          <AdminShell active="certificates" userRole={isExec ? userRole : null}>
+          <div className="space-y-6">
+          {isExec && (
+            <div className="flex items-center justify-end gap-2.5 flex-wrap">
+              {userRole === "ADMIN" && signatoriesConfig && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setError(null);
-                    setShowStudioModal(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd068] text-xs font-bold transition-colors cursor-pointer shadow-sm"
-                  style={{ color: "#061321" }}
+                  onClick={handleOpenSignatoriesModal}
+                  className="sp-outline text-xs py-2 px-3.5 cursor-pointer"
+                  title="Manage Official Signatures, Images, and Seal"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Issue Certificate</span>
+                  <Settings className="w-3.5 h-3.5 text-[var(--sp-gold)]" />
+                  <span>Signatures &amp; Seal</span>
                 </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Main Gallery Container (Continuous Vertical Scroll — Zero Pagination) */}
-        <div className="max-w-[1360px] w-[89%] mx-auto pt-6 pb-14 space-y-6 no-print">
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setShowStudioModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#ffbe38] hover:bg-[#ffd068] text-xs font-bold transition-colors cursor-pointer shadow-sm"
+                style={{ color: "#061321" }}
+              >
+                <Plus className="w-4 h-4" />
+                <span>Issue Certificate</span>
+              </button>
+            </div>
+          )}
           {success && (
             <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -742,8 +747,12 @@ export default function CertificatesPage() {
               })}
             </div>
           )}
+          </div>
+          </AdminShell>
         </div>
       </main>
+
+      <PortalFooter />
 
       {/* Offscreen Mount for Direct 1-Click 300-DPI A4 PDF Export */}
       {directExportResolved && (
