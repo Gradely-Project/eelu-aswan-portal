@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AswanBrand from "@/components/AswanBrand";
 import TrackCard from "@/components/TrackCard";
+import LeadershipPortraitCard, { LeadershipMember } from "@/components/LeadershipPortraitCard";
 import {
   LogIn,
   AlertCircle,
@@ -406,22 +407,34 @@ export default function LandingPage() {
     },
   ];
 
-  const activeLeaders = leadersLoaded ? leaders : defaultLeaders;
+  const activeLeaders = leadersLoaded ? leaders : [];
 
-  // Render every leadership member 1-to-1 directly from /api/leadership (admin dashboard),
-  // preserving displayOrder and all fields without merging or hiding records.
-  const displayLeaders = useMemo(() => {
-    return [...activeLeaders]
-      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
-      .map((leader) => {
-        const lowerRole = (leader.roleTitle || "").toLowerCase();
-        const isChair =
-          lowerRole.includes("chairperson") && !lowerRole.includes("vice");
-        return {
-          ...leader,
-          image: isChair ? "/redesign/chairperson.png" : "/redesign/director.png",
-        };
-      });
+  // Group visible leadership members into configurable categories
+  // ("Academic Supervision" first, "Executive Leadership" second, then any custom categories)
+  const leadershipGroups = useMemo(() => {
+    const sorted = [...(activeLeaders as LeadershipMember[])]
+      .filter((l) => l.isVisible !== false)
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+
+    const map = new Map<string, LeadershipMember[]>();
+    for (const member of sorted) {
+      const cat = (member.category || "").trim() || "Executive Leadership";
+      const list = map.get(cat) || [];
+      list.push(member);
+      map.set(cat, list);
+    }
+
+    const priorityOrder = ["Academic Supervision", "Executive Leadership"];
+    const entries = Array.from(map.entries()).sort(([a], [b]) => {
+      const ia = priorityOrder.indexOf(a);
+      const ib = priorityOrder.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
+
+    return entries.map(([title, members]) => ({ title, members }));
   }, [activeLeaders]);
 
   const closeSignInModal = () => {
@@ -832,98 +845,32 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Dynamic 1-to-1 Leadership Cards synced with /admin/leadership */}
-          {displayLeaders.length > 0 && (
-            <div
-              className={`grid gap-6 items-stretch ${
-                displayLeaders.length === 1
-                  ? "grid-cols-1 max-w-3xl mx-auto"
-                  : displayLeaders.length === 3
-                  ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-                  : "grid-cols-1 lg:grid-cols-2"
-              }`}
-            >
-              {displayLeaders.map((leader) => {
-                const isThreeCol = displayLeaders.length === 3;
-                const safeContact =
-                  leader.contactLink &&
-                  /^(https?:\/\/|mailto:)/i.test(leader.contactLink.trim())
-                    ? leader.contactLink.trim()
-                    : null;
-
-                return (
-                  <article
-                    key={leader.id}
-                    className={`dark-preserve group flex flex-col sm:flex-row items-center rounded-[26px] border border-slate-400/25 hover:border-[#FFBB35]/50 bg-gradient-to-br from-[#0B1E34] via-[#09192C] to-[#071424] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl motion-reduce:transition-none ${
-                      isThreeCol
-                        ? "gap-5 px-6 py-7 xl:px-7 xl:py-8 min-h-[230px]"
-                        : "gap-6 sm:gap-8 px-7 py-8 sm:px-10 sm:py-10 min-h-[260px] sm:min-h-[290px]"
-                    }`}
-                  >
-                    {/* Left 3D Illustration (Crown or Shield) */}
-                    <div
-                      className={`shrink-0 flex items-center justify-center ${
-                        isThreeCol
-                          ? "w-28 h-28 xl:w-32 xl:h-32"
-                          : "w-36 h-36 sm:w-44 sm:h-44"
-                      }`}
-                    >
-                      <img
-                        src={leader.image}
-                        alt={`${leader.name} leadership emblem`}
-                        loading="lazy"
-                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none select-none pointer-events-none"
-                      />
-                    </div>
-
-                    {/* Thin Vertical Separator */}
-                    <span
-                      className={`hidden sm:block w-px shrink-0 bg-slate-400/30 ${
-                        isThreeCol ? "h-24" : "h-28"
-                      }`}
-                      aria-hidden="true"
-                    />
-
-                    {/* Right Name + Golden Role Title + Optional Affiliation/Contact */}
-                    <div className="min-w-0 flex-1 text-center sm:text-left">
-                      <h3
-                        className={`font-extrabold tracking-tight text-white leading-tight mb-2.5 ${
-                          isThreeCol
-                            ? "text-xl xl:text-[23px]"
-                            : "text-2xl sm:text-[30px]"
-                        }`}
-                      >
-                        {leader.name}
+          {/* Dynamic Grouped University Leadership Directory (Up to 4/row desktop, 2/row tablet, 1/row mobile, centered incomplete rows) */}
+          {leadershipGroups.length > 0 && (
+            <div className="space-y-12">
+              {leadershipGroups.map((group) => (
+                <div key={group.title} className="space-y-6">
+                  {leadershipGroups.length > 1 && (
+                    <div className="flex items-center justify-center gap-3">
+                      <span className="h-px w-10 bg-[#C88A1A]/40 dark:bg-[#FFBB35]/35" aria-hidden="true" />
+                      <h3 className="text-xs sm:text-[13px] font-bold uppercase tracking-[2px] text-[#A87112] dark:text-[#FFBB35]">
+                        {group.title}
                       </h3>
-                      <p
-                        className={`font-semibold text-[#FFBB35] leading-snug ${
-                          isThreeCol
-                            ? "text-sm xl:text-[16px]"
-                            : "text-base sm:text-[19px]"
-                        }`}
-                      >
-                        {leader.roleTitle}
-                      </p>
-                      {leader.affiliation && (
-                        <p className="mt-2 text-xs sm:text-sm text-slate-300/80 leading-relaxed">
-                          {leader.affiliation}
-                        </p>
-                      )}
-                      {safeContact && (
-                        <a
-                          href={safeContact}
-                          target={safeContact.startsWith("http") ? "_blank" : undefined}
-                          rel={safeContact.startsWith("http") ? "noopener noreferrer" : undefined}
-                          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/30 bg-[#0A66C2]/15 px-3 py-1 text-xs font-semibold text-[#7DD3FC] hover:border-[#38BDF8] hover:bg-[#0A66C2]/25 hover:text-white transition-colors"
-                        >
-                          <span>Connect</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                        </a>
-                      )}
+                      <span className="h-px w-10 bg-[#C88A1A]/40 dark:bg-[#FFBB35]/35" aria-hidden="true" />
                     </div>
-                  </article>
-                );
-              })}
+                  )}
+
+                  <div className="flex flex-wrap justify-center items-stretch gap-6">
+                    {group.members.map((member) => (
+                      <LeadershipPortraitCard
+                        key={member.id}
+                        member={member}
+                        className="w-full max-w-[340px] sm:w-[calc(50%-12px)] sm:max-w-[310px] lg:w-[calc(25%-18px)] lg:max-w-[300px]"
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

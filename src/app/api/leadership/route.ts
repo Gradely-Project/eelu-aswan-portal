@@ -1,71 +1,108 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-// Default leaders to seed if none exist
-const DEFAULT_LEADERS = [
-  {
-    name: "Prof. Dr. Ahmed El-Sayed",
-    roleTitle: "Academic Branch Supervisor",
-    affiliation: "Faculty of Information Technology, EELU",
-    displayOrder: 1,
-  },
-  {
-    name: "Eng. Mostafa Hassan",
-    roleTitle: "Branch Chairperson",
-    affiliation: "EELU Aswan Student Branch",
-    displayOrder: 2,
-  },
-  {
-    name: "Eng. Nourhan Ahmed",
-    roleTitle: "Vice Chairperson",
-    affiliation: "EELU Aswan Student Branch",
-    displayOrder: 3,
-  },
-  {
-    name: "Eng. Abdelrahman Mahmoud",
-    roleTitle: "Software & Technology Director",
-    affiliation: "Software Engineering & Systems",
-    displayOrder: 4,
-  },
-];
+const LEADER_META_PREFIX = "leader_meta:";
+const MAX_PHOTO_DATA_URL_LEN = 600_000; // ~450KB base64 JPEG/PNG/WebP
 
-export async function GET() {
+export interface LeaderMeta {
+  category: string;
+  isVisible: boolean;
+  academicSeason: string | null;
+  photoDataUrl: string | null;
+}
+
+function inferDefaultCategory(roleTitle: string): string {
+  const r = (roleTitle || "").toLowerCase();
+  if (
+    r.includes("supervisor") ||
+    r.includes("advisor") ||
+    r.includes("dean") ||
+    r.includes("professor") ||
+    r.includes("faculty") ||
+    r.includes("academic") ||
+    r.includes("manager")
+  ) {
+    return "Academic Supervision";
+  }
+  return "Executive Leadership";
+}
+
+function isValidPhotoDataUrl(val: unknown): val is string {
+  if (typeof val !== "string") return false;
+  if (val.length > MAX_PHOTO_DATA_URL_LEN) return false;
+  return /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val);
+}
+
+export async function GET(req: Request) {
   try {
-    let leaders = await prisma.branchLeader.findMany({
-      orderBy: { displayOrder: "asc" },
-    });
+    const { searchParams } = new URL(req.url);
+    const wantHidden = searchParams.get("includeHidden") === "true";
 
-    // Only seed once on initial fresh deployment, never re-seed if user intentionally deleted members
-    const seedCheck = await prisma.systemSetting.findUnique({
-      where: { key: "leadership_seeded" },
-    });
-
-    if (!seedCheck && leaders.length === 0) {
-      for (const item of DEFAULT_LEADERS) {
-        await prisma.branchLeader.create({ data: item });
-      }
-      await prisma.systemSetting.create({
-        data: { key: "leadership_seeded", value: "true" },
-      });
-      leaders = await prisma.branchLeader.findMany({
-        orderBy: { displayOrder: "asc" },
-      });
+    let allowHidden = false;
+    if (wantHidden) {
+      const user = await getCurrentUser();
+      allowHidden = user?.role === "ADMIN";
     }
 
+    const leaders = await prisma.branchLeader.findMany({
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
+    });
+
+    const metaKeys = leaders.map((l) => `${LEADER_META_PREFIX}${l.id}`);
+    const metaRows =
+      metaKeys.length > 0
+        ? await prisma.systemSetting.findMany({
+            where: { key: { in: metaKeys } },
+          })
+        : [];
+
+    const metaMap = new Map<string, Partial<LeaderMeta>>();
+    for (const row of metaRows) {
+      const id = row.key.slice(LEADER_META_PREFIX.length);
+      try {
+        metaMap.set(id, JSON.parse(row.value));
+      } catch {
+        // Ignore malformed metadata
+      }
+    }
+
+    const enriched = leaders
+      .map((l) => {
+        const m = metaMap.get(l.id);
+        return {
+          ...l,
+          category:
+            m?.category && m.category.trim().length > 0
+              ? m.category.trim()
+              : inferDefaultCategory(l.roleTitle),
+          isVisible: m?.isVisible !== false,
+          academicSeason: m?.academicSeason || null,
+          photoDataUrl: m?.photoDataUrl || null,
+        };
+      })
+      .filter((l) => allowHidden || l.isVisible);
+
     return NextResponse.json(
-      { leaders },
+      { leaders: enriched },
       {
-        headers: {
-          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
-        },
+        headers: allowHidden
+          ? { "Cache-Control": "no-store" }
+          : {
+              "Cache-Control":
+                "public, s-maxage=60, stale-while-revalidate=180",
+            },
       }
     );
   } catch (error) {
     console.error("GET /api/leadership error:", error);
-    return NextResponse.json({ error: "Failed to load branch leadership." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to load branch leadership." },
+      { status: 500 }
+    );
   }
 }
 
@@ -75,34 +112,78 @@ export async function POST(req: Request) {
     if (error) return error;
 
     const body = await req.json();
-    const { name, roleTitle, affiliation, contactLink, displayOrder } = body;
+    const {
+      name,
+      roleTitle,
+      affiliation,
+      contactLink,
+      displayOrder,
+      category,
+      isVisible,
+      academicSeason,
+      photoDataUrl,
+    } = body;
 
     if (!name || !roleTitle) {
       return NextResponse.json(
-        { error: "Name and Role Title are required." },
+        { error: "Full name and position are required." },
         { status: 400 }
       );
     }
 
     const cleanContact = contactLink ? String(contactLink).trim() : null;
-    if (cleanContact && (cleanContact.toLowerCase().startsWith("javascript:") || cleanContact.toLowerCase().startsWith("data:"))) {
-      return NextResponse.json({ error: "Invalid contact link protocol." }, { status: 400 });
+    if (
+      cleanContact &&
+      (cleanContact.toLowerCase().startsWith("javascript:") ||
+        cleanContact.toLowerCase().startsWith("data:"))
+    ) {
+      return NextResponse.json(
+        { error: "Invalid link protocol." },
+        { status: 400 }
+      );
     }
 
     const leader = await prisma.branchLeader.create({
       data: {
-        name: name.trim().substring(0, 100),
-        roleTitle: roleTitle.trim().substring(0, 100),
-        affiliation: affiliation ? affiliation.trim().substring(0, 200) : null,
+        name: String(name).trim().substring(0, 100),
+        roleTitle: String(roleTitle).trim().substring(0, 100),
+        affiliation: affiliation ? String(affiliation).trim().substring(0, 200) : null,
         contactLink: cleanContact ? cleanContact.substring(0, 300) : null,
         displayOrder: Number(displayOrder) || 0,
       },
     });
 
-    return NextResponse.json({ success: true, leader });
+    const meta: LeaderMeta = {
+      category:
+        category && String(category).trim()
+          ? String(category).trim().substring(0, 60)
+          : inferDefaultCategory(leader.roleTitle),
+      isVisible: typeof isVisible === "boolean" ? isVisible : true,
+      academicSeason: academicSeason
+        ? String(academicSeason).trim().substring(0, 30)
+        : null,
+      photoDataUrl: isValidPhotoDataUrl(photoDataUrl) ? photoDataUrl : null,
+    };
+
+    await prisma.systemSetting.upsert({
+      where: { key: `${LEADER_META_PREFIX}${leader.id}` },
+      update: { value: JSON.stringify(meta) },
+      create: {
+        key: `${LEADER_META_PREFIX}${leader.id}`,
+        value: JSON.stringify(meta),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      leader: { ...leader, ...meta },
+    });
   } catch (error) {
     console.error("POST /api/leadership error:", error);
-    return NextResponse.json({ error: "Failed to create leadership member." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create leadership member." },
+      { status: 500 }
+    );
   }
 }
 
@@ -112,35 +193,105 @@ export async function PUT(req: Request) {
     if (error) return error;
 
     const body = await req.json();
-    const { id, name, roleTitle, affiliation, contactLink, displayOrder } = body;
+    const {
+      id,
+      name,
+      roleTitle,
+      affiliation,
+      contactLink,
+      displayOrder,
+      category,
+      isVisible,
+      academicSeason,
+      photoDataUrl,
+    } = body;
 
     if (!id || !name || !roleTitle) {
       return NextResponse.json(
-        { error: "Leader ID, Name, and Role Title are required." },
+        { error: "Leader ID, full name, and position are required." },
         { status: 400 }
       );
     }
 
     const cleanContact = contactLink ? String(contactLink).trim() : null;
-    if (cleanContact && (cleanContact.toLowerCase().startsWith("javascript:") || cleanContact.toLowerCase().startsWith("data:"))) {
-      return NextResponse.json({ error: "Invalid contact link protocol." }, { status: 400 });
+    if (
+      cleanContact &&
+      (cleanContact.toLowerCase().startsWith("javascript:") ||
+        cleanContact.toLowerCase().startsWith("data:"))
+    ) {
+      return NextResponse.json(
+        { error: "Invalid link protocol." },
+        { status: 400 }
+      );
     }
 
     const leader = await prisma.branchLeader.update({
       where: { id },
       data: {
-        name: name.trim().substring(0, 100),
-        roleTitle: roleTitle.trim().substring(0, 100),
-        affiliation: affiliation ? affiliation.trim().substring(0, 200) : null,
+        name: String(name).trim().substring(0, 100),
+        roleTitle: String(roleTitle).trim().substring(0, 100),
+        affiliation: affiliation ? String(affiliation).trim().substring(0, 200) : null,
         contactLink: cleanContact ? cleanContact.substring(0, 300) : null,
         displayOrder: Number(displayOrder) || 0,
       },
     });
 
-    return NextResponse.json({ success: true, leader });
+    const existingMetaRow = await prisma.systemSetting.findUnique({
+      where: { key: `${LEADER_META_PREFIX}${id}` },
+    });
+    let existingMeta: Partial<LeaderMeta> = {};
+    if (existingMetaRow?.value) {
+      try {
+        existingMeta = JSON.parse(existingMetaRow.value);
+      } catch {
+        existingMeta = {};
+      }
+    }
+
+    const resolvedPhoto =
+      photoDataUrl === null
+        ? null
+        : isValidPhotoDataUrl(photoDataUrl)
+        ? photoDataUrl
+        : existingMeta.photoDataUrl || null;
+
+    const meta: LeaderMeta = {
+      category:
+        category !== undefined && String(category).trim()
+          ? String(category).trim().substring(0, 60)
+          : existingMeta.category || inferDefaultCategory(leader.roleTitle),
+      isVisible:
+        typeof isVisible === "boolean"
+          ? isVisible
+          : existingMeta.isVisible !== false,
+      academicSeason:
+        academicSeason !== undefined
+          ? academicSeason
+            ? String(academicSeason).trim().substring(0, 30)
+            : null
+          : existingMeta.academicSeason || null,
+      photoDataUrl: resolvedPhoto,
+    };
+
+    await prisma.systemSetting.upsert({
+      where: { key: `${LEADER_META_PREFIX}${id}` },
+      update: { value: JSON.stringify(meta) },
+      create: {
+        key: `${LEADER_META_PREFIX}${id}`,
+        value: JSON.stringify(meta),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      leader: { ...leader, ...meta },
+    });
   } catch (error) {
     console.error("PUT /api/leadership error:", error);
-    return NextResponse.json({ error: "Failed to update leadership member." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to update leadership member." },
+      { status: 500 }
+    );
   }
 }
 
@@ -153,21 +304,37 @@ export async function DELETE(req: Request) {
     const id = searchParams.get("id");
 
     if (!id) {
-      return NextResponse.json({ error: "Leader ID is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Leader ID is required." },
+        { status: 400 }
+      );
     }
 
     try {
       await prisma.branchLeader.delete({ where: { id } });
-    } catch (err: any) {
-      if (err.code === "P2025") {
-        return NextResponse.json({ success: true, message: "Leadership member already deleted." });
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === "P2025") {
+        return NextResponse.json({
+          success: true,
+          message: "Leadership member already deleted.",
+        });
       }
       throw err;
     }
 
-    return NextResponse.json({ success: true, message: "Leadership member deleted successfully." });
+    await prisma.systemSetting
+      .delete({ where: { key: `${LEADER_META_PREFIX}${id}` } })
+      .catch(() => null);
+
+    return NextResponse.json({
+      success: true,
+      message: "Leadership member deleted successfully.",
+    });
   } catch (error) {
     console.error("DELETE /api/leadership error:", error);
-    return NextResponse.json({ error: "Failed to delete leadership member." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to delete leadership member." },
+      { status: 500 }
+    );
   }
 }
