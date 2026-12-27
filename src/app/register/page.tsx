@@ -18,6 +18,8 @@ import {
   Calendar,
   CreditCard,
   ChevronDown,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   OfficialTrackIcon,
@@ -54,8 +56,21 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("theme");
+      if (saved === "light") {
+        document.documentElement.classList.add("light-mode");
+        document.documentElement.classList.remove("dark");
+        setIsDark(false);
+      } else {
+        document.documentElement.classList.remove("light-mode");
+        document.documentElement.classList.add("dark");
+        setIsDark(true);
+      }
+    }
     fetch("/api/tracks?summary=true&registrationOnly=true", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
@@ -64,6 +79,20 @@ export default function RegisterPage() {
       })
       .catch(() => setLoadingTracks(false));
   }, []);
+
+  const toggleTheme = () => {
+    if (isDark) {
+      document.documentElement.classList.add("light-mode");
+      document.documentElement.classList.remove("dark");
+      localStorage.setItem("theme", "light");
+      setIsDark(false);
+    } else {
+      document.documentElement.classList.remove("light-mode");
+      document.documentElement.classList.add("dark");
+      localStorage.setItem("theme", "dark");
+      setIsDark(true);
+    }
+  };
 
   const toggleTrack = (id: string) => {
     if (selectedTrackIds.includes(id)) {
@@ -126,25 +155,42 @@ export default function RegisterPage() {
   };
 
   const inputBaseClass =
-    "dark-input h-[52px] w-full rounded-[13px] border border-[#4BA9DF]/65 bg-[#03162B] pl-11 pr-4 text-[15px] text-white placeholder-[#A8BED3]/70 transition-all duration-200 hover:border-[#4BA9DF] focus:border-[#00E5FF] focus:outline-none focus:ring-2 focus:ring-[#00E5FF]/25";
+    "h-[52px] w-full rounded-[13px] border border-[#CBD5E1] dark:border-slate-400/30 bg-[#F8FAFC] dark:bg-[#061527] pl-11 pr-4 text-[15px] text-[#061526] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-400/80 transition-all duration-200 hover:border-[#C88A1A]/70 dark:hover:border-[#FFBE38]/60 focus:border-[#C88A1A] dark:focus:border-[#FFBE38] focus:outline-none focus:ring-2 focus:ring-[#FFBE38]/25";
 
   return (
     <div
-      className="dark-preserve min-h-screen w-full overflow-x-clip bg-gradient-to-b from-[#001329] via-[#03172E] to-[#001329] text-white font-sans relative pb-14"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse 75% 45% at 50% 0%, rgba(0, 168, 255, 0.14) 0%, rgba(3, 23, 46, 0.95) 60%, #001329 100%)",
-      }}
+      className="min-h-screen w-full overflow-x-clip bg-[#F8F6F0] dark:bg-[#061321] text-[#061526] dark:text-white font-sans relative pb-14 transition-colors duration-200"
+      style={{ fontFamily: "'Outfit', 'Inter', system-ui, sans-serif" }}
     >
       {/* 1. Top Navigation */}
       <div className="relative z-20 mx-auto flex w-full max-w-[1200px] items-center justify-between px-4 pt-5 sm:px-6 sm:pt-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-white hover:text-[#00E5FF] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] rounded-lg px-1 py-1"
+          className="inline-flex items-center gap-2 text-sm sm:text-[15px] font-semibold text-[#061526] dark:text-white hover:text-[#C88A1A] dark:hover:text-[#FFBE38] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBE38] rounded-lg px-1 py-1"
         >
           <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2} aria-hidden="true" />
           <span>Back to home</span>
         </Link>
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#DCE3EC] dark:border-slate-400/25 bg-white dark:bg-[#0B1E34] px-3.5 py-2 text-xs font-semibold text-[#061526] dark:text-white hover:border-[#C88A1A] dark:hover:border-[#FFBE38] transition-colors cursor-pointer shadow-sm"
+        >
+          {isDark ? (
+            <>
+              <Sun className="h-4 w-4 text-[#FFBE38]" />
+              <span>Light Mode</span>
+            </>
+          ) : (
+            <>
+              <Moon className="h-4 w-4 text-[#061526]" />
+              <span>Dark Mode</span>
+            </>
+          )}
+        </button>
       </div>
 
       {/* 2 & 3. Academy Logo, Golden Aswan Panoramic Header, Title & Subtitle */}
@@ -170,7 +216,7 @@ export default function RegisterPage() {
         <div className="relative z-10 flex flex-col items-center">
           <Link
             href="/"
-            className="mb-3.5 inline-flex h-[70px] w-[70px] sm:h-[86px] sm:w-[86px] items-center justify-center rounded-2xl border border-[#2386C8]/80 bg-[#041B35]/95 p-2 shadow-[0_0_28px_rgba(0,229,255,0.2)] transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF]"
+            className="mb-3.5 inline-flex h-[70px] w-[70px] sm:h-[86px] sm:w-[86px] items-center justify-center rounded-2xl border border-[#E2D7C3] dark:border-slate-400/25 bg-white p-2 shadow-md transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBE38]"
           >
             <Image
               src="/logo_icon.png"
@@ -182,10 +228,10 @@ export default function RegisterPage() {
             />
           </Link>
 
-          <h1 className="text-[30px] sm:text-[42px] font-extrabold tracking-tight text-white leading-tight drop-shadow-sm">
+          <h1 className="text-[30px] sm:text-[42px] font-extrabold tracking-tight text-[#061526] dark:text-white leading-tight">
             Student Sign Up
           </h1>
-          <p className="mt-1.5 text-xs sm:text-[15px] font-medium text-[#D5E5F4]">
+          <p className="mt-1.5 text-xs sm:text-[15px] font-medium text-slate-600 dark:text-[#D5E5F4]">
             EELU Aswan Branch &nbsp;&bull;&nbsp; Academy Season 2026–2027
           </p>
         </div>
@@ -226,7 +272,7 @@ export default function RegisterPage() {
             </div>
           </div>
         ) : (
-          <div className="rounded-[18px] sm:rounded-[24px] border border-[#2386C8]/80 bg-gradient-to-b from-[#041B35]/95 to-[#06213D]/90 p-5 sm:p-9 lg:p-11 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-md">
+          <div className="rounded-[18px] sm:rounded-[24px] border border-[#DCE3EC] dark:border-slate-400/20 bg-white dark:bg-[#0B1D33] p-5 sm:p-9 lg:p-11 shadow-xl dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
             {error && (
               <div
                 role="alert"
@@ -240,11 +286,11 @@ export default function RegisterPage() {
             <form onSubmit={handleSubmit} autoComplete="off" className="space-y-8">
               {/* 4. Personal & Academic Information */}
               <section aria-labelledby="personal-info-heading">
-                <div className="mb-6 flex items-center gap-3 border-b border-[#2479A9]/60 pb-4">
-                  <User className="h-6 w-6 sm:h-7 sm:w-7 text-[#00E5FF]" strokeWidth={1.9} aria-hidden="true" />
+                <div className="mb-6 flex items-center gap-3 border-b border-[#E2E8F0] dark:border-slate-400/20 pb-4">
+                  <User className="h-6 w-6 sm:h-7 sm:w-7 text-[#C88A1A] dark:text-[#FFBE38]" strokeWidth={1.9} aria-hidden="true" />
                   <h2
                     id="personal-info-heading"
-                    className="text-[20px] sm:text-[26px] font-bold tracking-tight text-white"
+                    className="text-[20px] sm:text-[26px] font-bold tracking-tight text-[#061526] dark:text-white"
                   >
                     Personal &amp; Academic Information
                   </h2>
@@ -561,8 +607,8 @@ export default function RegisterPage() {
                           }}
                           className={`${mobileCenterClass} group relative flex min-h-[164px] sm:min-h-[178px] cursor-pointer select-none flex-col items-center justify-center rounded-[16px] border px-3.5 py-5 text-center transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBE38] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                             isSelected
-                              ? "border-[#FFBE38] bg-[#FFBE38]/[0.11]"
-                              : "border-slate-400/25 bg-[#071A30]/90 hover:border-[#FFBE38]/55 hover:bg-[#0B223D]"
+                              ? "border-[#C88A1A] dark:border-[#FFBE38] bg-[#FFFBEB] dark:bg-[#FFBE38]/[0.11]"
+                              : "border-[#DCE3EC] dark:border-slate-400/25 bg-[#F8FAFC] dark:bg-[#071A30]/90 hover:border-[#C88A1A]/60 dark:hover:border-[#FFBE38]/55 hover:bg-white dark:hover:bg-[#0B223D]"
                           }`}
                         >
                           {/* Top-Right Gold Checkmark */}
@@ -571,14 +617,14 @@ export default function RegisterPage() {
                             className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-[6px] border transition-colors duration-200 ${
                               isSelected
                                 ? "bg-[#FFBE38] border-[#FFBE38] text-[#061321]"
-                                : "border-slate-400/45 bg-transparent"
+                                : "border-slate-400/50 bg-transparent"
                             }`}
                           >
                             {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                           </span>
 
                           {/* Centered Official Homepage Vector Track Icon */}
-                          <div className="mb-3 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-[#041223]/70 border border-white/10 p-2.5 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
+                          <div className="mb-3 flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-[#071A30] border border-slate-400/20 p-2.5 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
                             <OfficialTrackIcon
                               iconKey={identity.iconKey}
                               name={t.name}
@@ -588,12 +634,12 @@ export default function RegisterPage() {
                           </div>
 
                           {/* Centered Bold Track Title */}
-                          <span className="text-[14px] sm:text-[14.5px] font-bold leading-snug text-white">
+                          <span className="text-[14px] sm:text-[14.5px] font-bold leading-snug text-[#061526] dark:text-white">
                             {t.name}
                           </span>
 
                           {identity.duration && (
-                            <span className="mt-1 text-[11px] font-medium text-slate-300/75">
+                            <span className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-300/75">
                               {identity.duration}
                             </span>
                           )}
