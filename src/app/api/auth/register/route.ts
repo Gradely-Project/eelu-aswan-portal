@@ -128,6 +128,25 @@ export async function POST(req: Request) {
       );
     }
 
+    const uniqueTrackIds = Array.from(new Set(trackIds.map((t: any) => String(t))));
+    if (uniqueTrackIds.length > 10) {
+      return NextResponse.json(
+        { error: "You can select at most 10 tracks." },
+        { status: 400 }
+      );
+    }
+
+    const knownTracks = await prisma.track.findMany({
+      where: { id: { in: uniqueTrackIds } },
+      select: { id: true },
+    });
+    if (knownTracks.length !== uniqueTrackIds.length) {
+      return NextResponse.json(
+        { error: "One or more selected tracks do not exist." },
+        { status: 400 }
+      );
+    }
+
     const normalizedEmail = email.trim().toLowerCase();
 
     // Check if email already exists
@@ -158,7 +177,7 @@ export async function POST(req: Request) {
         role: "STUDENT",
         status: "PENDING", // Wait for Main Admin approval
         enrollments: {
-          create: trackIds.map((trackId: string) => ({
+          create: uniqueTrackIds.map((trackId: string) => ({
             trackId,
           })),
         },

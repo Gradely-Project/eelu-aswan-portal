@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { error } = await requireAdmin();
+    const { error, user: actor } = await requireAdmin();
     if (error) return error;
 
     const body = await req.json();
@@ -84,6 +85,15 @@ export async function POST(req: Request) {
       },
     });
 
+    await logAudit({
+      actorId: actor?.id ?? null,
+      actorRole: actor?.role ?? null,
+      action: "TRACK_CREATED",
+      resourceType: "TRACK",
+      resourceId: track.id,
+      metadata: { name: track.name },
+    });
+
     return NextResponse.json({ success: true, track });
   } catch (error) {
     console.error("POST /api/tracks error:", error);
@@ -93,7 +103,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const { error } = await requireAdmin();
+    const { error, user: actor } = await requireAdmin();
     if (error) return error;
 
     const { searchParams } = new URL(req.url);
@@ -148,6 +158,15 @@ export async function DELETE(req: Request) {
       where: { id },
     });
 
+    await logAudit({
+      actorId: actor?.id ?? null,
+      actorRole: actor?.role ?? null,
+      action: "TRACK_DELETED",
+      resourceType: "TRACK",
+      resourceId: id,
+      metadata: { name: track.name },
+    });
+
     return NextResponse.json({
       success: true,
       message: `Track "${track.name}" and associated data deleted successfully.`,
@@ -160,7 +179,7 @@ export async function DELETE(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const { error } = await requireAdmin();
+    const { error, user: actor } = await requireAdmin();
     if (error) return error;
 
     const body = await req.json();
@@ -192,6 +211,15 @@ export async function PATCH(req: Request) {
         name: name.trim(),
         description: description !== undefined ? (description ? description.trim() : null) : undefined,
       },
+    });
+
+    await logAudit({
+      actorId: actor?.id ?? null,
+      actorRole: actor?.role ?? null,
+      action: "TRACK_UPDATED",
+      resourceType: "TRACK",
+      resourceId: id,
+      metadata: { name: updatedTrack.name },
     });
 
     return NextResponse.json({

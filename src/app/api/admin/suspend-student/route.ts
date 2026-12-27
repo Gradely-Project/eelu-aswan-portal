@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    const { error } = await requireAdmin();
+    const { error, user: actor } = await requireAdmin();
     if (error) return error;
 
     const body = await req.json();
@@ -35,6 +36,15 @@ export async function POST(req: Request) {
       where: { id: studentId },
       data: { status: newStatus },
       select: { id: true, name: true, email: true, status: true },
+    });
+
+    await logAudit({
+      actorId: actor?.id ?? null,
+      actorRole: actor?.role ?? null,
+      action: action === "SUSPEND" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_REACTIVATED",
+      resourceType: "USER",
+      resourceId: studentId,
+      metadata: { newStatus },
     });
 
     return NextResponse.json({

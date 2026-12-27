@@ -1,22 +1,29 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
+import { trackScope } from "@/lib/authorization";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const { user } = await requireAuth();
+    const { error, user } = await requireAuth();
+    if (error || !user) return error;
+
     const { searchParams } = new URL(req.url);
-    let trackId = searchParams.get("trackId");
+    const trackId = searchParams.get("trackId");
 
-    // If instructor, strictly restrict to their assigned track!
-    if (user?.role === "INSTRUCTOR") {
-      trackId = user.assignedTrackId || "none";
-    }
-
+    // Central policy: scope schedules to the caller's authorized tracks (deny by default)
+    const scope = trackScope(user);
     const whereClause: any = {};
-    if (trackId && trackId !== "ALL") whereClause.trackId = trackId;
+    if (scope.kind === "none") {
+      return NextResponse.json({ schedules: [] });
+    } else if (scope.kind === "tracks") {
+      // Instructor: assigned track only. Student: only enrolled tracks. Foreign trackId is ignored.
+      whereClause.trackId = { in: scope.trackIds };
+    } else if (trackId && trackId !== "ALL") {
+      whereClause.trackId = trackId;
+    }
 
     const schedules = await prisma.weeklySchedule.findMany({
       where: whereClause,

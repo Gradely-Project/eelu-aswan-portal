@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminOrChair } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export async function GET() {
   try {
+    // Settings are internal: executive leadership only (was unauthenticated)
+    const { error } = await requireAdminOrChair();
+    if (error) return error;
+
     const setting = await prisma.scoreSetting.upsert({
       where: { id: "default" },
       update: {},
@@ -24,7 +29,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { error } = await requireAdminOrChair();
+    const { error, user } = await requireAdminOrChair();
     if (error) return error;
 
     const body = await req.json();
@@ -47,6 +52,15 @@ export async function POST(req: Request) {
         taskWeight: safeTask,
         bonusWeight: safeBonus,
       },
+    });
+
+    await logAudit({
+      actorId: user?.id ?? null,
+      actorRole: user?.role ?? null,
+      action: "SCORING_UPDATED",
+      resourceType: "SETTINGS",
+      resourceId: "default",
+      metadata: { attendancePoints: safeAttendance, taskWeight: safeTask, bonusWeight: safeBonus },
     });
 
     return NextResponse.json({

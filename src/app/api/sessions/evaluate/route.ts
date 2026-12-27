@@ -17,6 +17,18 @@ export async function GET(req: Request) {
     }
 
     if (user.role === "STUDENT") {
+      // Track isolation: a student may only evaluate sessions of tracks they are enrolled in
+      const studentSession = await prisma.session.findUnique({
+        where: { id: sessionId },
+        select: { trackId: true },
+      });
+      if (!studentSession) {
+        return NextResponse.json({ error: "Session not found." }, { status: 404 });
+      }
+      if (!user.enrollments?.some((e) => e.trackId === studentSession.trackId)) {
+        return NextResponse.json({ error: "You are not enrolled in this track." }, { status: 403 });
+      }
+
       const instructorName = searchParams.get("instructorName");
       const whereClause: any = {
         sessionId,

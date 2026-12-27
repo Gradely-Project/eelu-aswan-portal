@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireTrackAccess } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export async function POST(req: Request) {
   try {
@@ -57,6 +58,19 @@ export async function POST(req: Request) {
         gradedAt: new Date(),
         gradedBy: user.name,
         gradedByRole: graderRoleTitle,
+      },
+    });
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "GRADE_UPDATED",
+      resourceType: "TASK_SUBMISSION",
+      resourceId: submissionId,
+      metadata: {
+        trackId: submission.task.trackId,
+        score: numericScore,
+        maxScore: submission.task.maxScore,
       },
     });
 

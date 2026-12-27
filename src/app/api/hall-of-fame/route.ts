@@ -9,6 +9,7 @@ const SETTING_KEY = "hall_of_fame_items";
 export async function GET(req: Request) {
   try {
     const { error, user } = await requireAuth();
+    if (error || !user) return error;
 
     const { searchParams } = new URL(req.url);
     const filterTrack = searchParams.get("trackName");

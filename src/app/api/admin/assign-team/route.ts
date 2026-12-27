@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { error } = await requireAdmin();
+    const { error, user: actor } = await requireAdmin();
     if (error) return error;
 
     const body = await req.json();
@@ -69,6 +70,14 @@ export async function POST(req: Request) {
           role: "STUDENT",
         },
       });
+      await logAudit({
+        actorId: actor?.id ?? null,
+        actorRole: actor?.role ?? null,
+        action: "TRACK_TEAM_REMOVED",
+        resourceType: "USER",
+        resourceId: removeUserId,
+      });
+
       return NextResponse.json({ success: true, message: "Member removed from track leadership team successfully." });
     }
 
@@ -132,6 +141,15 @@ export async function POST(req: Request) {
         },
       });
 
+      await logAudit({
+        actorId: actor?.id ?? null,
+        actorRole: actor?.role ?? null,
+        action: "TRACK_TEAM_ASSIGNED",
+        resourceType: "USER",
+        resourceId: updated.id,
+        metadata: { trackId, trackTeamRole },
+      });
+
       return NextResponse.json({
         success: true,
         message: `Assigned ${updated.name} as ${trackTeamRole} in ${track.name} successfully.`,
@@ -166,6 +184,15 @@ export async function POST(req: Request) {
           assignedTrackId: true,
           assignedTrack: { select: { id: true, name: true } },
         },
+      });
+
+      await logAudit({
+        actorId: actor?.id ?? null,
+        actorRole: actor?.role ?? null,
+        action: "TRACK_TEAM_ASSIGNED",
+        resourceType: "USER",
+        resourceId: newUser.id,
+        metadata: { trackId, trackTeamRole, created: true },
       });
 
       return NextResponse.json({

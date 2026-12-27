@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signJwtToken, COOKIE_NAME } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 // In-memory sliding-window anti-brute-force tracker
 interface RateLimitRecord {
@@ -87,6 +88,16 @@ export async function POST(req: Request) {
         );
       }
 
+      await logAudit({
+        actorId: user?.id ?? null,
+        actorRole: user?.role ?? null,
+        action: "LOGIN_FAILURE",
+        resourceType: "AUTH",
+        resourceId: user?.id ?? null,
+        outcome: "FAILURE",
+        metadata: { emailMatched: !!user, attempts },
+      });
+
       return NextResponse.json(
         { error: "Invalid credentials. Please verify your email and password." },
         { status: 401 }
@@ -148,6 +159,14 @@ export async function POST(req: Request) {
       trackTeamRole: user.trackTeamRole,
       assignedTrackId: user.assignedTrackId,
       pwdHash: user.password.substring(0, 10),
+    });
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "LOGIN_SUCCESS",
+      resourceType: "AUTH",
+      resourceId: user.id,
     });
 
     const response = NextResponse.json({

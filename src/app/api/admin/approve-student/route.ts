@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export async function POST(req: Request) {
   try {
-    const { error } = await requireAdmin();
+    const { error, user: actor } = await requireAdmin();
     if (error) return error;
 
     const body = await req.json();
@@ -44,6 +45,14 @@ export async function POST(req: Request) {
         email: true,
         status: true,
       },
+    });
+
+    await logAudit({
+      actorId: actor?.id ?? null,
+      actorRole: actor?.role ?? null,
+      action: action === "APPROVE" ? "ACCOUNT_APPROVED" : "ACCOUNT_REJECTED",
+      resourceType: "USER",
+      resourceId: studentId,
     });
 
     return NextResponse.json({

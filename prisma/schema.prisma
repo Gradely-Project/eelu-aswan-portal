@@ -249,3 +249,21 @@ model SystemSetting {
   value     String   // JSON string
   updatedAt DateTime @updatedAt
 }
+
+/// Privacy-conscious audit trail. Stores only identifiers, not personal data or credentials.
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?
+  actorRole    String?
+  action       String   // e.g. LOGIN_SUCCESS, ROLE_ASSIGNED, GRADE_UPDATED
+  resourceType String   // e.g. USER, TRACK, SESSION, TASK, ATTENDANCE, SETTINGS, AUTH
+  resourceId   String?
+  outcome      String   @default("SUCCESS") // SUCCESS, FAILURE, DENIED
+  metadata     String?  // small JSON object, never credentials / tokens / personal data
+  createdAt    DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([resourceType, resourceId])
+}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,14 @@ export async function POST(req: Request) {
       data: {
         password: hashedPassword,
       },
+    });
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "PASSWORD_RESET",
+      resourceType: "USER",
+      resourceId: studentId,
     });
 
     return NextResponse.json({

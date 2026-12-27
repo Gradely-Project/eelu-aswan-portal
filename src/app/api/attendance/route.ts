@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireTrackAccess } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -118,6 +119,34 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized: You do not have permission to record attendance for this track." }, { status: 403 });
     }
 
+    // Track isolation: every recorded student must belong to this session's track
+    const studentIds = Array.from(
+      new Set(
+        records
+          .map((rec: any) => rec?.studentId)
+          .filter((id: any): id is string => typeof id === "string" && id.length > 0)
+      )
+    );
+    if (studentIds.length !== records.length) {
+      return NextResponse.json(
+        { error: "Each attendance record must reference a valid enrolled student." },
+        { status: 400 }
+      );
+    }
+    const enrolledCount = await prisma.user.count({
+      where: {
+        id: { in: studentIds },
+        role: "STUDENT",
+        enrollments: { some: { trackId: session.trackId } },
+      },
+    });
+    if (enrolledCount !== studentIds.length) {
+      return NextResponse.json(
+        { error: "One or more students are not enrolled in this session's track." },
+        { status: 400 }
+      );
+    }
+
     const validStatuses = ["PRESENT", "LATE", "EXCUSED", "ABSENT"];
     const verifierRole = user?.role === "ADMIN" ? "ADMIN" : user?.role === "INSTRUCTOR" ? "INSTRUCTOR" : (user?.role || "STAFF");
     const verifierLabel = user ? `${user.name} (${user.role})` : "Staff / Instructor";
@@ -151,6 +180,15 @@ export async function POST(req: Request) {
     });
 
     await prisma.$transaction(operations);
+
+    await logAudit({
+      actorId: user?.id ?? null,
+      actorRole: user?.role ?? null,
+      action: "ATTENDANCE_UPDATED",
+      resourceType: "SESSION",
+      resourceId: sessionId,
+      metadata: { trackId: session.trackId, records: records.length },
+    });
 
     return NextResponse.json({
       success: true,

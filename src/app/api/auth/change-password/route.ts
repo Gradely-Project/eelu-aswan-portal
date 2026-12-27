@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
 import { signJwtToken, COOKIE_NAME } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
@@ -120,6 +121,14 @@ export async function POST(req: Request) {
     } else {
       changePasswordRateLimitMap.set(user.id, { count: 1, firstAttempt: now });
     }
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: isPasswordChanging ? "PASSWORD_CHANGED" : "PROFILE_UPDATED",
+      resourceType: "USER",
+      resourceId: user.id,
+    });
 
     const response = NextResponse.json({
       success: true,

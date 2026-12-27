@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,14 @@ export async function POST(req: Request) {
       where: { key: "signatories_config" },
       update: { value: JSON.stringify(newConfig) },
       create: { key: "signatories_config", value: JSON.stringify(newConfig) },
+    });
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "SIGNATORIES_UPDATED",
+      resourceType: "SETTINGS",
+      resourceId: "signatories_config",
     });
 
     return NextResponse.json({

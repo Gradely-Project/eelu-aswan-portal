@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,15 @@ export async function POST(req: Request) {
         trackId: finalTrackId,
         authorName: `${user.name} (${user.role === "INSTRUCTOR" ? "Track Lead" : "Administration"})`,
       },
+    });
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "ANNOUNCEMENT_CREATED",
+      resourceType: "ANNOUNCEMENT",
+      resourceId: announcement.id,
+      metadata: { trackId: finalTrackId, targetAudience: announcement.targetAudience },
     });
 
     return NextResponse.json({

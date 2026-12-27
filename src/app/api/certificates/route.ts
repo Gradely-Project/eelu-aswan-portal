@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,12 @@ export async function GET(req: Request) {
     }
 
     if (user.role === "INSTRUCTOR") {
-      // Instructor/Head: Read-only access to certificates issued to their track
-      const whereClause: any = {};
-      if (user.assignedTrackId) {
-        whereClause.trackId = user.assignedTrackId;
+      // Instructor/Head: Read-only access to certificates issued to their track.
+      // Deny by default: an instructor without an assigned track sees nothing.
+      if (!user.assignedTrackId) {
+        return NextResponse.json({ certificates: [], isReadOnly: true });
       }
+      const whereClause: any = { trackId: user.assignedTrackId };
       const trackCertificates = await prisma.certificate.findMany({
         where: whereClause,
         orderBy: { createdAt: "desc" },
@@ -132,6 +134,15 @@ export async function POST(req: Request) {
       },
     });
 
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "CERTIFICATE_ISSUED",
+      resourceType: "CERTIFICATE",
+      resourceId: certificate.id,
+      metadata: { trackId, studentId },
+    });
+
     return NextResponse.json({
       success: true,
       certificate,
@@ -162,6 +173,14 @@ export async function DELETE(req: Request) {
 
     await prisma.certificate.delete({
       where: { id },
+    });
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "CERTIFICATE_REVOKED",
+      resourceType: "CERTIFICATE",
+      resourceId: id,
     });
 
     return NextResponse.json({ success: true, message: "Certificate revoked successfully." });

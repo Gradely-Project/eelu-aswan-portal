@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireTrackAccess, requireAuth } from "@/lib/permissions";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -183,6 +184,9 @@ export async function GET(req: Request) {
           presentCount: 0, // Protect private absence/attendance counts from peer harvesting
           absentCount: 0,
           excusedCount: 0,
+          attendanceRate: 0, // Derived from private attendance: hide from peers too
+          attendanceScore: 0,
+          bonusList: [], // Bonus reasons / awarding staff are private academic detail
         };
       }
       return st;
@@ -231,6 +235,15 @@ export async function POST(req: Request) {
       where: { key: "leaderboard_anonymous_mode" },
       update: { value: anonymousMode ? "true" : "false" },
       create: { key: "leaderboard_anonymous_mode", value: anonymousMode ? "true" : "false" },
+    });
+
+    await logAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: "LEADERBOARD_ANONYMITY_UPDATED",
+      resourceType: "SETTINGS",
+      resourceId: "leaderboard_anonymous_mode",
+      metadata: { anonymousMode: !!anonymousMode },
     });
 
     return NextResponse.json({
