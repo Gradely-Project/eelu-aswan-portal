@@ -5,6 +5,7 @@ import Link from "next/link";
 import TopNav from "@/components/TopNav";
 import AdminShell from "@/components/AdminShell";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
+import PublicTeamsManager from "@/components/PublicTeamsManager";
 import {
   GraduationCap,
   UserPlus,
@@ -87,6 +88,7 @@ function formatRoleLabel(role: string | null): string {
 
 export default function AdminTeamsPage() {
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [adminTab, setAdminTab] = useState<"accounts" | "public">("accounts");
   const [memberMeta, setMemberMeta] = useState<Record<string, MemberPublicMeta>>({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -421,17 +423,56 @@ export default function AdminTeamsPage() {
                     <span>Public Teams Page</span>
                     <ArrowUpRight className="w-4 h-4 text-[#FFBE38]" />
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => openAddMember()}
-                    className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
-                    style={{ color: "#061321" }}
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    <span>Add member</span>
-                  </button>
+                  {adminTab === "accounts" && (
+                    <button
+                      type="button"
+                      onClick={() => openAddMember()}
+                      className="min-h-[44px] px-5 rounded-[10px] bg-[#FFBE38] hover:bg-[#FFD068] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
+                      style={{ color: "#061321" }}
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      <span>Add member</span>
+                    </button>
+                  )}
                 </div>
               </div>
+
+              {/* Workspace Switcher: Instructor Accounts vs Public /teams Page */}
+              <div
+                className="inline-flex items-center p-1 rounded-[12px] border gap-1"
+                style={{
+                  backgroundColor: "var(--sp-panel)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setAdminTab("accounts")}
+                  className={`min-h-[38px] px-4 rounded-[9px] text-[13.5px] font-semibold transition-colors cursor-pointer ${
+                    adminTab === "accounts"
+                      ? "bg-[#FFBE38] text-[#061321]"
+                      : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
+                  }`}
+                >
+                  Platform Accounts
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminTab("public")}
+                  className={`min-h-[38px] px-4 rounded-[9px] text-[13.5px] font-semibold transition-colors cursor-pointer ${
+                    adminTab === "public"
+                      ? "bg-[#FFBE38] text-[#061321]"
+                      : "text-[var(--sp-muted)] hover:text-[var(--sp-ink)]"
+                  }`}
+                >
+                  Public /teams Directory
+                </button>
+              </div>
+
+              {adminTab === "public" ? (
+                <PublicTeamsManager tracks={tracks.map((t) => ({ id: t.id, name: t.name }))} />
+              ) : (
+                <>
 
               {success && (
                 <div className="rounded-[12px] border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-[13.5px] text-emerald-500 dark:text-[#5CDBB5] flex items-center justify-between gap-2">
@@ -627,6 +668,8 @@ export default function AdminTeamsPage() {
                     );
                   })}
                 </div>
+              )}
+                </>
               )}
             </div>
           </AdminShell>

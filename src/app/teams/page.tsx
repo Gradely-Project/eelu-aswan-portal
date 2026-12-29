@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowUpRight,
-  Clock,
+  Crown,
+  ExternalLink,
+  LayoutGrid,
   Menu,
   Moon,
   Sun,
+  User,
   Users,
   X,
 } from "lucide-react";
@@ -44,56 +46,76 @@ function getInitials(name: string): string {
 }
 
 function roleLabel(role: string): string {
-  if (role === "HEAD") return "Track Head";
-  if (role === "VICE_HEAD") return "Vice Head";
-  return "Core Team";
+  if (role === "HEAD") return "TRACK HEAD";
+  if (role === "VICE_HEAD") return "VICE HEAD";
+  return "CORE TEAM";
 }
 
-function TeamMemberCard({
-  member,
-  trackAccent,
-}: {
-  member: PublicTeamMember;
-  trackAccent: string;
-}) {
+function RoleMemberCard({ member }: { member: PublicTeamMember }) {
   const isHead = member.trackTeamRole === "HEAD";
   const isVice = member.trackTeamRole === "VICE_HEAD";
 
-  const ringClass = isHead
-    ? "border-[#FFBB35] ring-2 ring-[#FFBB35]/20"
+  const theme = isHead
+    ? {
+        border: "#F5B82E",
+        ring: "#FFBB35",
+        badgeBg: "#FFBB35",
+        badgeText: "#061526",
+        cornerStrong: "rgba(255, 187, 53, 0.55)",
+        cornerSoft: "rgba(255, 187, 53, 0.14)",
+        glow: "rgba(255, 187, 53, 0.12)",
+      }
     : isVice
-    ? "border-[#7ABFFF]/80 ring-2 ring-[#7ABFFF]/15"
-    : "border-[#D6C8AF] dark:border-white/20";
-
-  const badgeStyle = isHead
-    ? "bg-[#FFBB35]/15 text-[#9A6500] dark:text-[#FFBB35] border-[#FFBB35]/40"
-    : isVice
-    ? "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-400/35"
-    : "bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-400/25";
+    ? {
+        border: "#3B82F6",
+        ring: "#3B82F6",
+        badgeBg: "#2563EB",
+        badgeText: "#FFFFFF",
+        cornerStrong: "rgba(59, 130, 246, 0.55)",
+        cornerSoft: "rgba(59, 130, 246, 0.14)",
+        glow: "rgba(59, 130, 246, 0.12)",
+      }
+    : {
+        border: "#22C55E",
+        ring: "#22C55E",
+        badgeBg: "#22C55E",
+        badgeText: "#042412",
+        cornerStrong: "rgba(34, 197, 94, 0.55)",
+        cornerSoft: "rgba(34, 197, 94, 0.14)",
+        glow: "rgba(34, 197, 94, 0.12)",
+      };
 
   return (
     <article
-      className={`group relative flex flex-col items-center text-center rounded-2xl border px-5 py-6 transition-all duration-200 hover:-translate-y-0.5 ${
-        isHead
-          ? "bg-white dark:bg-[#0B1E36] border-[#E5C98B] dark:border-[#FFBB35]/35 shadow-[0_8px_28px_rgba(6,21,38,0.06)] dark:shadow-[0_12px_30px_rgba(0,0,0,0.3)]"
-          : "bg-white dark:bg-[#0A1A2F] border-[#E2D7C3] dark:border-white/10 hover:border-[#C88A1A]/50 dark:hover:border-[#FFBB35]/35 shadow-sm"
-      }`}
+      className="group relative overflow-hidden rounded-[18px] px-6 py-7 flex flex-col items-center text-center transition-transform duration-200 hover:-translate-y-1 bg-white dark:bg-[#081A30]"
+      style={{
+        border: `1.5px solid ${theme.border}`,
+        boxShadow: `0 12px 32px ${theme.glow}`,
+      }}
     >
-      {/* Subtle top accent line for Head */}
-      {isHead && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-6 top-0 h-[2.5px] rounded-b-full bg-gradient-to-r from-transparent via-[#FFBB35] to-transparent"
-        />
-      )}
-
-      {/* Portrait Frame */}
-      <div
-        className={`relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.03] ${ringClass}`}
+      {/* Top-Left Diagonal Corner Sheen (Reference Signature) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 -left-10 w-36 h-36 rotate-45 opacity-80 dark:opacity-100"
         style={{
-          background: member.photoDataUrl
-            ? undefined
-            : `radial-gradient(circle at 30% 25%, ${trackAccent}26, #0A1A2F 78%)`,
+          background: `linear-gradient(135deg, ${theme.cornerStrong} 0%, ${theme.cornerSoft} 45%, transparent 72%)`,
+        }}
+      />
+      {/* Bottom-Right Diagonal Corner Sheen */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 -right-10 w-36 h-36 rotate-45 opacity-80 dark:opacity-100"
+        style={{
+          background: `linear-gradient(315deg, ${theme.cornerStrong} 0%, ${theme.cornerSoft} 45%, transparent 72%)`,
+        }}
+      />
+
+      {/* Circular Portrait Avatar with Role-Colored Ring */}
+      <div
+        className="relative z-10 w-28 h-28 rounded-full overflow-hidden flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.03] bg-[#061426]"
+        style={{
+          border: `3.5px solid ${theme.ring}`,
+          boxShadow: `0 0 0 4px ${theme.cornerSoft}`,
         }}
       >
         {member.photoDataUrl ? (
@@ -104,42 +126,54 @@ function TeamMemberCard({
             className="w-full h-full object-cover object-top"
           />
         ) : (
-          <span className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-[#FFBB35] select-none">
-            {getInitials(member.name)}
-          </span>
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-[#0E2440] to-[#061426]">
+            <span
+              className="text-2xl font-extrabold tracking-tight select-none"
+              style={{ color: theme.ring }}
+            >
+              {getInitials(member.name)}
+            </span>
+          </div>
         )}
       </div>
 
-      {/* Role Pill */}
+      {/* Solid Role Pill Badge */}
       <span
-        className={`mt-4 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[1px] border ${badgeStyle}`}
+        className="relative z-10 mt-5 inline-flex items-center justify-center px-4 py-1 rounded-full text-[11.5px] font-extrabold uppercase tracking-[1.2px] shadow-sm"
+        style={{
+          backgroundColor: theme.badgeBg,
+          color: theme.badgeText,
+        }}
       >
         {roleLabel(member.trackTeamRole)}
       </span>
 
-      {/* Name */}
+      {/* Member Name */}
       <h4
         dir="auto"
-        className="mt-2.5 text-[16px] sm:text-[17px] font-bold leading-snug text-[#061526] dark:text-white line-clamp-2"
+        className="relative z-10 mt-3.5 inline-flex items-center justify-center gap-2 text-[17px] sm:text-[18px] font-bold leading-snug text-[#061526] dark:text-white"
       >
-        {member.name}
+        <User className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#CBD5E1]" aria-hidden="true" />
+        <span className="line-clamp-2">{member.name}</span>
       </h4>
 
-      {/* Optional LinkedIn Link */}
-      {member.linkedinUrl && (
+      {/* LinkedIn CTA Button (Reference Style) */}
+      {member.linkedinUrl ? (
         <a
           href={member.linkedinUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${member.name} on LinkedIn`}
-          title={`${member.name} on LinkedIn`}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A66C2] dark:text-[#7ABFFF] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded px-1.5 py-0.5"
+          className="relative z-10 mt-4 inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#1D63B8] hover:bg-[#0A66C2] text-white text-[13px] font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
         >
-          <svg className="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-          </svg>
+          <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] bg-white text-[#0A66C2] text-[10px] font-black leading-none">
+            in
+          </span>
           <span>LinkedIn</span>
+          <ExternalLink className="w-3.5 h-3.5 opacity-90" aria-hidden="true" />
         </a>
+      ) : (
+        <div className="relative z-10 mt-4 h-9" aria-hidden="true" />
       )}
     </article>
   );
@@ -190,25 +224,20 @@ function PublicTeamsContent() {
     }
   };
 
-  const totalMembers = useMemo(
-    () => tracks.reduce((sum, t) => sum + t.members.length, 0),
-    [tracks]
-  );
-
   const visibleTracks = useMemo(() => {
     return tracks.filter((t) => selectedTrackId === "ALL" || t.id === selectedTrackId);
   }, [tracks, selectedTrackId]);
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-[#F7F5EE] dark:bg-[#061526] text-[#061526] dark:text-white transition-colors duration-200"
+      className="min-h-screen flex flex-col bg-[#F7F5EE] dark:bg-[#051222] text-[#061526] dark:text-white transition-colors duration-200"
       style={{ fontFamily: "'Outfit', 'Inter', system-ui, sans-serif" }}
     >
-      {/* Sticky Public Header — identical brand rhythm to Homepage */}
-      <header className="sticky top-0 z-50 w-full h-[80px] sm:h-[88px] border-b border-[#E2D7C3] dark:border-slate-400/20 bg-white/95 dark:bg-[#071522]/95 backdrop-blur-md transition-colors duration-200">
-        <div className="mx-auto flex h-full w-full max-w-[1760px] items-center justify-between gap-4 px-5 sm:px-[4.5%]">
-          <Link href="/" className="flex items-center gap-3.5 shrink-0 group">
-            <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0">
+      {/* Sticky Public Header — Exact Homepage Nav Order */}
+      <header className="sticky top-0 z-50 w-full h-[80px] sm:h-[86px] border-b border-[#E2D7C3] dark:border-white/10 bg-white/95 dark:bg-[#061322]/95 backdrop-blur-md transition-colors duration-200">
+        <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8">
+          <Link href="/" className="flex items-center gap-3 shrink-0 group">
+            <div className="h-11 w-11 rounded-xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0">
               <img
                 src="/logo.jpeg"
                 alt="EELU Aswan Student Branch"
@@ -216,10 +245,10 @@ function PublicTeamsContent() {
               />
             </div>
             <div className="leading-tight">
-              <p className="text-[17px] sm:text-[19px] font-extrabold tracking-tight text-[#061526] dark:text-white">
+              <p className="text-[17px] sm:text-[18px] font-extrabold tracking-tight text-[#061526] dark:text-white">
                 EELU Aswan
               </p>
-              <p className="text-[11.5px] sm:text-[12.5px] font-medium text-[#64748B] dark:text-[#9CB0C9]">
+              <p className="text-[11.5px] sm:text-[12px] font-medium text-[#64748B] dark:text-[#9CB0C9]">
                 Student Branch
               </p>
             </div>
@@ -253,7 +282,7 @@ function PublicTeamsContent() {
             </span>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
@@ -264,17 +293,17 @@ function PublicTeamsContent() {
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
 
-            <span className="hidden sm:block h-6 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
+            <span className="hidden sm:block h-6 w-px bg-[#CBD5E1] dark:bg-slate-400/25" aria-hidden="true" />
 
             <Link
               href="/login"
-              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl border border-[#061526]/70 dark:border-white/85 px-3 sm:px-5 text-xs sm:text-[15px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 transition-colors"
+              className="inline-flex h-9 sm:h-10 items-center justify-center rounded-full border border-[#061526]/65 dark:border-white/75 px-4 sm:px-5 text-xs sm:text-[14px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 transition-colors"
             >
               Sign In
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] px-3 sm:px-5 text-xs sm:text-[15px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-colors"
+              className="inline-flex h-9 sm:h-10 items-center justify-center rounded-full bg-[#FFBB35] hover:bg-[#FFD166] px-4 sm:px-5 text-xs sm:text-[14px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-colors"
             >
               Sign Up
             </Link>
@@ -320,97 +349,113 @@ function PublicTeamsContent() {
         )}
       </header>
 
-      {/* Panoramic Aswan Hero Banner */}
-      <section className="dark-preserve relative w-full overflow-hidden border-b border-[#E2D7C3] dark:border-white/10 bg-[#061526]">
+      {/* Hero Section with Aswan Nile Panorama, Sweeping Gold Arc & Integrated Track Pills */}
+      <section className="dark-preserve relative w-full overflow-hidden bg-[#051222]">
+        {/* Right-side Aswan Nile Panorama */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-right opacity-45"
+          className="absolute inset-0 bg-cover bg-right opacity-85"
           style={{ backgroundImage: "url('/redesign/nile.webp')" }}
         />
+        {/* Smooth Left-to-Right Navy Gradient + Bottom Fade */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#061526] via-[#061526]/90 to-[#061526]/35"
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg, #051222 0%, #051222 36%, rgba(5,18,34,0.82) 55%, rgba(5,18,34,0.22) 82%, rgba(5,18,34,0.35) 100%)",
+          }}
         />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-28"
+          style={{
+            background: "linear-gradient(180deg, transparent 0%, #051222 100%)",
+          }}
+        />
+        {/* Sweeping Golden Decorative Arc (Reference Detail) */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1440 340"
+          preserveAspectRatio="none"
+          className="pointer-events-none hidden lg:block absolute inset-0 w-full h-full opacity-80"
+        >
+          <path
+            d="M 920 -20 Q 720 120 755 360"
+            fill="none"
+            stroke="url(#heroGoldArc)"
+            strokeWidth="2.5"
+          />
+          <defs>
+            <linearGradient id="heroGoldArc" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#FFBB35" stopOpacity="0.95" />
+              <stop offset="70%" stopColor="#FFBB35" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#FFBB35" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+        </svg>
 
-        <div className="relative z-10 mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%] py-10 sm:py-14">
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 sm:px-8 pt-8 pb-7 sm:pt-11 sm:pb-9">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-[#D5DFEB] hover:text-[#FFBB35] transition-colors mb-4"
+            className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-[#D5DFEB] hover:text-[#FFBB35] transition-colors mb-5"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Home</span>
           </Link>
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-2xl">
-              <p className="text-[11.5px] sm:text-xs font-bold uppercase tracking-[2.2px] text-[#FFBB35]">
-                EELU Aswan Student Branch · Technical Teams
-              </p>
-              <h1 className="mt-2 text-[clamp(30px,4vw,52px)] font-extrabold tracking-tight leading-[1.08] text-white">
-                Track <span className="text-[#FFBB35]">Teams</span> Directory
-              </h1>
-              <p className="mt-3 text-sm sm:text-[16px] leading-relaxed text-[#CBD5E1]">
-                Meet the Track Heads, Vice Heads, and Core Team members mentoring students and leading technical workshops across every training track.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-              <div className="rounded-xl border border-white/15 bg-[#0A1E35]/80 backdrop-blur-sm px-4 py-2.5 text-center min-w-[100px]">
-                <p className="text-xl sm:text-2xl font-extrabold text-[#FFBB35] leading-none">
-                  {tracks.length}
-                </p>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
-                  Tracks
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/15 bg-[#0A1E35]/80 backdrop-blur-sm px-4 py-2.5 text-center min-w-[100px]">
-                <p className="text-xl sm:text-2xl font-extrabold text-white leading-none">
-                  {totalMembers}
-                </p>
-                <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-[#CBD5E1]">
-                  Members
-                </p>
-              </div>
-            </div>
+          <div className="max-w-2xl">
+            <p className="text-[11.5px] sm:text-xs font-bold uppercase tracking-[2.4px] text-[#FFBB35]">
+              EELU ASWAN STUDENT BRANCH · TECHNICAL TEAMS
+            </p>
+            <h1 className="mt-2.5 text-[clamp(32px,4.2vw,54px)] font-extrabold tracking-tight leading-[1.06] text-white">
+              Track <span className="text-[#FFBB35]">Teams</span> Directory
+            </h1>
+            <p className="mt-3 text-sm sm:text-[15.5px] leading-relaxed text-[#CBD5E1] max-w-xl">
+              Meet the Track Heads, Vice Heads, and Core Team members mentoring students and leading technical workshops across every training track.
+            </p>
           </div>
-        </div>
-      </section>
 
-      {/* Track Filter Bar */}
-      <section className="sticky top-[80px] sm:top-[88px] z-30 border-b border-[#E2D7C3] dark:border-white/10 bg-[#F7F5EE]/95 dark:bg-[#061526]/95 backdrop-blur-md">
-        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%] py-3.5 flex items-center">
-          {/* Track Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
+          {/* Integrated Track Filter Pills Row (Reference Style) */}
+          <div className="mt-7 flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
             <button
               type="button"
               onClick={() => setSelectedTrackId("ALL")}
-              className={`shrink-0 h-9 px-4 rounded-full text-xs sm:text-[13.5px] font-semibold border transition-colors cursor-pointer ${
+              className={`shrink-0 h-10 px-4 rounded-full text-xs sm:text-[13.5px] font-bold border transition-all cursor-pointer inline-flex items-center gap-2 ${
                 selectedTrackId === "ALL"
-                  ? "bg-[#FFBB35] text-[#061526] border-[#FFBB35]"
-                  : "bg-white dark:bg-[#0A1A2F] text-[#475569] dark:text-[#CBD5E1] border-[#D6C8AF] dark:border-white/15 hover:border-[#FFBB35]/60"
+                  ? "bg-[#FFBB35] text-[#061526] border-[#FFBB35] shadow-[0_4px_18px_rgba(255,187,53,0.35)]"
+                  : "bg-[#081A30]/85 text-[#D5DFEB] border-white/20 hover:border-[#FFBB35]/70"
               }`}
             >
-              All Tracks ({tracks.length})
+              <LayoutGrid className="w-4 h-4 shrink-0" />
+              <span>All Tracks ({tracks.length})</span>
             </button>
+
             {tracks.map((t) => {
               const active = selectedTrackId === t.id;
+              const identity = resolveTrackIdentity(t);
               return (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedTrackId(t.id)}
-                  className={`shrink-0 h-9 px-3.5 rounded-full text-xs sm:text-[13.5px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-2 ${
+                  className={`shrink-0 h-10 px-3.5 rounded-full text-xs sm:text-[13.5px] font-semibold border transition-all cursor-pointer inline-flex items-center gap-2 ${
                     active
-                      ? "bg-[#FFBB35] text-[#061526] border-[#FFBB35]"
-                      : "bg-white dark:bg-[#0A1A2F] text-[#475569] dark:text-[#CBD5E1] border-[#D6C8AF] dark:border-white/15 hover:border-[#FFBB35]/60"
+                      ? "bg-[#FFBB35] text-[#061526] border-[#FFBB35] shadow-[0_4px_18px_rgba(255,187,53,0.35)]"
+                      : "bg-[#081A30]/85 text-[#D5DFEB] border-white/20 hover:border-[#FFBB35]/70"
                   }`}
                 >
+                  <OfficialTrackIcon
+                    iconKey={identity.iconKey}
+                    color={active ? "#061526" : "#CBD5E1"}
+                    className="w-4 h-4 shrink-0"
+                  />
                   <span>{t.name}</span>
                   <span
-                    className={`text-[11px] font-bold px-1.5 py-0.2 rounded-full ${
+                    className={`min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-bold ${
                       active
                         ? "bg-[#061526]/15 text-[#061526]"
-                        : "bg-black/5 dark:bg-white/10 text-[#64748B] dark:text-[#9CB0C9]"
+                        : "bg-white/10 text-[#CBD5E1]"
                     }`}
                   >
                     {t.members.length}
@@ -423,22 +468,22 @@ function PublicTeamsContent() {
       </section>
 
       {/* Main Directory */}
-      <main className="flex-1 mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%] py-10 sm:py-14">
+      <main className="flex-1 mx-auto w-full max-w-[1440px] px-5 sm:px-8 py-8 sm:py-12">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-64 rounded-2xl border border-[#E2D7C3] dark:border-white/10 bg-white/60 dark:bg-[#0A1A2F]/60 animate-pulse"
-              />
-            ))}
+          <div className="rounded-[24px] border border-[#E2D7C3] dark:border-white/10 bg-white/70 dark:bg-[#07172C]/70 p-8 animate-pulse space-y-6">
+            <div className="h-12 w-64 rounded-xl bg-slate-300/30 dark:bg-white/10" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-72 rounded-[18px] bg-slate-300/20 dark:bg-white/5" />
+              ))}
+            </div>
           </div>
         ) : visibleTracks.length === 0 ? (
-          <div className="rounded-2xl border border-[#E2D7C3] dark:border-white/10 bg-white dark:bg-[#0A1A2F] py-16 px-6 text-center max-w-xl mx-auto">
+          <div className="rounded-[24px] border border-[#E2D7C3] dark:border-white/10 bg-white dark:bg-[#07172C] py-16 px-6 text-center max-w-xl mx-auto">
             <Users className="w-10 h-10 text-[#C88A1A] dark:text-[#FFBB35] mx-auto mb-3 opacity-80" />
-            <h2 className="text-lg font-bold">No matching team members found</h2>
+            <h2 className="text-lg font-bold">No tracks available</h2>
             <p className="mt-1.5 text-sm text-[#64748B] dark:text-[#9CB0C9]">
-              Try clearing your search filter or selecting another training track.
+              Select another track filter to view team members.
             </p>
             <button
               type="button"
@@ -449,128 +494,137 @@ function PublicTeamsContent() {
             </button>
           </div>
         ) : (
-          <div className="space-y-14 sm:space-y-16">
+          <div className="space-y-10 sm:space-y-12">
             {visibleTracks.map((track) => {
               const identity = resolveTrackIdentity(track);
-              const heads = track.members.filter(
-                (m) => m.trackTeamRole === "HEAD" || m.trackTeamRole === "VICE_HEAD"
-              );
-              const coreTeam = track.members.filter(
-                (m) => m.trackTeamRole !== "HEAD" && m.trackTeamRole !== "VICE_HEAD"
-              );
 
               return (
                 <section
                   key={track.id}
                   id={`track-${track.id}`}
-                  className="rounded-3xl border border-[#E2D7C3] dark:border-white/10 bg-[#FCFBF8] dark:bg-[#07182B]/80 p-6 sm:p-8 lg:p-10 shadow-sm"
+                  className="relative overflow-hidden rounded-[24px] border border-[#D9C79E] dark:border-[#FFBB35]/30 bg-white dark:bg-[#07162A] shadow-[0_18px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
                 >
-                  {/* Track Header */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-[#E2D7C3] dark:border-white/10">
-                    <div className="flex items-center gap-4">
+                  {/* Card Content */}
+                  <div className="relative z-10 p-6 sm:p-8 lg:p-10 pb-24 sm:pb-32">
+                    {/* Track Header Row */}
+                    <div className="flex items-center gap-4 pb-6 border-b border-[#E2D7C3] dark:border-white/10">
                       <div
-                        className="w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0"
+                        className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border flex items-center justify-center shrink-0"
                         style={{
-                          backgroundColor: `${identity.accentColor}18`,
-                          borderColor: `${identity.accentColor}45`,
+                          backgroundColor: `${identity.accentColor}22`,
+                          borderColor: `${identity.accentColor}55`,
                         }}
                       >
                         <OfficialTrackIcon
                           iconKey={identity.iconKey}
                           color={identity.accentColor}
-                          className="w-8 h-8"
+                          className="w-8 h-8 sm:w-9 sm:h-9"
                         />
                       </div>
                       <div>
-                        <h2 className="text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#061526] dark:text-white leading-tight">
+                        <h2 className="text-2xl sm:text-[30px] font-extrabold tracking-tight text-[#061526] dark:text-white leading-tight">
                           {track.name}
                         </h2>
-                        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs sm:text-[13px] font-medium text-[#64748B] dark:text-[#9CB0C9]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Users className="w-3.5 h-3.5 text-[#C88A1A] dark:text-[#FFBB35]" />
+                        <p className="mt-1 inline-flex items-center gap-2 text-sm font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                          <Users className="w-4 h-4 text-[#C88A1A] dark:text-[#FFBB35]" />
+                          <span>
                             {track.members.length}{" "}
                             {track.members.length === 1 ? "Member" : "Members"}
                           </span>
-                          {track.duration && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-[#C88A1A] dark:text-[#FFBB35]" />
-                              {track.duration}
-                            </span>
-                          )}
-                        </div>
+                        </p>
                       </div>
                     </div>
 
-                    <Link
-                      href={`/register`}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#061526]/20 dark:border-white/20 bg-white dark:bg-white/5 px-4 text-xs sm:text-[13.5px] font-bold text-[#061526] dark:text-white hover:border-[#FFBB35] hover:text-[#9A6500] dark:hover:text-[#FFBB35] transition-colors shrink-0 self-start sm:self-auto"
-                    >
-                      <span>Join This Track</span>
-                      <ArrowUpRight className="w-4 h-4" />
-                    </Link>
+                    {/* Centered Crown + TRACK LEADERSHIP Divider */}
+                    <div className="mt-7 mb-7 flex items-center justify-center gap-3.5">
+                      <span
+                        className="h-px w-16 sm:w-28 bg-gradient-to-r from-transparent to-[#C88A1A]/70 dark:to-[#FFBB35]/70"
+                        aria-hidden="true"
+                      />
+                      <span className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-extrabold uppercase tracking-[2.2px] text-[#A87112] dark:text-[#FFBB35]">
+                        <Crown className="w-4 h-4 fill-current" aria-hidden="true" />
+                        <span>Track Leadership</span>
+                      </span>
+                      <span
+                        className="h-px w-16 sm:w-28 bg-gradient-to-l from-transparent to-[#C88A1A]/70 dark:to-[#FFBB35]/70"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    {/* Members 3-Column Centered Grid (Gold Head / Blue Vice / Green Core) */}
+                    {track.members.length === 0 ? (
+                      <p className="py-10 text-center text-sm text-[#64748B] dark:text-[#9CB0C9]">
+                        Track team roster will be announced soon.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap justify-center items-stretch gap-6">
+                        {track.members.map((member) => (
+                          <div
+                            key={member.id}
+                            className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] max-w-[360px]"
+                          >
+                            <RoleMemberCard member={member} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  {track.members.length === 0 ? (
-                    <p className="py-8 text-center text-sm text-[#64748B] dark:text-[#9CB0C9]">
-                      Track team roster will be announced soon.
-                    </p>
-                  ) : (
-                    <div className="space-y-9">
-                      {/* Track Leadership: Head & Vice Head */}
-                      {heads.length > 0 && (
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-center gap-3">
-                            <span className="h-px w-8 bg-[#C88A1A]/40 dark:bg-[#FFBB35]/35" aria-hidden="true" />
-                            <h3 className="text-[11.5px] font-bold uppercase tracking-[2px] text-[#A87112] dark:text-[#FFBB35]">
-                              Track Leadership
-                            </h3>
-                            <span className="h-px w-8 bg-[#C88A1A]/40 dark:bg-[#FFBB35]/35" aria-hidden="true" />
-                          </div>
-
-                          <div className="flex flex-wrap justify-center items-stretch gap-5">
-                            {heads.map((member) => (
-                              <div
-                                key={member.id}
-                                className="w-full max-w-[300px] sm:w-[calc(50%-10px)] sm:max-w-[270px] lg:w-[260px]"
-                              >
-                                <TeamMemberCard
-                                  member={member}
-                                  trackAccent={identity.accentColor}
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Core Team */}
-                      {coreTeam.length > 0 && (
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-center gap-3">
-                            <span className="h-px w-8 bg-slate-400/35" aria-hidden="true" />
-                            <h3 className="text-[11.5px] font-bold uppercase tracking-[2px] text-[#64748B] dark:text-[#9CB0C9]">
-                              Core Team ({coreTeam.length})
-                            </h3>
-                            <span className="h-px w-8 bg-slate-400/35" aria-hidden="true" />
-                          </div>
-
-                          <div className="flex flex-wrap justify-center items-stretch gap-5">
-                            {coreTeam.map((member) => (
-                              <div
-                                key={member.id}
-                                className="w-full max-w-[300px] sm:w-[calc(50%-10px)] sm:max-w-[260px] lg:w-[calc(25%-15px)] lg:max-w-[245px]"
-                              >
-                                <TeamMemberCard
-                                  member={member}
-                                  trackAccent={identity.accentColor}
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* Bottom Aswan Nile Silhouette & Sweeping Gold Ribbon (Reference Signature) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-32 sm:h-40 overflow-hidden"
+                  >
+                    <div
+                      className="absolute inset-0 bg-cover bg-bottom opacity-20 dark:opacity-35"
+                      style={{ backgroundImage: "url('/redesign/nile.webp')" }}
+                    />
+                    <div
+                      className="absolute inset-0 dark:hidden"
+                      style={{
+                        background:
+                          "linear-gradient(180deg, #FFFFFF 0%, rgba(255,255,255,0.45) 65%, rgba(255,255,255,0.15) 100%)",
+                      }}
+                    />
+                    <div
+                      className="hidden dark:block absolute inset-0"
+                      style={{
+                        background:
+                          "linear-gradient(180deg, #07162A 0%, rgba(7,22,42,0.35) 65%, rgba(7,22,42,0.1) 100%)",
+                      }}
+                    />
+                    <svg
+                      viewBox="0 0 1440 160"
+                      preserveAspectRatio="none"
+                      className="absolute inset-x-0 bottom-0 w-full h-24 sm:h-32"
+                    >
+                      <path
+                        d="M 620 160 Q 980 120 1440 18 L 1440 160 Z"
+                        fill="#05101F"
+                        fillOpacity="0.88"
+                      />
+                      <path
+                        d="M 615 160 Q 990 120 1440 24"
+                        fill="none"
+                        stroke="url(#cardGoldRibbon)"
+                        strokeWidth="4"
+                      />
+                      <path
+                        d="M 860 160 Q 1160 132 1440 62"
+                        fill="none"
+                        stroke="#FFBB35"
+                        strokeOpacity="0.4"
+                        strokeWidth="2"
+                      />
+                      <defs>
+                        <linearGradient id="cardGoldRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#FFBB35" stopOpacity="0.2" />
+                          <stop offset="55%" stopColor="#FFBB35" stopOpacity="0.95" />
+                          <stop offset="100%" stopColor="#FFE08A" stopOpacity="1" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
                 </section>
               );
             })}
@@ -579,19 +633,28 @@ function PublicTeamsContent() {
       </main>
 
       {/* Minimal Institutional Footer */}
-      <footer className="mt-auto w-full bg-[#F1ECE1] dark:bg-[#061526] text-[#475569] dark:text-[#D5DFEB] border-t border-[#D6C8AF] dark:border-slate-400/20">
-        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%] py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
+      <footer className="mt-auto w-full bg-[#F1ECE1] dark:bg-[#051222] text-[#475569] dark:text-[#D5DFEB] border-t border-[#D6C8AF] dark:border-white/10">
+        <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
           <p className="font-medium text-[#334155] dark:text-[#D5DFEB]">
             © {new Date().getFullYear()} EELU Aswan Student Branch
           </p>
           <div className="flex items-center gap-4">
-            <Link href="/" className="font-semibold hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors">
+            <Link
+              href="/"
+              className="font-semibold hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors"
+            >
               Home
             </Link>
-            <Link href="/register" className="font-semibold hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors">
+            <Link
+              href="/register"
+              className="font-semibold hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors"
+            >
               Apply Now
             </Link>
-            <Link href="/login" className="font-semibold hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors">
+            <Link
+              href="/login"
+              className="font-semibold hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors"
+            >
               Portal Sign In
             </Link>
           </div>
@@ -605,7 +668,7 @@ export default function PublicTeamsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#061526] flex items-center justify-center text-sm text-[#9CB0C9]">
+        <div className="min-h-screen bg-[#051222] flex items-center justify-center text-sm text-[#9CB0C9]">
           Loading Track Teams...
         </div>
       }
