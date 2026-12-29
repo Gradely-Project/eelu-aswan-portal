@@ -87,16 +87,16 @@ function RoleMemberCard({ member }: { member: PublicTeamMember }) {
 
   return (
     <article
-      className="group relative overflow-hidden rounded-[18px] px-6 py-7 flex flex-col items-center text-center transition-transform duration-200 hover:-translate-y-1 bg-white dark:bg-[#081A30]"
+      className="group relative overflow-hidden rounded-[16px] px-4 py-5 flex flex-col items-center text-center transition-transform duration-200 hover:-translate-y-1 bg-white dark:bg-[#081A30]"
       style={{
         border: `1.5px solid ${theme.border}`,
-        boxShadow: `0 12px 32px ${theme.glow}`,
+        boxShadow: `0 10px 26px ${theme.glow}`,
       }}
     >
       {/* Top-Left Diagonal Corner Sheen (Reference Signature) */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -top-10 -left-10 w-36 h-36 rotate-45 opacity-80 dark:opacity-100"
+        className="pointer-events-none absolute -top-9 -left-9 w-28 h-28 rotate-45 opacity-80 dark:opacity-100"
         style={{
           background: `linear-gradient(135deg, ${theme.cornerStrong} 0%, ${theme.cornerSoft} 45%, transparent 72%)`,
         }}
@@ -104,7 +104,7 @@ function RoleMemberCard({ member }: { member: PublicTeamMember }) {
       {/* Bottom-Right Diagonal Corner Sheen */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-10 -right-10 w-36 h-36 rotate-45 opacity-80 dark:opacity-100"
+        className="pointer-events-none absolute -bottom-9 -right-9 w-28 h-28 rotate-45 opacity-80 dark:opacity-100"
         style={{
           background: `linear-gradient(315deg, ${theme.cornerStrong} 0%, ${theme.cornerSoft} 45%, transparent 72%)`,
         }}
@@ -112,10 +112,10 @@ function RoleMemberCard({ member }: { member: PublicTeamMember }) {
 
       {/* Circular Portrait Avatar with Role-Colored Ring */}
       <div
-        className="relative z-10 w-28 h-28 rounded-full overflow-hidden flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.03] bg-[#061426]"
+        className="relative z-10 w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-full overflow-hidden flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-[1.03] bg-[#061426]"
         style={{
-          border: `3.5px solid ${theme.ring}`,
-          boxShadow: `0 0 0 4px ${theme.cornerSoft}`,
+          border: `3px solid ${theme.ring}`,
+          boxShadow: `0 0 0 3px ${theme.cornerSoft}`,
         }}
       >
         {member.photoDataUrl ? (
@@ -128,7 +128,7 @@ function RoleMemberCard({ member }: { member: PublicTeamMember }) {
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-[#0E2440] to-[#061426]">
             <span
-              className="text-2xl font-extrabold tracking-tight select-none"
+              className="text-xl font-extrabold tracking-tight select-none"
               style={{ color: theme.ring }}
             >
               {getInitials(member.name)}
@@ -139,7 +139,7 @@ function RoleMemberCard({ member }: { member: PublicTeamMember }) {
 
       {/* Solid Role Pill Badge */}
       <span
-        className="relative z-10 mt-5 inline-flex items-center justify-center px-4 py-1 rounded-full text-[11.5px] font-extrabold uppercase tracking-[1.2px] shadow-sm"
+        className="relative z-10 mt-3.5 inline-flex items-center justify-center px-3.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-[1.1px] shadow-sm"
         style={{
           backgroundColor: theme.badgeBg,
           color: theme.badgeText,
@@ -151,29 +151,37 @@ function RoleMemberCard({ member }: { member: PublicTeamMember }) {
       {/* Member Name */}
       <h4
         dir="auto"
-        className="relative z-10 mt-3.5 inline-flex items-center justify-center gap-2 text-[17px] sm:text-[18px] font-bold leading-snug text-[#061526] dark:text-white"
+        className="relative z-10 mt-2.5 inline-flex items-center justify-center gap-1.5 text-[15px] sm:text-[16px] font-bold leading-snug text-[#061526] dark:text-white"
       >
-        <User className="w-4 h-4 shrink-0 text-[#64748B] dark:text-[#CBD5E1]" aria-hidden="true" />
+        <User className="w-3.5 h-3.5 shrink-0 text-[#64748B] dark:text-[#CBD5E1]" aria-hidden="true" />
         <span className="line-clamp-2">{member.name}</span>
       </h4>
 
-      {/* LinkedIn CTA Button (Reference Style) */}
+      {/* LinkedIn CTA Button (Active when URL is set, subtle placeholder slot when not added yet) */}
       {member.linkedinUrl ? (
         <a
           href={member.linkedinUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${member.name} on LinkedIn`}
-          className="relative z-10 mt-4 inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg bg-[#1D63B8] hover:bg-[#0A66C2] text-white text-[13px] font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
+          className="relative z-10 mt-3 inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#1D63B8] hover:bg-[#0A66C2] text-white text-[12px] font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
         >
-          <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] bg-white text-[#0A66C2] text-[10px] font-black leading-none">
+          <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-white text-[#0A66C2] text-[9.5px] font-black leading-none">
             in
           </span>
           <span>LinkedIn</span>
-          <ExternalLink className="w-3.5 h-3.5 opacity-90" aria-hidden="true" />
+          <ExternalLink className="w-3 h-3 opacity-90" aria-hidden="true" />
         </a>
       ) : (
-        <div className="relative z-10 mt-4 h-9" aria-hidden="true" />
+        <span
+          title="LinkedIn profile not added yet"
+          className="relative z-10 mt-3 inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-lg border border-slate-300/60 dark:border-white/15 bg-slate-100/70 dark:bg-white/[0.04] text-slate-400 dark:text-slate-400/75 text-[12px] font-semibold select-none"
+        >
+          <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-slate-400/40 dark:bg-white/20 text-white text-[9.5px] font-black leading-none">
+            in
+          </span>
+          <span>LinkedIn</span>
+        </span>
       )}
     </article>
   );
@@ -514,7 +522,7 @@ function PublicTeamsContent() {
                   className="relative overflow-hidden rounded-[24px] border border-[#D9C79E] dark:border-[#FFBB35]/30 bg-white dark:bg-[#07162A] shadow-[0_18px_50px_rgba(0,0,0,0.08)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
                 >
                   {/* Card Content */}
-                  <div className="relative z-10 p-6 sm:p-8 lg:p-10 pb-24 sm:pb-32">
+                  <div className="relative z-10 p-5 sm:p-7 lg:p-8 pb-16 sm:pb-24">
                     {/* Track Header Row */}
                     <div className="flex items-center gap-4 pb-6 border-b border-[#E2D7C3] dark:border-white/10">
                       <div
@@ -566,11 +574,11 @@ function PublicTeamsContent() {
                         Track team roster will be announced soon.
                       </p>
                     ) : (
-                      <div className="flex flex-wrap justify-center items-stretch gap-6">
+                      <div className="flex flex-wrap justify-center items-stretch gap-5">
                         {track.members.map((member) => (
                           <div
                             key={member.id}
-                            className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] max-w-[360px]"
+                            className="w-full max-w-[270px] sm:w-[245px] lg:w-[260px]"
                           >
                             <RoleMemberCard member={member} />
                           </div>
