@@ -50,10 +50,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No valid file uploaded." }, { status: 400 });
     }
 
-    // Limit size to 25MB
-    if (file.size > 25 * 1024 * 1024) {
+    // Strict 4MB limit to protect Supabase Storage/Egress quota and stay under Vercel's 4.5MB serverless body cap
+    const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
+    if (file.size > MAX_FILE_SIZE_BYTES) {
       logSecurityEvent("UPLOAD_BLOCKED", { userId: user.id, reason: "FILE_TOO_LARGE", size: file.size });
-      return NextResponse.json({ error: "File size exceeds 25MB limit." }, { status: 400 });
+      return NextResponse.json(
+        {
+          error:
+            "File size exceeds the 4 MB limit. To save storage and bandwidth, please upload larger files to Google Drive and use the 'Web URL / Drive Link' tab.",
+        },
+        { status: 400 }
+      );
     }
 
     // Block dangerous MIME types (XSS / executable payloads)
