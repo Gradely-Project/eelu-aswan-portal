@@ -9,7 +9,6 @@ import {
   Clock,
   Menu,
   Moon,
-  Search,
   Sun,
   Users,
   X,
@@ -153,7 +152,6 @@ function PublicTeamsContent() {
   const [tracks, setTracks] = useState<PublicTrackTeam[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTrackId, setSelectedTrackId] = useState<string>(initialTrack);
-  const [searchQuery, setSearchQuery] = useState("");
   const [isDark, setIsDark] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -198,23 +196,8 @@ function PublicTeamsContent() {
   );
 
   const visibleTracks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return tracks
-      .filter((t) => selectedTrackId === "ALL" || t.id === selectedTrackId)
-      .map((t) => {
-        if (!q) return t;
-        const trackMatch = t.name.toLowerCase().includes(q);
-        const filteredMembers = trackMatch
-          ? t.members
-          : t.members.filter(
-              (m) =>
-                m.name.toLowerCase().includes(q) ||
-                roleLabel(m.trackTeamRole).toLowerCase().includes(q)
-            );
-        return { ...t, members: filteredMembers };
-      })
-      .filter((t) => !q || t.name.toLowerCase().includes(q) || t.members.length > 0);
-  }, [tracks, selectedTrackId, searchQuery]);
+    return tracks.filter((t) => selectedTrackId === "ALL" || t.id === selectedTrackId);
+  }, [tracks, selectedTrackId]);
 
   return (
     <div
@@ -255,6 +238,12 @@ function PublicTeamsContent() {
             >
               Tracks
             </Link>
+            <Link
+              href="/#governance-section"
+              className="py-2 text-[15px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#061526] dark:hover:text-white transition-colors"
+            >
+              Our Team
+            </Link>
             <span className="relative py-2 text-[15px] font-bold text-[#061526] dark:text-white">
               Track Teams
               <span
@@ -262,12 +251,6 @@ function PublicTeamsContent() {
                 className="absolute left-0 right-0 -bottom-0.5 h-[3px] rounded-full bg-[#FFBB35]"
               />
             </span>
-            <Link
-              href="/#governance-section"
-              className="py-2 text-[15px] font-semibold text-[#475569] dark:text-[#CBD5E1] hover:text-[#061526] dark:hover:text-white transition-colors"
-            >
-              Leadership
-            </Link>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
@@ -328,8 +311,11 @@ function PublicTeamsContent() {
               onClick={() => setMobileMenuOpen(false)}
               className="block py-2.5 px-2 rounded-lg text-[15px] font-semibold"
             >
-              Leadership
+              Our Team
             </Link>
+            <span className="block py-2.5 px-2 rounded-lg text-[15px] font-bold text-[#A87112] dark:text-[#FFBB35]">
+              Track Teams
+            </span>
           </div>
         )}
       </header>
@@ -390,9 +376,9 @@ function PublicTeamsContent() {
         </div>
       </section>
 
-      {/* Filter & Search Bar */}
+      {/* Track Filter Bar */}
       <section className="sticky top-[80px] sm:top-[88px] z-30 border-b border-[#E2D7C3] dark:border-white/10 bg-[#F7F5EE]/95 dark:bg-[#061526]/95 backdrop-blur-md">
-        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%] py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%] py-3.5 flex items-center">
           {/* Track Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
             <button
@@ -433,18 +419,6 @@ function PublicTeamsContent() {
               );
             })}
           </div>
-
-          {/* Member / Track Search */}
-          <div className="relative w-full md:w-72 shrink-0">
-            <Search className="w-4 h-4 text-[#64748B] dark:text-[#9CB0C9] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search member or track..."
-              className="w-full h-10 rounded-xl border border-[#D6C8AF] dark:border-white/15 bg-white dark:bg-[#0A1A2F] pl-10 pr-3.5 text-sm text-[#061526] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-[#8FA3B8] focus:outline-none focus:border-[#FFBB35]"
-            />
-          </div>
         </div>
       </section>
 
@@ -468,10 +442,7 @@ function PublicTeamsContent() {
             </p>
             <button
               type="button"
-              onClick={() => {
-                setSelectedTrackId("ALL");
-                setSearchQuery("");
-              }}
+              onClick={() => setSelectedTrackId("ALL")}
               className="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-[#FFBB35] px-5 text-sm font-bold text-[#061526] cursor-pointer"
             >
               Show All Tracks
