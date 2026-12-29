@@ -310,9 +310,21 @@ export default function SessionsPage() {
   const [addingMaterial, setAddingMaterial] = useState(false);
   const [materialError, setMaterialError] = useState<string | null>(null);
 
+  const MAX_DIRECT_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB cap to protect Supabase Storage & Egress
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Instant client-side size check before wasting any upload bandwidth
+    if (file.size > MAX_DIRECT_UPLOAD_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setMaterialError(
+        `File is ${sizeMb} MB — maximum direct upload is 4 MB to protect platform storage & bandwidth. Please upload it to Google Drive and paste the link in "Web URL / Drive Link".`
+      );
+      e.target.value = "";
+      return;
+    }
 
     setUploadingFile(true);
     setMaterialError(null);
@@ -1599,6 +1611,9 @@ export default function SessionsPage() {
                         <UploadCloud className="w-7 h-7 text-[#48D5F5] mb-1.5" />
                         <span className="text-xs font-bold text-[#F5F7FB]">Choose document, presentation or image</span>
                         <span className="text-[10px] text-[#8FA4BD] mt-0.5">Supports PDF, Word (.docx), PowerPoint, PNG/JPG, ZIP</span>
+                        <span className="mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FFBE38]/15 border border-[#FFBE38]/35 text-[10px] font-bold text-[#FFBE38]">
+                          Max 4 MB · Use Google Drive link for larger files
+                        </span>
                       </>
                     )}
                   </label>
