@@ -894,89 +894,108 @@ export default function LandingPage() {
               ))}
             </div>
           )}
-
-          {/* Dedicated Track Teams Directory Callout (Links to Public /teams Page) */}
-          <div className="mt-12 sm:mt-14 rounded-2xl border border-[#D6C8AF] dark:border-[#FFBB35]/25 bg-white dark:bg-[#0A1A2F]/90 px-6 py-6 sm:px-8 sm:py-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-sm">
-            <div className="space-y-1.5 max-w-2xl">
-              <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[2px] text-[#A87112] dark:text-[#FFBB35]">
-                Technical Tracks Directory
-              </p>
-              <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#061526] dark:text-white">
-                Meet Our Track Teams
-              </h3>
-              <p className="text-sm sm:text-[15px] text-[#475569] dark:text-[#B8C7D9]">
-                Explore the Track Heads, Vice Heads, and Core Team members leading every training track at EELU Aswan Student Branch.
-              </p>
-            </div>
-            <Link
-              href="/teams"
-              className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.98] px-6 text-sm sm:text-[15px] font-bold text-[#061526] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
-            >
-              <span>Explore Track Teams</span>
-              <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-            </Link>
-          </div>
         </div>
       </section>
 
-      {/* 05 — MINIMAL INTEGRATED FOOTER (03_Leadership.png) */}
-      <footer className="mt-auto w-full bg-[#F1ECE1] dark:bg-[#061526] text-[#475569] dark:text-[#D5DFEB] transition-colors duration-200">
+      {/* 05 — UNIFIED EDITORIAL ASWAN FOOTER */}
+      <footer className="mt-auto w-full border-t border-[#D6C8AF] dark:border-white/10 bg-[#F1ECE1] dark:bg-[#051222] text-[#475569] dark:text-[#D5DFEB] transition-colors duration-200">
         <div className="mx-auto w-full max-w-[1760px] px-5 sm:px-[4.5%]">
-          {/* Row 1: Connect with us + Facebook / LinkedIn Outlined Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#D6C8AF] dark:border-slate-400/20 py-7">
-            <span className="text-lg sm:text-xl font-bold text-[#061526] dark:text-white">
-              Connect with us
-            </span>
-
-            <div className="flex flex-wrap items-center justify-center gap-3.5">
-              <a
-                href="https://www.facebook.com/profile.php?id=61582710984657"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex h-11 items-center gap-2.5 rounded-xl border border-[#061526]/40 dark:border-white/60 bg-transparent px-5 text-sm sm:text-[15px] font-semibold text-[#061526] dark:text-white hover:border-[#1877F2] hover:bg-[#1877F2]/10 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
-                title="EELU Aswan Student Branch on Facebook"
+          {/* Top 3-Column Editorial Band: Track Teams CTA | Golden Aswan Felucca Artwork | Connect With Us */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(260px,1.05fr)_minmax(280px,1.6fr)_minmax(210px,0.85fr)] items-center gap-8 lg:gap-10 py-10 sm:py-12">
+            {/* Left: Meet Our Track Teams CTA */}
+            <div className="flex flex-col items-start text-left">
+              <h3 className="text-[clamp(30px,3.2vw,44px)] font-extrabold tracking-tight leading-[1.06] text-[#061526] dark:text-white">
+                Meet Our
+                <span className="block text-[#C88A1A] dark:text-[#FFBB35]">
+                  Track Teams
+                </span>
+              </h3>
+              <p className="mt-3 text-sm sm:text-[15px] leading-relaxed text-[#475569] dark:text-[#B8C7D9] max-w-xs">
+                Get to know the people behind each technical track.
+              </p>
+              <Link
+                href="/teams"
+                className="group mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.98] px-6 text-sm sm:text-[15px] font-bold text-[#061526] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
               >
-                <svg className="h-5 w-5 fill-[#1877F2]" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                </svg>
-                <span>Facebook</span>
-                <ArrowUpRight className="h-4 w-4 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-              </a>
+                <span>Explore Track Teams</span>
+                <ArrowUpRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
 
-              <a
-                href="https://www.linkedin.com/in/eelu-aswan-student-branch-842546414/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex h-11 items-center gap-2.5 rounded-xl border border-[#061526]/40 dark:border-white/60 bg-transparent px-5 text-sm sm:text-[15px] font-semibold text-[#061526] dark:text-white hover:border-[#0A66C2] hover:bg-[#0A66C2]/10 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
-                title="EELU Aswan Student Branch on LinkedIn"
-              >
-                <svg className="h-5 w-5 fill-[#0A66C2]" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-                </svg>
-                <span>LinkedIn</span>
-                <ArrowUpRight className="h-4 w-4 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
-              </a>
+            {/* Center: Golden Aswan Felucca & Philae Skyline Illustration */}
+            <div className="flex items-center justify-center">
+              <img
+                src="/redesign/aswan-skyline.png"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                className="w-full max-w-[560px] max-h-48 sm:max-h-56 object-contain select-none pointer-events-none opacity-95"
+              />
+            </div>
+
+            {/* Right: Connect With Us */}
+            <div className="flex flex-col items-start lg:items-end text-left lg:text-right">
+              <div className="flex flex-col items-start space-y-4">
+                <p className="text-[11.5px] sm:text-xs font-extrabold uppercase tracking-[2.4px] text-[#A87112] dark:text-[#FFBB35]">
+                  Connect With Us
+                </p>
+
+                <a
+                  href="https://www.facebook.com/profile.php?id=61582710984657"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="EELU Aswan Student Branch on Facebook"
+                  className="group inline-flex items-center gap-3 text-[16px] sm:text-[17px] font-bold text-[#061526] dark:text-white hover:text-[#1877F2] dark:hover:text-[#FFBB35] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded-lg"
+                >
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#061526] dark:bg-white text-white dark:text-[#051222] group-hover:bg-[#1877F2] group-hover:text-white transition-colors shrink-0">
+                    <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M13.5 21v-8.2h2.7l.4-3.2h-3.1V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.4H7.5v3.2h2.7V21h3.3z" />
+                    </svg>
+                  </span>
+                  <span>Facebook</span>
+                  <ArrowUpRight className="h-4 w-4 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                </a>
+
+                <a
+                  href="https://www.linkedin.com/in/eelu-aswan-student-branch-842546414/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="EELU Aswan Student Branch on LinkedIn"
+                  className="group inline-flex items-center gap-3 text-[16px] sm:text-[17px] font-bold text-[#061526] dark:text-white hover:text-[#0A66C2] dark:hover:text-[#FFBB35] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded-lg"
+                >
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#061526] dark:bg-white text-white dark:text-[#051222] group-hover:bg-[#0A66C2] group-hover:text-white transition-colors shrink-0">
+                    <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.45 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+                    </svg>
+                  </span>
+                  <span>LinkedIn</span>
+                  <ArrowUpRight className="h-4 w-4 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
 
-          {/* Row 2: Copyright + Developer Credit */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#D6C8AF] dark:border-slate-400/20 py-6 text-sm">
+          {/* Bottom Copyright & Developer Credit Row */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#D6C8AF] dark:border-white/15 py-6 pr-0 sm:pr-14 text-sm">
             <p className="font-medium text-[#334155] dark:text-[#D5DFEB]">
               © {new Date().getFullYear()} EELU Aswan Student Branch
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 text-[#475569] dark:text-[#D5DFEB]">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[#475569] dark:text-[#9CB0C9]">
               <span>Developed by</span>
               <a
                 href="https://www.linkedin.com/in/abdelrahman-mahmoud-6912801a0"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Abdelrahman Mahmoud on LinkedIn"
-                className="group inline-flex items-center gap-2 rounded-full border border-[#0A66C2]/50 bg-[#0A66C2]/10 dark:bg-[#0A66C2]/20 px-3.5 py-1.5 text-xs sm:text-sm font-bold text-[#0A66C2] dark:text-white hover:border-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
+                className="group inline-flex items-center gap-2 font-bold text-[#061526] dark:text-white hover:text-[#0A66C2] dark:hover:text-[#FFBB35] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded"
               >
-                <svg className="h-4 w-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
-                </svg>
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#061526] dark:bg-white text-white dark:text-[#051222] text-[11px] font-black leading-none group-hover:bg-[#0A66C2] group-hover:text-white transition-colors">
+                  in
+                </span>
                 <span>Abdelrahman Mahmoud</span>
                 <ArrowUpRight className="h-3.5 w-3.5 opacity-80 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </a>
