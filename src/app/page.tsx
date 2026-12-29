@@ -454,8 +454,8 @@ export default function LandingPage() {
       className="min-h-screen landing-root bg-[#F8F6F0] dark:bg-[#061526] text-[#061526] dark:text-[#FFFFFF] flex flex-col selection:bg-[#FFBB35] selection:text-[#061526] relative transition-colors duration-200 overflow-x-clip"
     >
       {/* 01 — STICKY NAVIGATION BAR (01_Home.png) */}
-      <header className="sticky top-0 z-50 h-20 sm:h-[92px] w-full bg-white/95 dark:bg-[#071522]/95 backdrop-blur-md border-b border-[#E2D7C3] dark:border-slate-400/20 transition-colors duration-200">
-        <div className="mx-auto flex h-full max-w-[1760px] items-center justify-between px-5 sm:px-[4.5%]">
+      <header className="sticky top-0 z-50 h-[72px] sm:h-[92px] w-full bg-white/95 dark:bg-[#071522]/95 backdrop-blur-md border-b border-[#E2D7C3] dark:border-slate-400/20 transition-colors duration-200">
+        <div className="mx-auto flex h-full max-w-[1760px] items-center justify-between gap-2 px-3.5 sm:px-[4.5%]">
           {/* Left: Official Logo + Thin Vertical Separator + Two-Line Branch Identity */}
           <Link
             href="/"
@@ -463,9 +463,9 @@ export default function LandingPage() {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="flex items-center gap-3.5 sm:gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded-lg"
+            className="flex items-center gap-2.5 sm:gap-4 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded-lg"
           >
-            <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm border border-[#E2D7C3] dark:border-transparent">
+            <div className="flex h-9 w-9 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1 sm:p-1.5 shadow-sm border border-[#E2D7C3] dark:border-transparent">
               <Image
                 src="/logo_icon.png"
                 alt="EELU Aswan Student Branch Official Logo"
@@ -475,12 +475,12 @@ export default function LandingPage() {
                 priority
               />
             </div>
-            <span className="h-9 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
+            <span className="hidden sm:block h-9 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
             <div className="flex flex-col min-w-0">
-              <span className="text-[16px] sm:text-[22px] font-bold tracking-tight text-[#061526] dark:text-white leading-tight whitespace-nowrap">
+              <span className="text-[15px] sm:text-[22px] font-bold tracking-tight text-[#061526] dark:text-white leading-tight truncate">
                 EELU Aswan
               </span>
-              <span className="text-[11px] sm:text-[14px] font-medium text-[#475569] dark:text-[#D5DFEB] leading-tight whitespace-nowrap">
+              <span className="text-[10.5px] sm:text-[14px] font-medium text-[#475569] dark:text-[#D5DFEB] leading-tight truncate">
                 Student Branch
               </span>
             </div>
@@ -530,7 +530,7 @@ export default function LandingPage() {
           </nav>
 
           {/* Right: Gold Sun/Moon Theme Icon + Vertical Separator + White Outlined Sign In Button */}
-          <div className="flex items-center gap-2 sm:gap-5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-5 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
@@ -539,9 +539,9 @@ export default function LandingPage() {
               className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg text-[#C88A1A] dark:text-[#FFBB35] hover:bg-[#FFBB35]/10 transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35]"
             >
               {isDark ? (
-                <Sun className="h-[20px] w-[20px] sm:h-[22px] sm:w-[22px]" strokeWidth={2} aria-hidden="true" />
+                <Sun className="h-[19px] w-[19px] sm:h-[22px] sm:w-[22px]" strokeWidth={2} aria-hidden="true" />
               ) : (
-                <Moon className="h-[20px] w-[20px] sm:h-[22px] sm:w-[22px]" strokeWidth={2} aria-hidden="true" />
+                <Moon className="h-[19px] w-[19px] sm:h-[22px] sm:w-[22px]" strokeWidth={2} aria-hidden="true" />
               )}
             </button>
 
@@ -556,7 +556,7 @@ export default function LandingPage() {
 
             <Link
               href="/register"
-              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.98] px-3 sm:px-5 text-xs sm:text-[15px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071522]"
+              className="hidden sm:inline-flex h-9 sm:h-11 items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] active:scale-[0.98] px-3 sm:px-5 text-xs sm:text-[15px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071522]"
             >
               Sign Up
             </Link>
@@ -567,7 +567,7 @@ export default function LandingPage() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-label="Toggle navigation menu"
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-slate-400/30 text-[#061526] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-slate-400/30 text-[#061526] dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>

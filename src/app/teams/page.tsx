@@ -234,21 +234,21 @@ function PublicTeamsContent() {
       style={{ fontFamily: "'Outfit', 'Inter', system-ui, sans-serif" }}
     >
       {/* Sticky Public Header — Exact Homepage Nav Order */}
-      <header className="sticky top-0 z-50 w-full h-[80px] sm:h-[86px] border-b border-[#E2D7C3] dark:border-white/10 bg-white/95 dark:bg-[#061322]/95 backdrop-blur-md transition-colors duration-200">
-        <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-3 shrink-0 group">
-            <div className="h-11 w-11 rounded-xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0">
+      <header className="sticky top-0 z-50 w-full h-[72px] sm:h-[86px] border-b border-[#E2D7C3] dark:border-white/10 bg-white/95 dark:bg-[#061322]/95 backdrop-blur-md transition-colors duration-200">
+        <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-2 px-3.5 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
+            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0">
               <img
                 src="/logo.jpeg"
                 alt="EELU Aswan Student Branch"
                 className="h-full w-full object-cover"
               />
             </div>
-            <div className="leading-tight">
-              <p className="text-[17px] sm:text-[18px] font-extrabold tracking-tight text-[#061526] dark:text-white">
+            <div className="leading-tight min-w-0">
+              <p className="text-[15px] sm:text-[18px] font-extrabold tracking-tight text-[#061526] dark:text-white truncate">
                 EELU Aswan
               </p>
-              <p className="text-[11.5px] sm:text-[12px] font-medium text-[#64748B] dark:text-[#9CB0C9]">
+              <p className="text-[10.5px] sm:text-[12px] font-medium text-[#64748B] dark:text-[#9CB0C9] truncate">
                 Student Branch
               </p>
             </div>
@@ -282,7 +282,7 @@ function PublicTeamsContent() {
             </span>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3.5 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
@@ -290,20 +290,20 @@ function PublicTeamsContent() {
               aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
               className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg text-[#C88A1A] dark:text-[#FFBB35] hover:bg-[#FFBB35]/10 transition-colors cursor-pointer"
             >
-              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              {isDark ? <Sun className="h-[19px] w-[19px] sm:h-5 sm:w-5" /> : <Moon className="h-[19px] w-[19px] sm:h-5 sm:w-5" />}
             </button>
 
             <span className="hidden sm:block h-6 w-px bg-[#CBD5E1] dark:bg-slate-400/25" aria-hidden="true" />
 
             <Link
               href="/login"
-              className="inline-flex h-9 sm:h-10 items-center justify-center rounded-full border border-[#061526]/65 dark:border-white/75 px-4 sm:px-5 text-xs sm:text-[14px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 transition-colors"
+              className="inline-flex h-9 sm:h-10 items-center justify-center rounded-full border border-[#061526]/65 dark:border-white/75 px-3 sm:px-5 text-xs sm:text-[14px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 transition-colors"
             >
               Sign In
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-9 sm:h-10 items-center justify-center rounded-full bg-[#FFBB35] hover:bg-[#FFD166] px-4 sm:px-5 text-xs sm:text-[14px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-colors"
+              className="hidden sm:inline-flex h-9 sm:h-10 items-center justify-center rounded-full bg-[#FFBB35] hover:bg-[#FFD166] px-4 sm:px-5 text-xs sm:text-[14px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-colors"
             >
               Sign Up
             </Link>
@@ -312,7 +312,7 @@ function PublicTeamsContent() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-slate-400/30 text-[#061526] dark:text-white cursor-pointer"
+              className="md:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-slate-400/30 text-[#061526] dark:text-white cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -345,6 +345,15 @@ function PublicTeamsContent() {
             <span className="block py-2.5 px-2 rounded-lg text-[15px] font-bold text-[#A87112] dark:text-[#FFBB35]">
               Track Teams
             </span>
+            <div className="pt-2 border-t border-[#E2D7C3] dark:border-slate-400/20">
+              <Link
+                href="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-11 w-full items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] text-[15px] font-bold text-[#061526] shadow-sm transition-colors"
+              >
+                Sign Up
+              </Link>
+            </div>
           </div>
         )}
       </header>

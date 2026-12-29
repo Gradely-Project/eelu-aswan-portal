@@ -443,11 +443,11 @@ export default function TopNav({
   return (
     <>
       
-          <header className="student-topbar w-full sticky top-0 z-40 h-[76px] sm:h-[84px] no-print select-none transition-colors duration-200">
-            <div className="portal-shell-container h-full flex items-center justify-between gap-3 sm:gap-4">
+          <header className="student-topbar w-full sticky top-0 z-40 h-[68px] sm:h-[84px] no-print select-none transition-colors duration-200">
+            <div className="portal-shell-container h-full flex items-center justify-between gap-2 sm:gap-4">
               {/* Brand: Official EELU Aswan Logo + Divider + Title */}
-              <Link href="/dashboard" className="flex items-center gap-3.5 group shrink-0">
-                <div className="w-[42px] h-[42px] sm:w-[44px] sm:h-[44px] rounded-[11px] bg-white p-1.5 shadow-sm flex items-center justify-center shrink-0">
+              <Link href="/dashboard" className="flex items-center gap-2.5 sm:gap-3.5 group min-w-0">
+                <div className="w-9 h-9 sm:w-[44px] sm:h-[44px] rounded-[10px] sm:rounded-[11px] bg-white p-1 sm:p-1.5 shadow-sm flex items-center justify-center shrink-0">
                   <Image
                     src="/logo_icon.png"
                     alt="EELU Aswan Student Branch"
@@ -457,12 +457,12 @@ export default function TopNav({
                     priority
                   />
                 </div>
-                <span className="h-9 w-px bg-[var(--sp-line)]" aria-hidden="true" />
-                <div className="flex flex-col">
-                  <span className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] leading-[1.15] text-[var(--sp-ink)]">
+                <span className="hidden sm:block h-9 w-px bg-[var(--sp-line)]" aria-hidden="true" />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[15px] sm:text-[19px] font-bold tracking-[-0.02em] leading-[1.15] text-[var(--sp-ink)] truncate">
                     EELU Aswan
                   </span>
-                  <span className="text-[12.5px] sm:text-[13px] font-normal text-[var(--sp-muted)] leading-tight mt-0.5">
+                  <span className="text-[10.5px] sm:text-[13px] font-normal text-[var(--sp-muted)] leading-tight mt-0.5 truncate">
                     Student Branch
                   </span>
                 </div>
@@ -495,7 +495,7 @@ export default function TopNav({
               </nav>
 
               {/* Right Tools: Track Selector (when applicable), Theme Toggle, Notifications, Avatar Menu */}
-              <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-3.5 shrink-0">
                 {/* Role-Scoped Accessible Track Selector (Screen 05) */}
                 {isStudent && user?.enrollments && user.enrollments.length > 1 && onTrackChange && (
                   <div className="hidden md:block">
