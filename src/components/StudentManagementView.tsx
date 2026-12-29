@@ -8,6 +8,11 @@ import AdminShell from "@/components/AdminShell";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import TrackSelector from "@/components/TrackSelector";
 import {
+  fetchMeCached,
+  fetchTracksSummaryCached,
+  getCachedUserSync,
+} from "@/lib/clientCache";
+import {
   GraduationCap,
   Search,
   ArrowLeft,
@@ -80,7 +85,7 @@ export default function StudentManagementView({
   backHref?: string;
 }) {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<any>(() => getCachedUserSync());
   const [authChecked, setAuthChecked] = useState(false);
 
   const [tracks, setTracks] = useState<Array<{ id: string; name: string }>>([]);
@@ -181,37 +186,31 @@ export default function StudentManagementView({
     };
   }, [reviewStudent, submittingReview, confirmState, actionBusyId, passwordModalStudent, savingPassword, deleteStudentTarget, deletingStudent, drawerStudent]);
 
-  // Verify auth & load track list once
+  // Verify auth & load track list using shared deduplicated cache
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        let meRes = await fetch("/api/auth/me", { cache: "no-store" });
-        if (meRes.status >= 500) {
-          await new Promise((r) => setTimeout(r, 600));
-          meRes = await fetch("/api/auth/me", { cache: "no-store" });
-        }
+        const [meRes, tracksList] = await Promise.all([
+          fetchMeCached(),
+          fetchTracksSummaryCached(),
+        ]);
         if (meRes.status === 401) {
           window.location.href = "/login";
           return;
         }
-        const meData = await meRes.json();
-        if (!meData?.user || meData.user.role === "STUDENT") {
+        const me = meRes.user;
+        if (!me || me.role === "STUDENT") {
           router.replace("/dashboard");
           return;
         }
         if (cancelled) return;
-        setUser(meData.user);
-        if (meData.user.role === "INSTRUCTOR" && meData.user.assignedTrackId) {
-          setSelectedTrackId(meData.user.assignedTrackId);
+        setUser(me);
+        setTracks(tracksList);
+        if (me.role === "INSTRUCTOR" && me.assignedTrackId) {
+          setSelectedTrackId(me.assignedTrackId);
         }
         setAuthChecked(true);
-
-        const trkRes = await fetch("/api/tracks?summary=true");
-        if (trkRes.ok && !cancelled) {
-          const trkData = await trkRes.json();
-          setTracks(trkData.tracks || []);
-        }
       } catch {
         if (!cancelled) {
           setLoadError("Unable to verify session. Please retry.");

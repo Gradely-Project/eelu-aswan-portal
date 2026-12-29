@@ -4,6 +4,12 @@ import { Suspense, useEffect, useState, useMemo, useRef, useCallback } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TopNav from "@/components/TopNav";
+import {
+  fetchMeCached,
+  fetchTracksSummaryCached,
+  fetchWithRetry,
+  invalidateClientCaches,
+} from "@/lib/clientCache";
 import StudentPortalView from "@/components/StudentPortalView";
 import StudentManagementView from "@/components/StudentManagementView";
 import BranchSupervisorCard from "@/components/BranchSupervisorCard";
@@ -274,70 +280,51 @@ function DashboardContent() {
     return () => window.removeEventListener("keydown", onKey);
   }, [showBroadcastModal, broadcasting, showCreateTaskModal, creatingTask]);
 
-  // 1. Authenticate user once on mount
+  // 1. Authenticate user & load tracks summary in parallel (eliminates sequential waterfall)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        let meRes = await fetch("/api/auth/me", { cache: "no-store" });
-        if (meRes.status >= 500) {
-          await new Promise((r) => setTimeout(r, 650));
-          meRes = await fetch("/api/auth/me", { cache: "no-store" });
-        }
+        const [meRes, tracksList] = await Promise.all([
+          fetchMeCached(),
+          fetchTracksSummaryCached(),
+        ]);
+
         if (meRes.status === 403) {
+          invalidateClientCaches();
           localStorage.removeItem("eelu_user");
           localStorage.removeItem("eelu_user_role");
           window.location.href = "/login?suspended=1";
           return;
         }
         if (meRes.status === 401) {
+          invalidateClientCaches();
           window.location.href = "/login";
           return;
         }
-        if (!meRes.ok) {
+        if (!meRes.user) {
           if (!cancelled) {
             setRefreshError("Could not verify session. Please retry.");
             setLoading(false);
           }
           return;
         }
-        const meData = await meRes.json();
-        if (!meData?.user) {
-          window.location.href = "/login";
-          return;
-        }
         if (cancelled) return;
 
-        setUser(meData.user);
-        try {
-          localStorage.setItem("eelu_user", JSON.stringify(meData.user));
-          localStorage.setItem("eelu_user_role", meData.user.role);
-        } catch {}
+        setUser(meRes.user);
+        setTracks(tracksList);
 
-        if (meData.user.role === "INSTRUCTOR" && meData.user.assignedTrackId) {
-          setSelectedTrackId(meData.user.assignedTrackId);
+        if (meRes.user.role === "INSTRUCTOR" && meRes.user.assignedTrackId) {
+          setSelectedTrackId(meRes.user.assignedTrackId);
         }
 
-        if (meData.user.role === "STUDENT") {
+        if (meRes.user.role === "STUDENT") {
           setAuthReady(true);
           setLoading(false);
           return;
         }
 
-        // Load tracks summary
-        const trkRes = await fetch("/api/tracks?summary=true");
-        if (trkRes.ok && !cancelled) {
-          const trkData = await trkRes.json();
-          const list = trkData.tracks || [];
-          setTracks(list);
-          try {
-            localStorage.setItem("eelu_tracks_cache", JSON.stringify(list));
-          } catch {}
-        }
-
-        if (!cancelled) {
-          setAuthReady(true);
-        }
+        setAuthReady(true);
       } catch {
         if (!cancelled) {
           setRefreshError("Network error while connecting to portal.");
@@ -404,19 +391,19 @@ function DashboardContent() {
 
     try {
       const [stRes, sessRes, tasksRes, annRes] = await Promise.all([
-        fetch(`/api/admin/pending-students?status=APPROVED&limit=1&${trackParam}`, {
+        fetchWithRetry(`/api/admin/pending-students?status=APPROVED&limit=1&${trackParam}`, {
           cache: "no-store",
           signal: controller.signal,
         }).catch(() => null),
-        fetch(`/api/sessions?${trackParam}`, {
+        fetchWithRetry(`/api/sessions?${trackParam}`, {
           cache: "no-store",
           signal: controller.signal,
         }).catch(() => null),
-        fetch(`/api/tasks?${trackParam}`, {
+        fetchWithRetry(`/api/tasks?${trackParam}`, {
           cache: "no-store",
           signal: controller.signal,
         }).catch(() => null),
-        fetch(`/api/announcements?${trackParam}`, {
+        fetchWithRetry(`/api/announcements?${trackParam}`, {
           cache: "no-store",
           signal: controller.signal,
         }).catch(() => null),

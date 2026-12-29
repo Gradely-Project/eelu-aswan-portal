@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 import TopNav from "@/components/TopNav";
+import {
+  fetchMeCached,
+  fetchTracksSummaryCached,
+  fetchWithRetry,
+  getCachedUserSync,
+} from "@/lib/clientCache";
 import PortalBanner from "@/components/PortalBanner";
 import Link from "next/link";
 import {
@@ -261,9 +267,13 @@ interface UserData {
 }
 
 export default function SessionsPage() {
-  const [user, setUser] = useState<UserData | null>(null);
+  const [user, setUser] = useState<UserData | null>(() => getCachedUserSync());
+  const [authReady, setAuthReady] = useState(false);
   const [tracks, setTracks] = useState<Track[]>([]);
-  const [selectedTrackId, setSelectedTrackId] = useState<string>("ALL");
+  const [selectedTrackId, setSelectedTrackId] = useState<string>(() => {
+    const cached = getCachedUserSync();
+    return cached?.role === "INSTRUCTOR" && cached.assignedTrackId ? cached.assignedTrackId : "ALL";
+  });
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -363,32 +373,37 @@ export default function SessionsPage() {
   const [loadingReports, setLoadingReports] = useState(false);
 
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((data) => {
-        const u = data.user;
-        setUser(u);
-
-        fetch("/api/tracks")
-          .then((tRes) => tRes.json())
-          .then((tData) => {
-            const list = tData.tracks || [];
-            setTracks(list);
-            if (u?.assignedTrackId) {
-              setSelectedTrackId(u.assignedTrackId);
-              setTargetTrackId(u.assignedTrackId);
-            } else if (list.length > 0) {
-              setTargetTrackId(list[0].id);
-            }
-          });
+    let active = true;
+    Promise.all([fetchMeCached(), fetchTracksSummaryCached()])
+      .then(([meRes, list]) => {
+        if (!active) return;
+        const u = meRes.user;
+        if (u) setUser(u);
+        setTracks(list);
+        if (u?.role === "INSTRUCTOR" && u.assignedTrackId) {
+          setSelectedTrackId(u.assignedTrackId);
+          setTargetTrackId(u.assignedTrackId);
+        } else if (list.length > 0) {
+          setTargetTrackId((prev) => prev || list[0].id);
+        }
+        setAuthReady(true);
       })
-      .catch((e) => console.error(e));
+      .catch((e) => {
+        console.error(e);
+        if (active) setAuthReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const fetchSessions = async (trkId: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/sessions?trackId=${trkId}`);
+      const res = await fetchWithRetry(`/api/sessions?trackId=${encodeURIComponent(trkId)}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
       const data = await res.json();
       const loadedSessions: Session[] = data.sessions || [];
       setSessions(loadedSessions);
@@ -425,8 +440,9 @@ export default function SessionsPage() {
   };
 
   useEffect(() => {
+    if (!authReady) return;
     fetchSessions(selectedTrackId);
-  }, [selectedTrackId]);
+  }, [authReady, selectedTrackId]);
 
   useEffect(() => {
     if (activeTab === "evaluations" && user?.role === "ADMIN") {
@@ -437,6 +453,7 @@ export default function SessionsPage() {
   const canEdit =
     user?.role === "ADMIN" ||
     user?.role === "CHAIR_PERSON" ||
+    user?.role === "VICE_CHAIR" ||
     (user?.role === "INSTRUCTOR" && (selectedTrackId === "ALL" || user?.assignedTrackId === selectedTrackId));
 
   const isStudent = user?.role === "STUDENT";

@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import TopNav from "@/components/TopNav";
 import StaffAttendanceHub from "@/components/StaffAttendanceHub";
+import {
+  fetchMeCached,
+  fetchTracksSummaryCached,
+  fetchWithRetry,
+  getCachedUserSync,
+} from "@/lib/clientCache";
 import Link from "next/link";
 import {
   BookOpen,
@@ -99,8 +105,10 @@ const formatCheckInTime = (iso: string | null) => {
 };
 
 export default function AttendanceHubPage() {
-  const [user, setUser] = useState<UserData | null>(null);
+  const [user, setUser] = useState<UserData | null>(() => getCachedUserSync() as UserData | null);
   const [userRole, setUserRole] = useState<string>(() => {
+    const cached = getCachedUserSync();
+    if (cached?.role) return cached.role;
     if (typeof window !== "undefined") {
       return localStorage.getItem("eelu_user_role") || "STUDENT";
     }
@@ -168,29 +176,31 @@ export default function AttendanceHubPage() {
 
   const fetchData = async () => {
     try {
-      const [meRes, tracksRes, sessionsRes] = await Promise.all([
-        fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()),
-        fetch("/api/tracks?summary=true").then((r) => r.json()),
-        fetch("/api/sessions?trackId=ALL", { cache: "no-store" }).then((r) => r.json()),
+      const [meRes, tracksList, sessionsRes] = await Promise.all([
+        fetchMeCached(),
+        fetchTracksSummaryCached(),
+        fetchWithRetry("/api/sessions?trackId=ALL", { cache: "no-store" }),
       ]);
 
-      const me: UserData | null = meRes.user || null;
-      setUser(me);
-      const role = me?.role || "STUDENT";
+      const me: UserData | null = (meRes.user as UserData | null) || (getCachedUserSync() as UserData | null);
+      if (me) {
+        setUser(me);
+      }
+      // Never downgrade an authenticated staff member to STUDENT on a transient 5xx error
+      const role = me?.role || userRole || "STUDENT";
       setUserRole(role);
 
       let initialTrackId = "ALL";
 
       if (role === "INSTRUCTOR" && me?.assignedTrackId) {
-        const myTrack = tracksRes.tracks?.filter((t: Track) => t.id === me.assignedTrackId) || [];
+        const myTrack = tracksList.filter((t: Track) => t.id === me.assignedTrackId);
         setTracks(myTrack);
         initialTrackId = me.assignedTrackId;
         setSelectedTrackId(initialTrackId);
         setNewTrackId(me.assignedTrackId);
       } else if (role === "STUDENT") {
         const enrolledTrackIds = me?.enrollments?.map((e) => e.trackId) || [];
-        const studentTracks =
-          tracksRes.tracks?.filter((t: Track) => enrolledTrackIds.includes(t.id)) || [];
+        const studentTracks = tracksList.filter((t: Track) => enrolledTrackIds.includes(t.id));
         setTracks(studentTracks);
         if (studentTracks.length > 0) {
           initialTrackId = studentTracks[0].id;
@@ -200,16 +210,17 @@ export default function AttendanceHubPage() {
           setSelectedTrackId("NONE");
         }
       } else {
-        if (tracksRes.tracks) {
-          setTracks(tracksRes.tracks);
-          if (tracksRes.tracks.length > 0 && !newTrackId) {
-            setNewTrackId(tracksRes.tracks[0].id);
-          }
+        setTracks(tracksList);
+        if (tracksList.length > 0 && !newTrackId) {
+          setNewTrackId(tracksList[0].id);
         }
       }
 
-      const loadedSessions: SessionItem[] = sessionsRes.sessions || [];
-      setSessions(loadedSessions);
+      if (sessionsRes.ok) {
+        const sessionsData = await sessionsRes.json();
+        const loadedSessions: SessionItem[] = sessionsData.sessions || [];
+        setSessions(loadedSessions);
+      }
 
       if (role === "STUDENT" && me?.id) {
         await loadStudentAttendanceReport(me.id, initialTrackId);

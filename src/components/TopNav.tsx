@@ -7,6 +7,13 @@ import { useEffect, useState } from "react";
 import AswanBrand from "@/components/AswanBrand";
 import TrackSelector from "@/components/TrackSelector";
 import {
+  fetchMeCached,
+  fetchTracksSummaryCached,
+  fetchAnnouncementsCached,
+  getCachedUserSync,
+  invalidateClientCaches,
+} from "@/lib/clientCache";
+import {
   Search,
   RefreshCw,
   Bell,
@@ -83,7 +90,7 @@ export default function TopNav({
     if (pathname.startsWith("/admin/leadership")) return "Leadership Board";
     return "Branch Portal";
   })();
-  const [user, setUser] = useState<UserData | null>(null);
+  const [user, setUser] = useState<UserData | null>(() => getCachedUserSync());
   const [tracks, setTracks] = useState<Track[]>([]);
   const [syncing, setSyncing] = useState(false);
   const [isDark, setIsDark] = useState(true);
@@ -127,47 +134,39 @@ export default function TopNav({
       }
     }
 
-    fetch("/api/auth/me", { cache: "no-store" })
+    fetchMeCached()
       .then((res) => {
         if (res.status === 403) {
+          invalidateClientCaches();
           if (typeof window !== "undefined") {
             localStorage.removeItem("eelu_user");
             localStorage.removeItem("eelu_user_role");
           }
           window.location.href = "/login?suspended=1";
-          return null;
+          return;
         }
-        if (res.ok) return res.json();
-        return { user: null };
-      })
-      .then((data) => {
-        if (data?.user) {
-          setUser(data.user);
-          setPhone(data.user.phone || "");
-          if (typeof window !== "undefined") {
-            localStorage.setItem("eelu_user", JSON.stringify(data.user));
-            localStorage.setItem("eelu_user_role", data.user.role);
-          }
-          if (data.user.role === "INSTRUCTOR" && data.user.assignedTrackId && onTrackChange) {
-            onTrackChange(data.user.assignedTrackId);
+        if (res.user) {
+          setUser(res.user);
+          setPhone(res.user.phone || "");
+          if (res.user.role === "INSTRUCTOR" && res.user.assignedTrackId && onTrackChange) {
+            onTrackChange(res.user.assignedTrackId);
           }
         }
       })
       .catch(() => {});
 
-    fetch("/api/tracks?summary=true")
-      .then((res) => res.json())
-      .then((data) => setTracks(data.tracks || []))
+    fetchTracksSummaryCached()
+      .then((list) => setTracks(list))
       .catch(() => {});
 
-    fetch("/api/announcements", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setAnnouncements(d.announcements || []))
+    fetchAnnouncementsCached()
+      .then((list) => setAnnouncements(list))
       .catch(() => {});
   }, []);
 
   const handleLogout = async () => {
     try {
+      invalidateClientCaches();
       if (typeof window !== "undefined") {
         localStorage.removeItem("eelu_user_role");
         localStorage.removeItem("eelu_user");
