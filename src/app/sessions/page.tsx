@@ -374,6 +374,20 @@ export default function SessionsPage() {
   const [evalSuccess, setEvalSuccess] = useState<string | null>(null);
   const [evalError, setEvalError] = useState<string | null>(null);
   const [existingEvaluations, setExistingEvaluations] = useState<Record<string, any>>({});
+  const [evalDrafts, setEvalDrafts] = useState<
+    Record<
+      string,
+      {
+        role: string;
+        clarity: number;
+        interaction: number;
+        examples: number;
+        questions: number;
+        feedback: string;
+        dirty: boolean;
+      }
+    >
+  >({});
 
   // Admin Instructor Evaluations Audit Report
   const [instructorReports, setInstructorReports] = useState<any[]>([]);
@@ -648,10 +662,42 @@ export default function SessionsPage() {
     }
   };
 
+  const updateCurrentDraft = (
+    patch: Partial<{
+      clarity: number;
+      interaction: number;
+      examples: number;
+      questions: number;
+      feedback: string;
+    }>
+  ) => {
+    if (patch.clarity !== undefined) setClarityRating(patch.clarity);
+    if (patch.interaction !== undefined) setInteractionRating(patch.interaction);
+    if (patch.examples !== undefined) setExamplesRating(patch.examples);
+    if (patch.questions !== undefined) setQuestionsRating(patch.questions);
+    if (patch.feedback !== undefined) setFeedbackText(patch.feedback);
+
+    if (!selectedInstructor?.name) return;
+    const key = selectedInstructor.name;
+    setEvalDrafts((prev) => ({
+      ...prev,
+      [key]: {
+        role: selectedInstructor.role,
+        clarity: patch.clarity ?? clarityRating,
+        interaction: patch.interaction ?? interactionRating,
+        examples: patch.examples ?? examplesRating,
+        questions: patch.questions ?? questionsRating,
+        feedback: patch.feedback ?? feedbackText,
+        dirty: true,
+      },
+    }));
+  };
+
   const openEvaluationModal = (sess: Session, preselectInstructor?: InstructorMember) => {
     setEvalSession(sess);
     setEvalSuccess(null);
     setEvalError(null);
+    setEvalDrafts({});
     const instructors = sess.track?.instructors || [];
     const chosenInst = preselectInstructor || instructors[0];
     const firstInst = chosenInst
@@ -682,53 +728,110 @@ export default function SessionsPage() {
     setSelectedInstructor({ name: instName, role: roleTitle, image: image || null });
     setEvalSuccess(null);
     setEvalError(null);
-    applyExistingEvalToForm(existingEvaluations[instName]);
+    const savedDraft = evalDrafts[instName];
+    if (savedDraft) {
+      setClarityRating(savedDraft.clarity);
+      setInteractionRating(savedDraft.interaction);
+      setExamplesRating(savedDraft.examples);
+      setQuestionsRating(savedDraft.questions);
+      setFeedbackText(savedDraft.feedback);
+    } else {
+      applyExistingEvalToForm(existingEvaluations[instName]);
+    }
   };
 
   const handleSaveEvaluation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!evalSession) return;
+    if (!evalSession || !selectedInstructor?.name) return;
 
-    const computedOverall = Math.round(
-      (clarityRating + interactionRating + examplesRating + questionsRating) / 4
-    );
-    const encodedFeedback = encodeCriteriaFeedback(
-      clarityRating,
-      interactionRating,
-      examplesRating,
-      questionsRating,
-      feedbackText
-    );
+    const toSaveMap: Record<
+      string,
+      {
+        role: string;
+        clarity: number;
+        interaction: number;
+        examples: number;
+        questions: number;
+        feedback: string;
+      }
+    > = {};
 
+    Object.entries(evalDrafts).forEach(([instName, draft]) => {
+      if (draft.dirty) {
+        toSaveMap[instName] = draft;
+      }
+    });
+
+    toSaveMap[selectedInstructor.name] = {
+      role: selectedInstructor.role,
+      clarity: clarityRating,
+      interaction: interactionRating,
+      examples: examplesRating,
+      questions: questionsRating,
+      feedback: feedbackText,
+    };
+
+    const entries = Object.entries(toSaveMap);
     setSavingEval(true);
     setEvalError(null);
     try {
-      const res = await fetch("/api/sessions/evaluate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId: evalSession.id,
-          instructorName: selectedInstructor?.name,
-          instructorRole: selectedInstructor?.role,
-          clarityRating,
-          materialRating: examplesRating,
-          overallRating: computedOverall,
-          feedbackText: encodedFeedback,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setEvalSuccess(
-          `Rating saved for ${selectedInstructor?.name}. You can rate another instructor or close this dialog.`
-        );
-        if (selectedInstructor?.name && data.evaluation) {
-          setExistingEvaluations((prev) => ({
-            ...prev,
-            [selectedInstructor.name]: data.evaluation,
-          }));
+      const results = await Promise.all(
+        entries.map(async ([instName, d]) => {
+          const computedOverall = Math.round(
+            (d.clarity + d.interaction + d.examples + d.questions) / 4
+          );
+          const encodedFeedback = encodeCriteriaFeedback(
+            d.clarity,
+            d.interaction,
+            d.examples,
+            d.questions,
+            d.feedback
+          );
+          const res = await fetch("/api/sessions/evaluate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: evalSession.id,
+              instructorName: instName,
+              instructorRole: d.role,
+              clarityRating: d.clarity,
+              materialRating: d.examples,
+              overallRating: computedOverall,
+              feedbackText: encodedFeedback,
+            }),
+          });
+          const data = await res.json();
+          return { instName, ok: res.ok, data };
+        })
+      );
+
+      const failed = results.find((r) => !r.ok);
+      if (failed) {
+        setEvalError(failed.data?.error || `Failed to save rating for ${failed.instName}.`);
+      }
+
+      const savedMap: Record<string, any> = {};
+      const clearedDrafts = { ...evalDrafts };
+      let savedCount = 0;
+      results.forEach((r) => {
+        if (r.ok) {
+          savedCount += 1;
+          if (r.data?.evaluation) savedMap[r.instName] = r.data.evaluation;
+          if (clearedDrafts[r.instName]) {
+            clearedDrafts[r.instName] = { ...clearedDrafts[r.instName], dirty: false };
+          }
         }
-      } else {
-        setEvalError(data.error || "Failed to submit evaluation.");
+      });
+
+      if (savedCount > 0) {
+        setExistingEvaluations((prev) => ({ ...prev, ...savedMap }));
+        setEvalDrafts(clearedDrafts);
+        setEvalSuccess(
+          savedCount > 1
+            ? `Saved ratings for all ${savedCount} instructors!`
+            : `Saved rating for ${selectedInstructor.name}.`
+        );
+        setTimeout(() => setEvalSuccess(null), 2500);
       }
     } catch {
       setEvalError("Network error. Please try again.");
@@ -1917,51 +2020,66 @@ export default function SessionsPage() {
             )}
 
             <form onSubmit={handleSaveEvaluation} className="space-y-4 text-xs">
-              {/* Instructor Selector */}
+              {/* Compact 2-Column Instructor Tabs — Preserves Unsaved Drafts Across Switches */}
               <div>
-                <label className="block font-semibold text-[var(--sp-muted)] mb-2">
-                  Select Instructor to Evaluate *
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="font-semibold text-[var(--sp-muted)]">
+                    Instructors ({evalSession.track?.instructors?.length || 1})
+                  </label>
+                  <span className="text-[11px] text-[var(--sp-muted)]">
+                    Switch freely — drafts are kept until saved
+                  </span>
+                </div>
                 {evalSession.track?.instructors && evalSession.track.instructors.length > 0 ? (
-                  <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {evalSession.track.instructors.map((inst) => {
                       const roleTitle = getRoleTitle(inst.trackTeamRole);
                       const isChosen = selectedInstructor?.name === inst.name;
+                      const isDirty = Boolean(evalDrafts[inst.name]?.dirty);
                       const hasEvaluated = !!existingEvaluations[inst.name];
                       return (
                         <button
                           type="button"
                           key={inst.id}
                           onClick={() => selectInstructorToRate(inst.name, roleTitle, inst.image)}
-                          className="w-full p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-colors text-left"
+                          className="p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-all text-left"
                           style={{
                             backgroundColor: isChosen ? "var(--sp-chip)" : "var(--sp-bg)",
                             borderColor: isChosen ? "#ffbe3b" : "var(--sp-line)",
                           }}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
                             {inst.image ? (
                               <img src={inst.image} alt={inst.name} className="w-8 h-8 rounded-full object-cover shrink-0" />
                             ) : (
                               <span
                                 className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
-                                style={{ backgroundColor: "var(--sp-panel)", color: "var(--sp-gold)" }}
+                                style={{
+                                  backgroundColor: isChosen ? "#ffbd38" : "var(--sp-panel)",
+                                  color: isChosen ? "#07162a" : "var(--sp-gold)",
+                                }}
                               >
                                 {getInitials(inst.name)}
                               </span>
                             )}
                             <div className="min-w-0">
-                              <span className="font-semibold text-sm text-[var(--sp-ink)] block truncate">
+                              <span className="font-semibold text-[13px] text-[var(--sp-ink)] block truncate">
                                 {inst.name}
                               </span>
-                              <span className="text-[11px] text-[var(--sp-muted)]">{roleTitle}</span>
+                              <span className="text-[10.5px] text-[var(--sp-muted)] block truncate">
+                                {roleTitle}
+                              </span>
                             </div>
                           </div>
-                          {hasEvaluated && (
-                            <span className="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/25 shrink-0">
-                              Rated ✓
+                          {isDirty ? (
+                            <span className="text-[10px] font-bold text-[#946000] dark:text-[#FFBE38] bg-[#FFBE38]/15 px-2 py-0.5 rounded-full border border-[#FFBE38]/35 shrink-0">
+                              Draft
                             </span>
-                          )}
+                          ) : hasEvaluated ? (
+                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/25 shrink-0">
+                              Saved ✓
+                            </span>
+                          ) : null}
                         </button>
                       );
                     })}
@@ -1973,39 +2091,12 @@ export default function SessionsPage() {
                 )}
               </div>
 
-              {/* Selected Instructor Summary Header */}
-              {selectedInstructor && (
-                <div
-                  className="p-3 rounded-xl border flex items-center gap-3"
-                  style={{ backgroundColor: "var(--sp-bg)", borderColor: "var(--sp-line)" }}
-                >
-                  {selectedInstructor.image ? (
-                    <img src={selectedInstructor.image} alt={selectedInstructor.name} className="w-10 h-10 rounded-full object-cover shrink-0" />
-                  ) : (
-                    <span
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                      style={{ backgroundColor: "#ffbd38", color: "#07162a" }}
-                    >
-                      {getInitials(selectedInstructor.name)}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-[var(--sp-ink)] truncate">
-                      {selectedInstructor.name}
-                    </p>
-                    <p className="text-[11px] text-[var(--sp-gold)] font-medium">
-                      {selectedInstructor.role}
-                    </p>
-                  </div>
-                </div>
-              )}
-
               {/* Four 5-Star Rating Criteria */}
               {[
-                { label: "Explanation clarity", value: clarityRating, setter: setClarityRating },
-                { label: "Student interaction", value: interactionRating, setter: setInteractionRating },
-                { label: "Practical examples", value: examplesRating, setter: setExamplesRating },
-                { label: "Answering questions", value: questionsRating, setter: setQuestionsRating },
+                { label: "Explanation clarity", value: clarityRating, field: "clarity" as const },
+                { label: "Student interaction", value: interactionRating, field: "interaction" as const },
+                { label: "Practical examples", value: examplesRating, field: "examples" as const },
+                { label: "Answering questions", value: questionsRating, field: "questions" as const },
               ].map((criterion) => (
                 <div key={criterion.label} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label className="font-semibold text-[13px] text-[var(--sp-ink)]">
@@ -2016,7 +2107,7 @@ export default function SessionsPage() {
                       <button
                         type="button"
                         key={star}
-                        onClick={() => criterion.setter(star)}
+                        onClick={() => updateCurrentDraft({ [criterion.field]: star })}
                         aria-label={`${criterion.label}: ${star} of 5 stars`}
                         className="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors cursor-pointer"
                         style={
@@ -2035,13 +2126,13 @@ export default function SessionsPage() {
               {/* Optional Comment */}
               <div>
                 <label className="block font-semibold text-[var(--sp-muted)] mb-1.5">
-                  Comment (Optional)
+                  Comment for {selectedInstructor?.name || "Instructor"} (Optional)
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   placeholder="Share constructive feedback for this instructor..."
                   value={feedbackText}
-                  onChange={(e) => setFeedbackText(e.target.value)}
+                  onChange={(e) => updateCurrentDraft({ feedback: e.target.value })}
                   className="w-full rounded-xl border px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#ffbe3b] resize-none"
                   style={{
                     backgroundColor: "var(--sp-bg)",
@@ -2051,21 +2142,34 @@ export default function SessionsPage() {
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2.5 border-t" style={{ borderColor: "var(--sp-line)" }}>
-                <button
-                  type="button"
-                  onClick={() => setEvalSession(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingEval}
-                  className="sp-btn text-xs py-2.5 px-5 cursor-pointer disabled:opacity-50"
-                >
-                  {savingEval ? "Submitting..." : existingEvaluations[selectedInstructor?.name || ""] ? "Update Rating" : "Submit Rating"}
-                </button>
+              <div className="pt-3 flex items-center justify-between gap-2.5 border-t" style={{ borderColor: "var(--sp-line)" }}>
+                <span className="text-[11px] text-[var(--sp-muted)]">
+                  {Object.values(evalDrafts).filter((d) => d.dirty).length > 1
+                    ? `${Object.values(evalDrafts).filter((d) => d.dirty).length} instructors ready to save`
+                    : ""}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEvalSession(null)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--sp-muted)] hover:text-[var(--sp-ink)] cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEval}
+                    className="sp-btn text-xs py-2.5 px-5 cursor-pointer disabled:opacity-50"
+                  >
+                    {savingEval
+                      ? "Saving..."
+                      : Object.values(evalDrafts).filter((d) => d.dirty).length > 1
+                      ? `Save All Ratings (${Object.values(evalDrafts).filter((d) => d.dirty).length})`
+                      : existingEvaluations[selectedInstructor?.name || ""]
+                      ? "Update Rating"
+                      : "Save Rating"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

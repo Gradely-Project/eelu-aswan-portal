@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import BranchSupervisorCard from "@/components/BranchSupervisorCard";
+import { fetchAnnouncementsCached } from "@/lib/clientCache";
 import {
   GraduationCap,
   BookOpen,
@@ -24,6 +25,7 @@ import {
   Calendar,
   MapPin,
   Send,
+  Megaphone,
 } from "lucide-react";
 
 interface StudentPortalProps {
@@ -213,6 +215,7 @@ export default function StudentPortalView({
 }: StudentPortalProps) {
   const [sessions, setSessions] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
+  const [announcements, setAnnouncements] = useState<any[]>([]);
   const [studentStats, setStudentStats] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -257,7 +260,7 @@ export default function StudentPortalView({
   const fetchStudentData = async () => {
     try {
       const enrolledTracks = user?.enrollments || [];
-      const [sessRes, statsRes, ...taskResults] = await Promise.all([
+      const [sessRes, statsRes, annRes, ...taskResults] = await Promise.all([
         fetch("/api/sessions", { cache: "no-store" })
           .then((r) => r.json())
           .catch(() => ({ sessions: [] })),
@@ -266,6 +269,7 @@ export default function StudentPortalView({
               .then((r) => r.json())
               .catch(() => ({}))
           : Promise.resolve({}),
+        fetchAnnouncementsCached().catch(() => []),
         ...enrolledTracks.map((en: any) =>
           fetch(`/api/tasks?trackId=${en.trackId || en.track?.id}`, {
             cache: "no-store",
@@ -277,6 +281,9 @@ export default function StudentPortalView({
 
       if (sessRes?.sessions) setSessions(sessRes.sessions);
       if (statsRes?.stats) setStudentStats(statsRes.stats);
+      if (Array.isArray(annRes)) {
+        setAnnouncements(annRes);
+      }
 
       const allTasks = taskResults.flatMap((res: any) => res?.tasks || []);
       setTasks(allTasks);
@@ -642,7 +649,7 @@ export default function StudentPortalView({
     >
       {/* 1. Full-Bleed Aswan Nile Panorama Hero Banner */}
       <section
-        className="sp-hero w-full border-b"
+        className="sp-hero dark-preserve w-full border-b"
         style={{ borderColor: "var(--sp-line)" }}
       >
         <div className="max-w-[1360px] w-[89%] mx-auto py-8 sm:py-11">
@@ -679,6 +686,106 @@ export default function StudentPortalView({
 
       {/* 2. Main 2-Column Workspace Grid */}
       <div className="flex-1 max-w-[1360px] w-[89%] mx-auto pt-8 pb-12">
+        {/* Prominent Schedule & Branch Announcements Strip */}
+        {(() => {
+          const enrolledIds = new Set(
+            (user?.enrollments || []).map((en: any) => en.trackId || en.track?.id)
+          );
+          const visibleAnns = announcements
+            .filter((a: any) => {
+              if (!a.trackId) return true;
+              if (selectedTrackId && selectedTrackId !== "ALL") {
+                return a.trackId === selectedTrackId;
+              }
+              return enrolledIds.has(a.trackId);
+            })
+            .slice(0, 3);
+          if (visibleAnns.length === 0) return null;
+          return (
+            <section
+              className="mb-8 rounded-[17px] border p-4 sm:p-5"
+              style={{
+                backgroundColor: "var(--sp-panel)",
+                borderColor: "var(--sp-line)",
+              }}
+            >
+              <div className="flex items-center justify-between gap-3 mb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-[10px] bg-[#ffbe38]/15 border border-[#ffbe38]/30 flex items-center justify-center text-[#ffbe38] shrink-0">
+                    <Megaphone className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-[16px] sm:text-[17px] font-bold text-[var(--sp-ink)] leading-tight">
+                      Schedule &amp; Branch Announcements
+                    </h2>
+                    <p className="text-[12px] text-[var(--sp-muted)]">
+                      Latest hall bookings, schedule changes, and track updates
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/announcements"
+                  className="text-[13.5px] font-semibold text-[var(--sp-gold)] hover:underline whitespace-nowrap"
+                >
+                  View all →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {visibleAnns.map((ann: any) => {
+                  const isSchedule = ann.category === "SCHEDULE";
+                  const isUrgent = ann.category === "URGENT";
+                  return (
+                    <Link
+                      key={ann.id}
+                      href="/announcements"
+                      className="group rounded-[13px] border p-3.5 transition-colors hover:border-[#ffbe38]/50 flex flex-col gap-1.5"
+                      style={{
+                        backgroundColor: "var(--sp-panel-2)",
+                        borderColor: isUrgent
+                          ? "rgba(239,68,68,0.35)"
+                          : isSchedule
+                          ? "rgba(255,190,56,0.32)"
+                          : "var(--sp-line)",
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                            isUrgent
+                              ? "bg-red-500/15 text-red-400 border-red-500/30"
+                              : isSchedule
+                              ? "bg-[#ffbe38]/15 text-[#ffbe38] border-[#ffbe38]/35"
+                              : "bg-sky-500/15 text-sky-400 border-sky-500/30"
+                          }`}
+                        >
+                          {ann.category || "GENERAL"}
+                        </span>
+                        <span className="text-[11px] text-[var(--sp-muted)]">
+                          {new Date(ann.createdAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </span>
+                      </div>
+                      <h3 className="text-[14px] font-bold text-[var(--sp-ink)] group-hover:text-[var(--sp-gold)] transition-colors line-clamp-1">
+                        {ann.title}
+                      </h3>
+                      <p className="text-[12.5px] text-[var(--sp-muted)] line-clamp-2 leading-relaxed">
+                        {ann.content}
+                      </p>
+                      {ann.track?.name && (
+                        <span className="mt-auto pt-1 text-[11px] font-medium text-[var(--sp-gold)]">
+                          {ann.track.name}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })()}
+
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(330px,1fr)] gap-8 items-start">
           {/* LEFT COLUMN: Continue Learning + Recent Materials */}
           <div className="min-w-0">

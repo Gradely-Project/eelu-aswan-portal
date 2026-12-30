@@ -35,13 +35,13 @@ export default function AttendanceSubNav({ active }: AttendanceSubNavProps) {
 
   return (
     <>
-      {/* Desktop & Tablet Segmented Destination Switcher */}
+      {/* Desktop & Tablet High-Visibility Segmented Destination Switcher */}
       <nav
         aria-label="Attendance sections"
-        className="hidden sm:inline-flex items-center p-1 rounded-[12px] border gap-1"
+        className="hidden sm:inline-flex items-center p-1.5 rounded-[14px] border-2 gap-1.5 shadow-sm"
         style={{
           backgroundColor: "var(--sp-panel)",
-          borderColor: "var(--sp-line)",
+          borderColor: "rgba(255, 190, 56, 0.35)",
         }}
       >
         {items.map((item) => {
@@ -52,21 +52,22 @@ export default function AttendanceSubNav({ active }: AttendanceSubNavProps) {
               key={item.key}
               href={item.href}
               aria-current={isCurrent ? "page" : undefined}
-              className={`min-h-[40px] px-4 rounded-[9px] inline-flex items-center gap-2 text-[14px] whitespace-nowrap transition-colors border ${
+              className={`min-h-[42px] px-5 rounded-[10px] inline-flex items-center gap-2.5 text-[14.5px] whitespace-nowrap transition-all border ${
                 isCurrent
-                  ? "font-semibold text-[#946000] dark:text-[#FFBE38]"
-                  : "font-medium text-[var(--sp-muted)] hover:text-[var(--sp-ink)] border-transparent"
+                  ? "font-extrabold shadow-sm"
+                  : "font-semibold text-[var(--sp-ink)]/80 hover:text-[var(--sp-ink)] border-transparent hover:bg-black/5 dark:hover:bg-white/5"
               }`}
               style={
                 isCurrent
                   ? {
-                      backgroundColor: "var(--sp-chip)",
-                      borderColor: "rgba(255, 190, 56, 0.45)",
+                      backgroundColor: "#FFBE38",
+                      borderColor: "#FFBE38",
+                      color: "#061321",
                     }
                   : undefined
               }
             >
-              <Icon className="w-[17px] h-[17px] shrink-0" strokeWidth={1.9} />
+              <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
               <span>{item.label}</span>
             </Link>
           );

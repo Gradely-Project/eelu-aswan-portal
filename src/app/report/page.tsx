@@ -381,15 +381,16 @@ export default function ReportExportSuitePage() {
           </div>
 
           {/* Printable Sheet (Stylized for screen and print) */}
-          {loading ? (
+          {loading && reportMode === "TRACK_MATRIX" ? (
             <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-12 text-center text-[#8FA4BD]">
               Loading report matrix...
             </div>
-          ) : !track ? (
-            <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-12 text-center text-[#8FA4BD]">
-              No track records available.
-            </div>
           ) : reportMode === "TRACK_MATRIX" ? (
+            !track ? (
+              <div className="bg-[#0D1D32] border border-[#1E3A5F] rounded-3xl p-12 text-center text-[#8FA4BD]">
+                No track records available.
+              </div>
+            ) : (
             /* VIEW 1: FULL TRACK MATRIX REPORT */
             <div className="w-full overflow-x-auto pb-4">
               <div className="min-w-[760px] bg-white text-slate-900 rounded-3xl p-8 sm:p-12 shadow-2xl border border-slate-300 print-page text-xs font-sans">
@@ -549,6 +550,7 @@ export default function ReportExportSuitePage() {
                 </div>
               </div>
             </div>
+            )
           ) : (
             /* VIEW 2: INDIVIDUAL STUDENT AUDIT REPORT */
             studentLoading || !studentAuditData ? (
@@ -578,7 +580,7 @@ export default function ReportExportSuitePage() {
                           Official Student Academic Performance Transcript
                         </span>
                         <span className="text-[11px] text-slate-500 font-mono">
-                          Generated On: {generatedAt}
+                          Generated On: {generatedAt || new Date().toLocaleDateString("en-US")}
                         </span>
                       </div>
                     </div>
@@ -588,7 +590,7 @@ export default function ReportExportSuitePage() {
                         Enrolled Track
                       </span>
                       <span className="text-xl font-black text-blue-900 uppercase">
-                        {track.name}
+                        {tracks.find((t) => t.id === selectedTrackId)?.name || track?.name || "Enrolled Track"}
                       </span>
                     </div>
                   </div>

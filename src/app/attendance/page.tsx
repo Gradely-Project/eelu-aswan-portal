@@ -693,34 +693,52 @@ export default function AttendanceHubPage() {
                         <span className="w-2 h-2 rounded-full bg-current" />
                         <span>{activeCheckInSession ? "Check-in open" : "No active lecture"}</span>
                       </span>
-
-                      {filteredSessions.length > 1 && (
-                        <select
-                          aria-label="Select lecture for check-in"
-                          value={checkInSessionId}
-                          onChange={(e) => {
-                            setCheckInSessionId(e.target.value);
-                            setCheckInFeedback(null);
-                          }}
-                          className="text-xs font-medium rounded-lg border px-2.5 py-1 max-w-[190px] truncate focus:outline-none cursor-pointer"
-                          style={{
-                            backgroundColor: "var(--sp-bg)",
-                            borderColor: "var(--sp-line)",
-                            color: "var(--sp-ink)",
-                          }}
-                        >
-                          {filteredSessions.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.title}
-                            </option>
-                          ))}
-                        </select>
+                      {activeCheckInSession?.date && (
+                        <span className="text-xs font-medium text-[var(--sp-muted)]">
+                          {activeCheckInSession.date}
+                        </span>
                       )}
                     </div>
 
-                    <h2 className="mt-1 text-xl sm:text-[23px] font-bold tracking-tight text-[var(--sp-ink)] truncate">
-                      {activeCheckInSession?.title || "Waiting for next lecture"}
-                    </h2>
+                    {/* Prominent Session Selector Above Check-in Code */}
+                    {filteredSessions.length > 0 ? (
+                      <div className="mt-3">
+                        <label
+                          htmlFor="student-checkin-session"
+                          className="block text-[11px] font-bold uppercase tracking-[1.4px] text-[var(--sp-muted)] mb-1.5"
+                        >
+                          Select Lecture Session
+                        </label>
+                        <div className="relative">
+                          <select
+                            id="student-checkin-session"
+                            aria-label="Select lecture for check-in"
+                            value={checkInSessionId}
+                            onChange={(e) => {
+                              setCheckInSessionId(e.target.value);
+                              setCheckInFeedback(null);
+                            }}
+                            className="w-full h-11 rounded-[10px] border pl-3.5 pr-9 text-[14.5px] font-bold appearance-none focus:outline-none focus:border-[#ffbe38] cursor-pointer"
+                            style={{
+                              backgroundColor: "var(--sp-bg)",
+                              borderColor: "var(--sp-line)",
+                              color: "var(--sp-ink)",
+                            }}
+                          >
+                            {filteredSessions.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.title} {s.date ? `· ${s.date}` : ""}
+                              </option>
+                            ))}
+                          </select>
+                          <ChevronDown className="w-4 h-4 text-[var(--sp-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+                      </div>
+                    ) : (
+                      <h2 className="mt-2 text-lg font-bold tracking-tight text-[var(--sp-ink)]">
+                        Waiting for next lecture
+                      </h2>
+                    )}
 
                     <form onSubmit={handleCheckInSubmit} className="mt-4 flex items-center gap-2.5">
                       <input

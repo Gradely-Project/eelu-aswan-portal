@@ -1846,8 +1846,63 @@ export default function StudentManagementView({
               </div>
             </section>
 
-            {/* Activity Audit Summary & History */}
-            {auditLoading ? (
+            {/* Activity Audit Summary & History — Hidden for PENDING/REJECTED applicants who haven't joined yet */}
+            {drawerStudent.status === "PENDING" || drawerStudent.status === "REJECTED" ? (
+              <div
+                className="rounded-[14px] border p-5 space-y-4"
+                style={{
+                  backgroundColor: "var(--sp-bg)",
+                  borderColor: "var(--sp-line)",
+                }}
+              >
+                <div className="flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-[#FFBE38] shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-[15px] font-bold">
+                      {drawerStudent.status === "PENDING"
+                        ? "Admission Application Pending Review"
+                        : "Admission Application Rejected"}
+                    </h4>
+                    <p className="text-[13px] text-[var(--sp-muted)] mt-1 leading-relaxed">
+                      {drawerStudent.status === "PENDING"
+                        ? isAdmin
+                          ? "This applicant has not been activated yet. Review their academic details above and approve or reject their admission."
+                          : "This applicant is awaiting Main Administrator approval (read-only view for Track Heads and Executive roles). Attendance and assignment records will appear once approved."
+                        : "This application was rejected and does not have portal access."}
+                    </p>
+                  </div>
+                </div>
+
+                {isAdmin && drawerStudent.status === "PENDING" && (
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = drawerStudent;
+                        setDrawerStudent(null);
+                        setConfirmState({ student: target, kind: "APPROVE" });
+                      }}
+                      className="min-h-[42px] px-4 rounded-[10px] bg-emerald-600 hover:bg-emerald-500 text-white text-[13.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Approve student</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = drawerStudent;
+                        setDrawerStudent(null);
+                        setConfirmState({ student: target, kind: "REJECT" });
+                      }}
+                      className="min-h-[42px] px-4 rounded-[10px] border border-rose-500/45 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-[13.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span>Reject application</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : auditLoading ? (
               <div className="py-10 text-center text-[14px] text-[var(--sp-muted)]">
                 Loading academic activity timeline...
               </div>

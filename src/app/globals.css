@@ -741,6 +741,20 @@ html.light-mode .att-banner-accent {
   color: #081a31 !important;
 }
 
+/* Student Portal Dark-Hero Contrast Safeguard in Light Mode */
+html.light-mode .sp-hero h1,
+html.light-mode main .sp-hero h1,
+html.light-mode .sp-hero .sp-hero-white {
+  color: #ffffff !important;
+}
+html.light-mode .sp-hero .sp-hero-gold,
+html.light-mode .sp-hero .sp-hero-eyebrow {
+  color: #ffbc35 !important;
+}
+html.light-mode .sp-hero .sp-hero-muted {
+  color: #d9e5f3 !important;
+}
+
 /* Attendance Mode-Aware Controls (Teal/Navy in Light Mode, Gold/Navy in Dark Mode) */
 .att-progress-track {
   background-color: #20374e;

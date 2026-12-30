@@ -618,6 +618,29 @@ export default function WeightedLeaderboardPage() {
             </div>
 
             <div className="flex items-center gap-2.5 pb-3 sm:pb-0 flex-wrap">
+              {canSwitchTrack && tracks.length > 0 && (
+                <div className="relative inline-flex items-center">
+                  <select
+                    aria-label="Filter leaderboard by track"
+                    value={selectedTrackId}
+                    onChange={(e) => setSelectedTrackId(e.target.value)}
+                    className="h-9 rounded-[10px] border pl-3.5 pr-8 text-[13px] font-bold appearance-none cursor-pointer focus:outline-none focus:border-[#ffbe38]"
+                    style={{
+                      backgroundColor: "var(--sp-panel)",
+                      borderColor: "rgba(255, 190, 56, 0.55)",
+                      color: "var(--sp-ink)",
+                    }}
+                  >
+                    {tracks.map((t) => (
+                      <option key={t.id} value={t.id} className="text-slate-900">
+                        Track: {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-[#946000] dark:text-[#FFBE38] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              )}
+
               {user?.role === "ADMIN" && activeTab === "STANDINGS" && (
                 <button
                   type="button"

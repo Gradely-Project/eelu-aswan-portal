@@ -656,6 +656,22 @@ export default function RegisterPage() {
                 )}
               </section>
 
+              {/* Inline Error Banner Right Above Submit (Always Visible When Scrolled Down) */}
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border-2 border-rose-500/70 bg-rose-500/15 px-4 py-3.5 text-sm font-bold text-rose-700 dark:text-rose-200 flex items-start gap-3 shadow-[0_0_24px_rgba(244,63,94,0.22)]"
+                >
+                  <AlertCircle className="h-5 w-5 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="flex-1">
+                    <p className="text-[11px] uppercase tracking-wider text-rose-600 dark:text-rose-300 font-extrabold">
+                      Please fix the following before submitting
+                    </p>
+                    <p className="mt-0.5">{error}</p>
+                  </div>
+                </div>
+              )}
+
               {/* 6. Bottom Action Buttons */}
               <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-4 border-t border-[#2479A9]/60 pt-7">
                 <Link
@@ -679,6 +695,35 @@ export default function RegisterPage() {
           </div>
         )}
       </main>
+
+      {/* Floating Prominent Error Alert Card (Visible Regardless of Scroll Position) */}
+      {error && !isSuccess && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-lg rounded-2xl border-2 border-rose-500 bg-[#1F0A14]/95 dark:bg-[#220A14]/95 backdrop-blur-md px-5 py-4 text-white shadow-[0_20px_50px_rgba(244,63,94,0.4)] flex items-start gap-3.5"
+        >
+          <span className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/50 flex items-center justify-center shrink-0">
+            <AlertCircle className="w-5 h-5 text-rose-400" aria-hidden="true" />
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-rose-300">
+              Registration Error
+            </p>
+            <p className="mt-0.5 text-sm font-semibold leading-snug text-white">
+              {error}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="text-rose-200 hover:text-white text-xs font-bold px-2 py-1 rounded-lg hover:bg-white/10 cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </div>
   );
 }
