@@ -275,22 +275,25 @@ export default function AttendanceHubPage() {
   const activeCheckInSession =
     filteredSessions.find((s) => s.id === checkInSessionId) || filteredSessions[0] || null;
 
-  // Student check-in verification wired to real POST /api/attendance/check-in
-  const submitCheckInCode = async (targetSessionId: string, rawCode: string) => {
+  // Student check-in verification wired to real POST /api/attendance/check-in (auto-detects active session by unique 6-digit code)
+  const submitCheckInCode = async (rawCode: string, optionalSessionId?: string) => {
     const cleanCode = rawCode.trim();
-    if (!targetSessionId || !cleanCode) return;
+    if (!cleanCode) return;
 
     setCheckingIn(true);
     setCheckInFeedback(null);
     try {
+      const payload: Record<string, string> = {
+        action: "VERIFY",
+        code: cleanCode,
+      };
+      if (optionalSessionId) {
+        payload.sessionId = optionalSessionId;
+      }
       const res = await fetch("/api/attendance/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "VERIFY",
-          sessionId: targetSessionId,
-          code: cleanCode,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (res.ok) {
@@ -320,14 +323,14 @@ export default function AttendanceHubPage() {
 
   const handleCheckInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeCheckInSession) {
+    if (checkInCode.trim().length < 6) {
       setCheckInFeedback({
-        text: "No active session available for check-in.",
+        text: "Please enter the 6-digit attendance code shown by your instructor.",
         isError: true,
       });
       return;
     }
-    await submitCheckInCode(activeCheckInSession.id, checkInCode);
+    await submitCheckInCode(checkInCode);
   };
 
   // Parse scanned QR URL or raw 6-digit code
@@ -335,7 +338,7 @@ export default function AttendanceHubPage() {
     const trimmed = rawVal.trim();
     if (!trimmed) return;
 
-    let parsedSessionId = activeCheckInSession?.id || "";
+    let parsedSessionId: string | undefined;
     let parsedCode = "";
 
     try {
@@ -349,14 +352,14 @@ export default function AttendanceHubPage() {
       if (digits.length === 6) parsedCode = digits;
     }
 
-    if (!parsedCode || !parsedSessionId) {
+    if (!parsedCode) {
       setQrStatusMsg("Could not read a valid 6-digit attendance code from this QR.");
       return;
     }
 
     closeQrScanner();
     setCheckInCode(parsedCode);
-    await submitCheckInCode(parsedSessionId, parsedCode);
+    await submitCheckInCode(parsedCode, parsedSessionId);
   };
 
   const stopCamera = () => {
@@ -691,54 +694,21 @@ export default function AttendanceHubPage() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="att-status-present inline-flex items-center gap-2 text-[13px] font-semibold">
                         <span className="w-2 h-2 rounded-full bg-current" />
-                        <span>{activeCheckInSession ? "Check-in open" : "No active lecture"}</span>
+                        <span>Live classroom check-in</span>
                       </span>
-                      {activeCheckInSession?.date && (
-                        <span className="text-xs font-medium text-[var(--sp-muted)]">
-                          {activeCheckInSession.date}
-                        </span>
-                      )}
+                      <span className="text-[11.5px] font-medium text-[var(--sp-muted)]">
+                        Auto-matches lecture
+                      </span>
                     </div>
 
-                    {/* Prominent Session Selector Above Check-in Code */}
-                    {filteredSessions.length > 0 ? (
-                      <div className="mt-3">
-                        <label
-                          htmlFor="student-checkin-session"
-                          className="block text-[11px] font-bold uppercase tracking-[1.4px] text-[var(--sp-muted)] mb-1.5"
-                        >
-                          Select Lecture Session
-                        </label>
-                        <div className="relative">
-                          <select
-                            id="student-checkin-session"
-                            aria-label="Select lecture for check-in"
-                            value={checkInSessionId}
-                            onChange={(e) => {
-                              setCheckInSessionId(e.target.value);
-                              setCheckInFeedback(null);
-                            }}
-                            className="w-full h-11 rounded-[10px] border pl-3.5 pr-9 text-[14.5px] font-bold appearance-none focus:outline-none focus:border-[#ffbe38] cursor-pointer"
-                            style={{
-                              backgroundColor: "var(--sp-bg)",
-                              borderColor: "var(--sp-line)",
-                              color: "var(--sp-ink)",
-                            }}
-                          >
-                            {filteredSessions.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.title} {s.date ? `· ${s.date}` : ""}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown className="w-4 h-4 text-[var(--sp-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        </div>
-                      </div>
-                    ) : (
-                      <h2 className="mt-2 text-lg font-bold tracking-tight text-[var(--sp-ink)]">
-                        Waiting for next lecture
+                    <div className="mt-2">
+                      <h2 className="text-[18px] font-bold tracking-tight text-[var(--sp-ink)]">
+                        Enter live 6-digit code or scan QR
                       </h2>
-                    )}
+                      <p className="mt-0.5 text-[12.5px] text-[var(--sp-muted)]">
+                        Each active session generates a unique rotating code — no need to pick a session manually.
+                      </p>
+                    </div>
 
                     <form onSubmit={handleCheckInSubmit} className="mt-4 flex items-center gap-2.5">
                       <input
@@ -746,10 +716,10 @@ export default function AttendanceHubPage() {
                         inputMode="numeric"
                         maxLength={6}
                         value={checkInCode}
-                        onChange={(e) => setCheckInCode(e.target.value)}
+                        onChange={(e) => setCheckInCode(e.target.value.replace(/\D/g, ""))}
                         placeholder="6-digit code"
                         aria-label="6-digit attendance code"
-                        className="flex-1 min-w-0 h-12 rounded-[10px] border px-4 text-[15px] font-mono tracking-[0.12em] focus:outline-none focus:border-[#ffbe38]"
+                        className="flex-1 min-w-0 h-12 rounded-[10px] border px-4 text-[15px] font-mono tracking-[0.14em] focus:outline-none focus:border-[#ffbe38]"
                         style={{
                           backgroundColor: "var(--sp-bg)",
                           borderColor: "var(--sp-line)",
@@ -759,7 +729,7 @@ export default function AttendanceHubPage() {
 
                       <button
                         type="submit"
-                        disabled={checkingIn || checkInCode.trim().length < 6 || !activeCheckInSession}
+                        disabled={checkingIn || checkInCode.trim().length < 6}
                         className="att-primary-btn h-12 px-5 sm:px-6 rounded-[10px] font-bold text-[14.5px] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
                       >
                         {checkingIn ? "Checking..." : "Check in"}

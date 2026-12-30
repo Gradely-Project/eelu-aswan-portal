@@ -57,6 +57,7 @@ export default function LeadershipPortraitCard({
                 src={member.photoDataUrl}
                 alt={`${member.name} — ${member.roleTitle}`}
                 loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover object-top"
               />
             ) : (

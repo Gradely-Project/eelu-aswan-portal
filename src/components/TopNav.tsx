@@ -45,6 +45,7 @@ import {
   Trophy,
   GraduationCap,
   FileText,
+  Building2,
 } from "lucide-react";
 
 interface UserData {
@@ -370,10 +371,14 @@ export default function TopNav({
           shortLabel: "Attend",
           href: "/attendance",
           icon: CalendarCheck,
-          isActive:
-            (pathname?.startsWith("/attendance") ||
-              pathname?.startsWith("/halls")) ??
-            false,
+          isActive: pathname?.startsWith("/attendance") ?? false,
+        },
+        {
+          label: "Halls",
+          shortLabel: "Halls",
+          href: "/halls",
+          icon: Building2,
+          isActive: pathname?.startsWith("/halls") ?? false,
         },
         {
           label: "Reports",
@@ -856,16 +861,6 @@ export default function TopNav({
                     <FileText className="w-4 h-4 text-[var(--sp-gold)]" />
                     <span>{isStudent ? "Academic Transcript" : "Reports & Export"}</span>
                   </Link>
-                  {!isStudent && (
-                    <Link
-                      href="/halls"
-                      onClick={() => setMobileMoreOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium hover:bg-[var(--sp-chip)]"
-                    >
-                      <Calendar className="w-4 h-4 text-[var(--sp-gold)]" />
-                      <span>Halls &amp; Timetables</span>
-                    </Link>
-                  )}
                   {isExec && (
                     <Link
                       href="/admin/students"

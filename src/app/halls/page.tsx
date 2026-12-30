@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState, useCallback } from "react";
 import TopNav from "@/components/TopNav";
-import AttendanceSubNav from "@/components/AttendanceSubNav";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import {
   GraduationCap,
@@ -624,12 +623,12 @@ export default function HallsAndTimetablesPage() {
 
           <div className="relative z-10 portal-shell-container py-6 sm:py-7 min-h-[144px] sm:min-h-[164px] flex flex-col justify-center">
             <div className="att-banner-eyebrow inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[2px]">
-              <GraduationCap className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
-              <span>ATTENDANCE</span>
+              <Building2 className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+              <span>CAMPUS TIMETABLES</span>
             </div>
             <h1 className="att-banner-title mt-1.5 text-[clamp(1.85rem,3.3vw,2.7rem)] font-extrabold leading-[1.08] tracking-[-0.028em]">
               Halls &amp;{" "}
-              <span className="att-banner-accent" style={{ color: "#FFBE38" }}>
+              <span className="att-banner-accent">
                 timetables
               </span>
             </h1>
@@ -637,9 +636,16 @@ export default function HallsAndTimetablesPage() {
         </section>
 
         <div className="portal-shell-container pt-6 space-y-5">
-          {/* Row 1: Two-Destination Switcher + Add Hall / Slot */}
+          {/* Row 1: Section Summary + Add Hall / Slot */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-            <AttendanceSubNav active="halls" />
+            <div>
+              <h2 className="text-[19px] font-bold tracking-[-0.02em] text-[var(--sp-ink)]">
+                Lecture Halls &amp; Lab Reservations
+              </h2>
+              <p className="text-[13px] text-[var(--sp-muted)]">
+                Manage offered campus slots, book venues for tracks, and notify students automatically.
+              </p>
+            </div>
 
             {canManageSlots && (
               <button

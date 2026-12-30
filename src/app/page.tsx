@@ -636,6 +636,8 @@ export default function LandingPage() {
         <img
           src="/redesign/hero-aswan.webp"
           alt="EELU Aswan students collaborating by the Nile in Aswan"
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover object-[72%_center] sm:object-[68%_center] select-none pointer-events-none"
         />
 
@@ -857,10 +859,11 @@ export default function LandingPage() {
 
             <div className="w-full md:w-[52%] flex justify-end">
               <img
-                src="/redesign/aswan-skyline.png"
+                src="/redesign/aswan-skyline.webp"
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
+                decoding="async"
                 className="w-full max-h-36 sm:max-h-44 object-contain object-right select-none pointer-events-none"
               />
             </div>
@@ -928,10 +931,11 @@ export default function LandingPage() {
             {/* Center: Golden Aswan Felucca & Philae Skyline Illustration */}
             <div className="flex items-center justify-center">
               <img
-                src="/redesign/aswan-skyline.png"
+                src="/redesign/aswan-skyline.webp"
                 alt=""
                 aria-hidden="true"
                 loading="lazy"
+                decoding="async"
                 className="w-full max-w-[560px] max-h-48 sm:max-h-56 object-contain select-none pointer-events-none opacity-95"
               />
             </div>

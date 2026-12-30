@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import TopNav from "@/components/TopNav";
-import AttendanceSubNav from "@/components/AttendanceSubNav";
 import TrackBadgeIcon from "@/components/TrackBadgeIcon";
 import TrackSelector from "@/components/TrackSelector";
 import {
@@ -243,7 +242,7 @@ export default function StaffAttendanceHub({
             </div>
             <h1 className="att-banner-title mt-1.5 text-[clamp(1.85rem,3.3vw,2.7rem)] font-extrabold leading-[1.08] tracking-[-0.028em]">
               Classroom{" "}
-              <span className="att-banner-accent" style={{ color: "#FFBE38" }}>
+              <span className="att-banner-accent">
                 attendance
               </span>
             </h1>
@@ -265,9 +264,16 @@ export default function StaffAttendanceHub({
             </div>
           )}
 
-          {/* Row 1: Two-Destination Switcher + Date Filter + Search + Add Session */}
+          {/* Row 1: Section Summary + Date Filter + Search + Add Session */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-            <AttendanceSubNav active="classroom" />
+            <div>
+              <h2 className="text-[19px] font-bold tracking-[-0.02em] text-[var(--sp-ink)]">
+                Session Attendance Log
+              </h2>
+              <p className="text-[13px] text-[var(--sp-muted)]">
+                Launch live QR check-in codes or record attendance manually for each lecture.
+              </p>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative">

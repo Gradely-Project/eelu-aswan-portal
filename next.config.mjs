@@ -16,8 +16,48 @@ const cspHeader = [
 const nextConfig = {
   poweredByHeader: false, // Security: Remove X-Powered-By: Next.js to prevent framework fingerprinting
   productionBrowserSourceMaps: false, // Security: Disable production source maps / debug info
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000, // 30 days edge/browser cache for optimized images
+  },
   async headers() {
     return [
+      {
+        source: "/redesign/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/tracks/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/:file(logo_icon\\.png|logo\\.jpeg|logo_transparent\\.png|logo_text\\.png)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=2592000, stale-while-revalidate=86400",
+          },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

@@ -72,24 +72,33 @@ main th {
 }
 
 /* Light Mode Surface Clarity across all internal pages */
-html.light-mode main .bg-\[\#0D1D32\],
-html.light-mode main .bg-\[\#10243C\],
-html.light-mode main .bg-\[\#0C1F38\] {
+html.light-mode main .bg-\[\#0D1D32\]:not(.dark-preserve):not(.dark-preserve *),
+html.light-mode main .bg-\[\#10243C\]:not(.dark-preserve):not(.dark-preserve *),
+html.light-mode main .bg-\[\#0C1F38\]:not(.dark-preserve):not(.dark-preserve *) {
   background-color: #FFFFFF !important;
   border-color: #DFDBD2 !important;
   color: #071526 !important;
   box-shadow: 0 1px 3px rgba(7, 21, 38, 0.05);
 }
 
-html.light-mode main .bg-\[\#07172A\] {
+html.light-mode main .bg-\[\#07172A\]:not(.dark-preserve):not(.dark-preserve *) {
   background-color: #F7F6F2 !important;
   border-color: #DFDBD2 !important;
   color: #071526 !important;
 }
 
-html.light-mode main .text-\[\#F5F7FB\],
-html.light-mode main .text-white {
+html.light-mode main .text-\[\#F5F7FB\]:not(.dark-preserve):not(.dark-preserve *):not(.sp-hero):not(.sp-hero *):not(.sp-banner):not(.sp-banner *),
+html.light-mode main .text-white:not(.dark-preserve):not(.dark-preserve *):not(.sp-hero):not(.sp-hero *):not(.sp-banner):not(.sp-banner *):not(.att-primary-btn):not(.att-primary-btn *) {
   color: #071526 !important;
+}
+
+html.light-mode main .bg-red-600,
+html.light-mode main .bg-rose-600,
+html.light-mode main .bg-emerald-600,
+html.light-mode main .bg-blue-600,
+html.light-mode main .bg-sky-600,
+html.light-mode main .bg-indigo-600 {
+  color: #FFFFFF !important;
 }
 
 html.light-mode main .dark-preserve,
@@ -97,7 +106,9 @@ html.light-mode main .dark-preserve * {
   color: inherit;
 }
 
-html.light-mode main .dark-preserve .text-white {
+html.light-mode main .dark-preserve .text-white,
+html.light-mode main .sp-banner .text-white,
+html.light-mode main .sp-hero .text-white {
   color: #FFFFFF !important;
 }
 
@@ -275,11 +286,11 @@ html.light-mode .student-welcome-banner h2 {
 }
 
 /* General text readability in light mode */
-html.light-mode main h1:not(.dark-preserve):not(.dark-preserve *),
-html.light-mode main h2:not(.dark-preserve):not(.dark-preserve *),
-html.light-mode main h3:not(.dark-preserve):not(.dark-preserve *),
-html.light-mode main h4:not(.dark-preserve):not(.dark-preserve *),
-html.light-mode main h5:not(.dark-preserve):not(.dark-preserve *) {
+html.light-mode main h1:not(.dark-preserve):not(.dark-preserve *):not(.sp-hero):not(.sp-hero *):not(.sp-banner):not(.sp-banner *),
+html.light-mode main h2:not(.dark-preserve):not(.dark-preserve *):not(.sp-hero):not(.sp-hero *):not(.sp-banner):not(.sp-banner *),
+html.light-mode main h3:not(.dark-preserve):not(.dark-preserve *):not(.sp-hero):not(.sp-hero *):not(.sp-banner):not(.sp-banner *),
+html.light-mode main h4:not(.dark-preserve):not(.dark-preserve *):not(.sp-hero):not(.sp-hero *):not(.sp-banner):not(.sp-banner *),
+html.light-mode main h5:not(.dark-preserve):not(.dark-preserve *):not(.sp-hero):not(.sp-hero *):not(.sp-banner):not(.sp-banner *) {
   color: #0F172A !important;
 }
 
@@ -737,8 +748,9 @@ html.light-mode main .att-banner-title {
 .att-banner-accent {
   color: #ffbe38;
 }
-html.light-mode .att-banner-accent {
-  color: #081a31 !important;
+html.light-mode .att-banner-accent,
+html.light-mode main .att-banner-accent {
+  color: #9a6300 !important;
 }
 
 /* Student Portal Dark-Hero Contrast Safeguard in Light Mode */

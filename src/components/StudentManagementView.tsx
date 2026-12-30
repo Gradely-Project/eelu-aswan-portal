@@ -632,10 +632,7 @@ export default function StudentManagementView({
             </div>
             <h1 className="att-banner-title mt-1.5 text-[clamp(1.85rem,3.3vw,2.75rem)] font-extrabold leading-[1.08] tracking-[-0.028em]">
               Student{" "}
-              <span
-                className="att-banner-accent"
-                style={{ color: "#FFBE38" }}
-              >
+              <span className="att-banner-accent">
                 {isInstructor ? "management" : "admissions"}
               </span>
             </h1>

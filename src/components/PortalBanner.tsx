@@ -22,7 +22,7 @@ export default function PortalBanner({
 }: PortalBannerProps) {
   return (
     <section
-      className="sp-banner w-full border-b no-print"
+      className="sp-banner dark-preserve w-full border-b no-print"
       style={{ borderColor: "var(--sp-line)" }}
     >
       <div className="portal-shell-container py-5 sm:py-6 min-h-[144px] sm:min-h-[168px] flex flex-col sm:flex-row sm:items-end justify-between gap-3">

@@ -499,15 +499,6 @@ export default function StudentPortalView({
     e.preventDefault();
     if (!checkInCode.trim()) return;
 
-    const targetId = checkInSessionId || filteredSessions[0]?.id || sessions[0]?.id;
-    if (!targetId) {
-      setCheckInMsg({
-        text: "No active lecture found for your enrolled tracks.",
-        isError: true,
-      });
-      return;
-    }
-
     setCheckingIn(true);
     setCheckInMsg(null);
 
@@ -517,7 +508,6 @@ export default function StudentPortalView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "VERIFY",
-          sessionId: targetId,
           code: checkInCode.trim(),
         }),
       });
@@ -1243,41 +1233,18 @@ export default function StudentPortalView({
             </div>
 
             <form onSubmit={handleQuickCheckIn} className="space-y-4">
-              {filteredSessions.length > 1 && (
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--sp-muted)] mb-1.5">
-                    Select Lecture
-                  </label>
-                  <select
-                    value={checkInSessionId}
-                    onChange={(e) => setCheckInSessionId(e.target.value)}
-                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#ffbe3b]"
-                    style={{
-                      backgroundColor: "var(--sp-bg)",
-                      borderColor: "var(--sp-line)",
-                      color: "var(--sp-ink)",
-                    }}
-                  >
-                    {filteredSessions.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.title} ({new Date(s.date).toLocaleDateString()})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
               <div>
                 <label className="block text-xs font-semibold text-[var(--sp-muted)] mb-1.5">
-                  6-Digit Check-In Code
+                  6-Digit Check-In Code (auto-matches your active lecture)
                 </label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   maxLength={6}
                   autoFocus
                   placeholder="000000"
                   value={checkInCode}
-                  onChange={(e) => setCheckInCode(e.target.value)}
+                  onChange={(e) => setCheckInCode(e.target.value.replace(/\D/g, ""))}
                   className="w-full rounded-xl border px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] focus:outline-none focus:border-[#ffbe3b]"
                   style={{
                     backgroundColor: "var(--sp-bg)",
