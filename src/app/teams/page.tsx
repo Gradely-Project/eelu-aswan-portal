@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -241,24 +242,28 @@ function PublicTeamsContent() {
       className="min-h-screen flex flex-col bg-[#F7F5EE] dark:bg-[#051222] text-[#061526] dark:text-white transition-colors duration-200"
       style={{ fontFamily: "'Outfit', 'Inter', system-ui, sans-serif" }}
     >
-      {/* Sticky Public Header — Exact Homepage Nav Order */}
-      <header className="sticky top-0 z-50 w-full h-[72px] sm:h-[86px] border-b border-[#E2D7C3] dark:border-white/10 bg-white/95 dark:bg-[#061322]/95 backdrop-blur-md transition-colors duration-200">
-        <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-2 px-3.5 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
-            <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl overflow-hidden bg-white shadow-sm ring-1 ring-black/5 dark:ring-white/15 shrink-0">
-              <img
-                src="/logo.jpeg"
-                alt="EELU Aswan Student Branch"
-                className="h-full w-full object-cover"
+      {/* Sticky Public Header — Pixel-Identical to Homepage */}
+      <header className="sticky top-0 z-50 h-[72px] sm:h-[92px] w-full bg-white/95 dark:bg-[#071522]/95 backdrop-blur-md border-b border-[#E2D7C3] dark:border-slate-400/20 transition-colors duration-200">
+        <div className="mx-auto flex h-full w-full max-w-[1760px] items-center justify-between gap-2 px-3.5 sm:px-[4.5%]">
+          <Link href="/" className="flex items-center gap-2.5 sm:gap-4 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFBB35] rounded-lg">
+            <div className="flex h-9 w-9 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1 sm:p-1.5 shadow-sm border border-[#E2D7C3] dark:border-transparent">
+              <Image
+                src="/logo_icon.png"
+                alt="EELU Aswan Student Branch Official Logo"
+                width={44}
+                height={44}
+                className="h-full w-full object-contain"
+                priority
               />
             </div>
-            <div className="leading-tight min-w-0">
-              <p className="text-[15px] sm:text-[18px] font-extrabold tracking-tight text-[#061526] dark:text-white truncate">
+            <span className="hidden sm:block h-9 w-px bg-[#CBD5E1] dark:bg-slate-400/30" aria-hidden="true" />
+            <div className="flex flex-col min-w-0">
+              <span className="text-[15px] sm:text-[22px] font-bold tracking-tight text-[#061526] dark:text-white leading-tight truncate">
                 EELU Aswan
-              </p>
-              <p className="text-[10.5px] sm:text-[12px] font-medium text-[#64748B] dark:text-[#9CB0C9] truncate">
+              </span>
+              <span className="text-[10.5px] sm:text-[14px] font-medium text-[#475569] dark:text-[#D5DFEB] leading-tight truncate">
                 Student Branch
-              </p>
+              </span>
             </div>
           </Link>
 
@@ -305,13 +310,13 @@ function PublicTeamsContent() {
 
             <Link
               href="/login"
-              className="inline-flex h-9 sm:h-10 items-center justify-center rounded-full border border-[#061526]/65 dark:border-white/75 px-3 sm:px-5 text-xs sm:text-[14px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 transition-colors"
+              className="inline-flex h-9 sm:h-11 items-center justify-center rounded-xl border border-[#061526]/70 dark:border-white/85 px-3 sm:px-5 text-xs sm:text-[15px] font-semibold whitespace-nowrap text-[#061526] dark:text-white hover:bg-[#061526]/5 dark:hover:bg-white/10 transition-colors"
             >
               Sign In
             </Link>
             <Link
               href="/register"
-              className="hidden sm:inline-flex h-9 sm:h-10 items-center justify-center rounded-full bg-[#FFBB35] hover:bg-[#FFD166] px-4 sm:px-5 text-xs sm:text-[14px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-colors"
+              className="hidden sm:inline-flex h-9 sm:h-11 items-center justify-center rounded-xl bg-[#FFBB35] hover:bg-[#FFD166] px-4 sm:px-5 text-xs sm:text-[15px] font-bold whitespace-nowrap text-[#061526] shadow-sm transition-colors"
             >
               Sign Up
             </Link>
