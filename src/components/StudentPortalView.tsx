@@ -1192,13 +1192,7 @@ export default function StudentPortalView({
         style={{ borderColor: "var(--sp-line)" }}
       >
         <div className="max-w-[1360px] w-[89%] mx-auto py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
-          <div className="flex flex-wrap items-center gap-3">
-            <span>© {new Date().getFullYear()} EELU Aswan Student Branch</span>
-            <span aria-hidden="true">·</span>
-            <Link href="/privacy" className="hover:text-[var(--sp-gold)] transition-colors">
-              Privacy Policy
-            </Link>
-          </div>
+          <span>© {new Date().getFullYear()} EELU Aswan Student Branch</span>
           <span>Official Student Portal · 2026–2027</span>
         </div>
       </footer>

@@ -679,12 +679,6 @@ function PublicTeamsContent() {
             >
               Portal Sign In
             </Link>
-            <Link
-              href="/privacy"
-              className="font-semibold hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors"
-            >
-              Privacy Policy
-            </Link>
           </div>
         </div>
       </footer>
