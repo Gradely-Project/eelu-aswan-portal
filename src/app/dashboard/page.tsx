@@ -1770,7 +1770,13 @@ function DashboardContent() {
           style={{ borderColor: "var(--sp-line)" }}
         >
           <div className="portal-shell-container py-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--sp-muted)]">
-            <span>© 2026 EELU Aswan Student Branch</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span>© {new Date().getFullYear()} EELU Aswan Student Branch</span>
+              <span aria-hidden="true">·</span>
+              <Link href="/privacy" className="hover:text-[var(--sp-gold)] transition-colors">
+                Privacy Policy
+              </Link>
+            </div>
             <span>Official Branch Management Portal · 2026–2027</span>
           </div>
         </footer>

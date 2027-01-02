@@ -49,15 +49,22 @@ html, body {
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   direction: ltr;
   text-align: left;
 }
 
 /* Unified Institutional Heading Typography (Matches Homepage & /login) */
 h1, h2, h3, h4 {
-  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-family: 'Outfit', 'Cairo', 'Inter', system-ui, sans-serif;
   letter-spacing: -0.015em;
+}
+
+/* Crisp Arabic Typography & RTL Helper */
+[dir="rtl"],
+.font-arabic {
+  font-family: 'Cairo', 'Outfit', system-ui, sans-serif;
+  letter-spacing: 0 !important;
 }
 
 /* Unified Internal Portal Table & Input Polish */
@@ -372,7 +379,7 @@ html.light-mode .fixed .text-\[\#8FA4BD\] {
 /* Student Portal Unified Design System (Applied across all authenticated roles) */
 html.student-mode,
 html.student-mode body {
-  font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-family: 'Outfit', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   background-color: var(--sp-bg) !important;
   background-image: none !important;
   color: var(--sp-ink) !important;

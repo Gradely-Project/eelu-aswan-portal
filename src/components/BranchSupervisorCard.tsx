@@ -21,11 +21,17 @@ const DEFAULT_SUPERVISOR: SupervisorInfo = {
 
 function buildWhatsAppHref(rawPhone?: string | null): string | null {
   if (!rawPhone) return null;
-  const digits = rawPhone.replace(/\D/g, "");
+  let digits = rawPhone.replace(/\D/g, "");
   if (!digits) return null;
+  // Normalize international prefix 0020... -> 20...
+  if (digits.startsWith("00")) {
+    digits = digits.slice(2);
+  }
   // Normalize local Egyptian mobile numbers (e.g. 01126575146 -> 201126575146)
-  const intl = digits.startsWith("0") && digits.length === 11 ? `2${digits}` : digits;
-  return `https://wa.me/${intl}`;
+  if (digits.startsWith("0") && digits.length === 11) {
+    digits = `2${digits}`;
+  }
+  return `https://wa.me/${digits}`;
 }
 
 /**

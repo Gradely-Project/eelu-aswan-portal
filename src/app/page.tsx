@@ -984,9 +984,25 @@ export default function LandingPage() {
 
           {/* Bottom Copyright & Developer Credit Row */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#D6C8AF] dark:border-white/15 py-6 pr-0 sm:pr-14 text-sm">
-            <p className="font-medium text-[#334155] dark:text-[#D5DFEB]">
-              © {new Date().getFullYear()} EELU Aswan Student Branch
-            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1">
+              <p className="font-medium text-[#334155] dark:text-[#D5DFEB]">
+                © {new Date().getFullYear()} EELU Aswan Student Branch
+              </p>
+              <span className="hidden sm:inline text-[#94A3B8]" aria-hidden="true">·</span>
+              <Link
+                href="/privacy"
+                className="font-medium text-[#475569] dark:text-[#9CB0C9] hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              <span className="hidden sm:inline text-[#94A3B8]" aria-hidden="true">·</span>
+              <Link
+                href="/verify"
+                className="font-medium text-[#475569] dark:text-[#9CB0C9] hover:text-[#C88A1A] dark:hover:text-[#FFBB35] transition-colors"
+              >
+                Verify Certificate
+              </Link>
+            </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2 text-[#475569] dark:text-[#9CB0C9]">
               <span>Developed by</span>
